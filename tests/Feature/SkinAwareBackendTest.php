@@ -10,9 +10,9 @@ use App\Models\Region;
 use App\Models\User;
 use App\Models\WeatherSnapshot;
 use App\Services\Material\MaterialMatchingService;
+use App\Services\Recommendation\OutfitFilterService;
 use App\Services\Recommendation\OutfitRecommendationService;
 use App\Services\Weather\BmkgWeatherService;
-use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -99,6 +99,7 @@ class SkinAwareBackendTest extends TestCase
         $result = $service->evaluate($garment, $profile);
 
         $this->assertTrue($result['is_compatible']);
+        $this->assertFalse($result['avoid_recommended']);
         $this->assertEmpty($result['missing_data']);
         $this->assertGreaterThan(10, $result['alignment_weight']);
 
@@ -106,6 +107,86 @@ class SkinAwareBackendTest extends TestCase
         $this->assertStringContainsString('sirkulasi udara baik', $allReasons);
         $this->assertStringContainsString('halus', $allReasons);
         $this->assertStringContainsString('longgar', $allReasons);
+    }
+
+    public function test_hard_filter_excludes_avoid_recommended_garments(): void
+    {
+        $roughWool = Material::create([
+            'name' => 'Wol Kasar Uji',
+            'composition' => '100% Wool',
+            'texture' => 'rough',
+            'weight_class' => 'heavy',
+            'breathability_note' => 'moderate',
+        ]);
+
+        $softCotton = Material::create([
+            'name' => 'Katun Halus Uji',
+            'composition' => '100% Cotton',
+            'texture' => 'smooth',
+            'weight_class' => 'light',
+            'breathability_note' => 'high',
+        ]);
+
+        $roughGarment = Garment::create([
+            'name' => 'Sweater Wol Kasar',
+            'category' => 'top',
+            'material_id' => $roughWool->id,
+            'fit_type' => 'regular',
+            'suitable_activities' => ['casual_outdoor'],
+            'weather_tags' => ['mild'],
+        ]);
+
+        $cottonGarment = Garment::create([
+            'name' => 'Kaos Katun Halus',
+            'category' => 'top',
+            'material_id' => $softCotton->id,
+            'fit_type' => 'loose',
+            'suitable_activities' => ['casual_outdoor'],
+            'weather_tags' => ['mild'],
+        ]);
+
+        // Provide pants to make valid combinations
+        Garment::create([
+            'name' => 'Celana Katun Santai',
+            'category' => 'bottom',
+            'material_id' => $softCotton->id,
+            'fit_type' => 'loose',
+            'suitable_activities' => ['casual_outdoor'],
+            'weather_tags' => ['mild'],
+        ]);
+
+        // Add 2 more items so pool doesn't fall back due to small size
+        Garment::create([
+            'name' => 'Kemeja Katun Cadangan',
+            'category' => 'top',
+            'material_id' => $softCotton->id,
+            'fit_type' => 'loose',
+            'suitable_activities' => ['casual_outdoor'],
+            'weather_tags' => ['mild'],
+        ]);
+        Garment::create([
+            'name' => 'Celana Chino Cadangan',
+            'category' => 'bottom',
+            'material_id' => $softCotton->id,
+            'fit_type' => 'regular',
+            'suitable_activities' => ['casual_outdoor'],
+            'weather_tags' => ['mild'],
+        ]);
+
+        $profile = new ComfortProfile([
+            'trigger_preferences' => ['rough_texture'],
+            'fit_preferences' => ['loose'],
+        ]);
+
+        $filterService = app(OutfitFilterService::class);
+        $candidates = $filterService->generateCandidateOutfits('casual_outdoor', 'mild', $profile);
+
+        // Verify roughGarment was hard-filtered out due to avoid_recommended
+        foreach ($candidates as $candidate) {
+            foreach ($candidate['garments'] as $g) {
+                $this->assertNotEquals($roughGarment->id, $g->id, 'Garment with avoid_recommended must be excluded by hard filter');
+            }
+        }
     }
 
     public function test_weather_service_creates_snapshot_and_derives_tags(): void
@@ -160,6 +241,7 @@ class SkinAwareBackendTest extends TestCase
             $this->assertStringNotContainsString('% cocok', $reason);
             $this->assertStringNotContainsString('diagnosis', strtolower($reason));
             $this->assertStringNotContainsString('penyakit', strtolower($reason));
+            $this->assertStringNotContainsString('alergi', strtolower($reason));
         }
 
         // Test saving selected outfit

@@ -13,6 +13,8 @@ class MaterialMatchingService
      *
      * @return array{
      *     is_compatible: bool,
+     *     avoid_recommended: bool,
+     *     avoid_reason: ?string,
      *     reasons: array<int, string>,
      *     missing_data: array<int, array<string, mixed>>,
      *     alignment_weight: int
@@ -23,8 +25,10 @@ class MaterialMatchingService
         $material = $garment->material;
         $reasons = [];
         $missingData = [];
-        $weight = 10; // Base baseline score for internal ranking only (not percentage)
+        $weight = 10; // Internal baseline sorting score (not a percentage)
         $conflicts = 0;
+        $avoidRecommended = false;
+        $avoidReason = null;
 
         if (! $material) {
             $missingData[] = [
@@ -36,6 +40,8 @@ class MaterialMatchingService
 
             return [
                 'is_compatible' => true,
+                'avoid_recommended' => false,
+                'avoid_reason' => null,
                 'reasons' => ["Data spesifikasi bahan untuk {$garment->name} belum cukup."],
                 'missing_data' => $missingData,
                 'alignment_weight' => 5,
@@ -70,71 +76,110 @@ class MaterialMatchingService
         // 2. Evaluate comfort triggers
         $triggers = $profile?->trigger_preferences ?? [];
 
-        if (in_array('heat_sensitive', $triggers, true)) {
-            if ($material->breathability_note === 'high' && $material->weight_class === 'light') {
-                $reasons[] = "Bahan {$material->name} berbobot ringan dengan sirkulasi udara baik, mendukung kenyamanan saat beraktivitas di lingkungan hangat.";
-                $weight += 4;
-            } elseif ($material->breathability_note === 'low' || $material->weight_class === 'heavy') {
-                $reasons[] = "Karakter bahan {$material->name} yang relatif tebal/tertutup perlu diperhatikan jika Anda mudah merasa gerah.";
-                $conflicts++;
-                $weight -= 3;
-            }
-        }
+        $textureLabel = match ($material->texture) {
+            'smooth' => 'halus',
+            'soft' => 'lembut',
+            'textured' => 'sedikit bertekstur',
+            'rough' => 'kasar',
+            'stiff' => 'kaku',
+            default => $material->texture ?? 'standar',
+        };
 
+        // Rough texture comfort check
         if (in_array('rough_texture', $triggers, true)) {
-            if (in_array($material->texture, ['smooth', 'soft'], true)) {
-                $reasons[] = "Permukaan kain {$material->name} bertekstur halus dan ramah kontak kulit, selaras dengan preferensi tekstur lembut Anda.";
-                $weight += 4;
-            } elseif (in_array($material->texture, ['rough', 'stiff', 'textured'], true)) {
-                $reasons[] = "Tekstur {$material->name} memiliki jalinan berserat yang berpotensi terasa kurang nyaman bagi yang menyukai permukaan ekstra halus.";
+            if (in_array($material->texture, ['rough', 'stiff'], true)) {
+                $avoidRecommended = true;
+                $avoidReason = "Bahan {$material->name} memiliki tekstur {$textureLabel} yang berpotensi kurang nyaman bagi preferensi tekstur ekstra lembut Anda.";
+                $conflicts += 2;
+                $weight -= 6;
+            } elseif ($material->texture === 'textured') {
+                $reasons[] = "Permukaan bahan {$material->name} {$textureLabel}, mungkin terasa berbeda bagi yang menyukai bahan sangat licin.";
                 $conflicts++;
-                $weight -= 4;
+                $weight -= 2;
+            } elseif (in_array($material->texture, ['smooth', 'soft'], true)) {
+                $reasons[] = "Permukaan kain {$material->name} bertekstur {$textureLabel} dan ramah kontak kulit, selaras dengan preferensi kenyamanan Anda.";
+                $weight += 4;
             }
         }
 
-        if (in_array('friction_sensitive', $triggers, true)) {
-            if ($material->texture === 'smooth') {
-                $reasons[] = "Kain {$material->name} minim gesekan langsung saat bergerak, menunjang kenyamanan mobilitas harian.";
-                $weight += 3;
-            }
-        }
-
+        // Stiff fabric comfort check
         if (in_array('stiff_fabric', $triggers, true)) {
             if ($material->texture === 'stiff') {
-                $reasons[] = "Karakter {$material->name} cenderung kaku dan kurang leluasa mengikuti lekuk gerak tubuh.";
-                $conflicts++;
-                $weight -= 3;
+                $avoidRecommended = true;
+                $avoidReason = $avoidReason ?? "Bahan {$material->name} memiliki karakter kaku yang kurang fleksibel mengikuti gerak tubuh.";
+                $conflicts += 2;
+                $weight -= 5;
             }
         }
 
+        // Heavy fabric comfort check
         if (in_array('heavy_fabric', $triggers, true)) {
             if ($material->weight_class === 'heavy') {
-                $reasons[] = "Bobot bahan {$material->name} tergolong berat, kurang dianjurkan bagi yang menyukai pakaian seringan mungkin.";
-                $conflicts++;
-                $weight -= 3;
+                $avoidRecommended = true;
+                $avoidReason = $avoidReason ?? "Bobot bahan {$material->name} tergolong berat, kurang dianjurkan bagi yang menyukai pakaian seringan mungkin.";
+                $conflicts += 2;
+                $weight -= 5;
             } elseif ($material->weight_class === 'light') {
                 $reasons[] = "Bobot kain {$material->name} sangat ringan dan tidak membebani tubuh saat beraktivitas.";
                 $weight += 3;
             }
         }
 
+        // Heat sensitive comfort check
+        if (in_array('heat_sensitive', $triggers, true)) {
+            if ($material->breathability_note === 'high' && $material->weight_class === 'light') {
+                $reasons[] = "Bahan {$material->name} berbobot ringan dengan sirkulasi udara baik, mendukung kenyamanan saat beraktivitas di lingkungan hangat.";
+                $weight += 4;
+            } elseif ($material->breathability_note === 'low' && $material->weight_class === 'heavy') {
+                $avoidRecommended = true;
+                $avoidReason = $avoidReason ?? "Bahan {$material->name} memiliki bobot berat dengan sirkulasi udara rendah yang berisiko memerangkap hawa panas.";
+                $conflicts += 2;
+                $weight -= 6;
+            } elseif ($material->breathability_note === 'low' || $material->weight_class === 'heavy') {
+                $reasons[] = "Karakter bahan {$material->name} yang relatif tebal/tertutup perlu dipertimbangkan jika Anda mudah merasa gerah.";
+                $conflicts++;
+                $weight -= 3;
+            }
+        }
+
+        // Friction sensitive comfort check
+        if (in_array('friction_sensitive', $triggers, true)) {
+            if ($material->texture === 'smooth') {
+                $reasons[] = "Kain {$material->name} minim gesekan langsung saat bergerak, menunjang kenyamanan mobilitas harian.";
+                $weight += 3;
+            }
+            if ($garment->fit_type === 'fitted' && in_array($material->texture, ['stiff', 'rough', 'textured'], true)) {
+                $avoidRecommended = true;
+                $avoidReason = $avoidReason ?? "Potongan pas badan (fitted) dengan bahan {$material->name} berpotensi meningkatkan gesekan pada kulit.";
+                $conflicts += 2;
+                $weight -= 4;
+            }
+        }
+
         // 3. Evaluate fit preferences
         $fitPrefs = $profile?->fit_preferences ?? [];
-        if (in_array('loose', $fitPrefs, true) && $garment->fit_type === 'loose') {
-            $reasons[] = "Potongan longgar (loose fit) pada {$garment->name} memberi ruang sirkulasi udara yang lapang.";
-            $weight += 3;
-        } elseif (in_array('breathable_cut', $fitPrefs, true) && in_array($garment->fit_type, ['loose', 'regular'], true)) {
+        if (in_array('loose', $fitPrefs, true)) {
+            if ($garment->fit_type === 'loose') {
+                $reasons[] = "Potongan longgar (loose fit) pada {$garment->name} memberi ruang sirkulasi udara yang lapang.";
+                $weight += 3;
+            } elseif ($garment->fit_type === 'fitted') {
+                $weight -= 2;
+            }
+        }
+
+        if (in_array('breathable_cut', $fitPrefs, true) && in_array($garment->fit_type, ['loose', 'regular'], true)) {
             $reasons[] = "Pola potongan {$garment->name} mendukung aliran udara alami di sekitar tubuh.";
             $weight += 2;
         }
 
-        // Fallback default reason if no specific preference triggered
         if (empty($reasons)) {
             $reasons[] = "Kombinasi bahan {$material->name} dengan potongan {$garment->fit_type} siap dipakai untuk kegiatan sehari-hari.";
         }
 
         return [
-            'is_compatible' => $conflicts <= 1,
+            'is_compatible' => $conflicts <= 1 && ! $avoidRecommended,
+            'avoid_recommended' => $avoidRecommended,
+            'avoid_reason' => $avoidReason,
             'reasons' => $reasons,
             'missing_data' => $missingData,
             'alignment_weight' => max($weight, 1),
