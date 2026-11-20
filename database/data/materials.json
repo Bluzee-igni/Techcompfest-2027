@@ -1,0 +1,122 @@
+[
+  {
+    "name": "Katun Combed 30s",
+    "composition": "100% Cotton Combed 30s",
+    "texture": "smooth",
+    "weight_class": "light",
+    "breathability_note": "high",
+    "care_notes": "Cuci suhu ruang, hindari pemutih klorin, jemur terlindung sinar matahari langsung.",
+    "source_url": "https://textileexchange.org/standards/organic-content-standard/",
+    "source_checked_at": "2026-11-01"
+  },
+  {
+    "name": "Linen Murni",
+    "composition": "100% Flax Linen",
+    "texture": "textured",
+    "weight_class": "medium",
+    "breathability_note": "high",
+    "care_notes": "Cuci lembut putaran rendah, hindari peras terlalu kuat, setrika saat sedikit lembap.",
+    "source_url": "https://www.oeko-tex.com/en/our-standards/standard-100-by-oeko-tex",
+    "source_checked_at": "2026-11-01"
+  },
+  {
+    "name": "Rayon Viscose",
+    "composition": "100% Viscose Rayon",
+    "texture": "soft",
+    "weight_class": "light",
+    "breathability_note": "high",
+    "care_notes": "Cuci dengan air dingin dan tangan, jangan dipelintir, gunakan detergen lembut.",
+    "source_url": "https://www.lenzing.com/sustainability/production/resources/viscose",
+    "source_checked_at": "2026-11-01"
+  },
+  {
+    "name": "Serat Bambu Organik",
+    "composition": "95% Bamboo Viscose, 5% Elastane",
+    "texture": "smooth",
+    "weight_class": "light",
+    "breathability_note": "high",
+    "care_notes": "Cuci siklus halus, hindari pengering panas tinggi agar elastisitas terjaga.",
+    "source_url": "https://textileexchange.org/standards/",
+    "source_checked_at": "2026-11-01"
+  },
+  {
+    "name": "Tencel Lyocell",
+    "composition": "100% Tencel Lyocell",
+    "texture": "smooth",
+    "weight_class": "light",
+    "breathability_note": "high",
+    "care_notes": "Cuci lembut air dingin, keringkan gantung di tempat teduh, setrika hangat.",
+    "source_url": "https://www.tencel.com/about",
+    "source_checked_at": "2026-11-01"
+  },
+  {
+    "name": "Poliester Standar",
+    "composition": "100% Polyester Woven",
+    "texture": "smooth",
+    "weight_class": "medium",
+    "breathability_note": "low",
+    "care_notes": "Bisa dicuci mesin, cepat kering, setrika suhu rendah agar serat tidak meleleh.",
+    "source_url": "https://www.oeko-tex.com/en/our-standards",
+    "source_checked_at": "2026-11-01"
+  },
+  {
+    "name": "Wol Rajut Kasar",
+    "composition": "100% Shetland Wool",
+    "texture": "rough",
+    "weight_class": "heavy",
+    "breathability_note": "moderate",
+    "care_notes": "Dry clean atau cuci tangan dingin, keringkan mendatar (flat dry), jangan digantung.",
+    "source_url": "https://www.woolmark.com/standards/",
+    "source_checked_at": "2026-11-01"
+  },
+  {
+    "name": "Denim Tebal 14oz",
+    "composition": "100% Cotton Denim Heavyweight",
+    "texture": "stiff",
+    "weight_class": "heavy",
+    "breathability_note": "low",
+    "care_notes": "Balik pakaian sebelum cuci, gunakan air dingin, kurangi frekuensi pencucian.",
+    "source_url": "https://bettercotton.org/standards/",
+    "source_checked_at": "2026-11-01"
+  },
+  {
+    "name": "Katun Poplin Ringan",
+    "composition": "100% Combed Cotton Poplin",
+    "texture": "soft",
+    "weight_class": "light",
+    "breathability_note": "high",
+    "care_notes": "Cuci mesin biasa, setrika suhu sedang untuk menghilangkan kusut halus.",
+    "source_url": "https://textileexchange.org/standards/",
+    "source_checked_at": "2026-11-01"
+  },
+  {
+    "name": "Campuran Poliester Katun (TC)",
+    "composition": "65% Polyester, 35% Cotton",
+    "texture": "textured",
+    "weight_class": "medium",
+    "breathability_note": "moderate",
+    "care_notes": "Tahan cuci berulang, setrika suhu sedang, tahan susut.",
+    "source_url": "https://www.oeko-tex.com/en/our-standards",
+    "source_checked_at": "2026-11-01"
+  },
+  {
+    "name": "Kain Rajut Perca Tradisional",
+    "composition": null,
+    "texture": "textured",
+    "weight_class": null,
+    "breathability_note": "moderate",
+    "care_notes": "Cuci tangan lembut terpisah untuk menjaga keutuhan serat.",
+    "source_url": null,
+    "source_checked_at": null
+  },
+  {
+    "name": "Sutra Sintetis Polos Impor",
+    "composition": "100% Poly-Synthetic Silk Blend",
+    "texture": null,
+    "weight_class": "light",
+    "breathability_note": null,
+    "care_notes": "Hindari setrika langsung, gunakan alas kain pelindung.",
+    "source_url": null,
+    "source_checked_at": null
+  }
+]

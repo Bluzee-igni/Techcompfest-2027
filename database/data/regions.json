@@ -1,0 +1,107 @@
+[
+  {
+    "adm4_code": "33.74.10.1001",
+    "village_name": "Tembalang",
+    "district_name": "Tembalang",
+    "city_name": "Kota Semarang",
+    "province_name": "Jawa Tengah"
+  },
+  {
+    "adm4_code": "35.15.08.2001",
+    "village_name": "Sidoarjo",
+    "district_name": "Sidoarjo",
+    "city_name": "Kabupaten Sidoarjo",
+    "province_name": "Jawa Timur"
+  },
+  {
+    "adm4_code": "35.78.01.1001",
+    "village_name": "Tegalsari",
+    "district_name": "Tegalsari",
+    "city_name": "Kota Surabaya",
+    "province_name": "Jawa Timur"
+  },
+  {
+    "adm4_code": "31.71.03.1001",
+    "village_name": "Gambir",
+    "district_name": "Gambir",
+    "city_name": "Kota Jakarta Pusat",
+    "province_name": "DKI Jakarta"
+  },
+  {
+    "adm4_code": "32.73.01.1001",
+    "village_name": "Coblong",
+    "district_name": "Coblong",
+    "city_name": "Kota Bandung",
+    "province_name": "Jawa Barat"
+  },
+  {
+    "adm4_code": "34.71.01.1001",
+    "village_name": "Danurejan",
+    "district_name": "Danurejan",
+    "city_name": "Kota Yogyakarta",
+    "province_name": "DI Yogyakarta"
+  },
+  {
+    "adm4_code": "35.73.01.1001",
+    "village_name": "Klojen",
+    "district_name": "Klojen",
+    "city_name": "Kota Malang",
+    "province_name": "Jawa Timur"
+  },
+  {
+    "adm4_code": "73.71.01.1001",
+    "village_name": "Ujung Pandang",
+    "district_name": "Ujung Pandang",
+    "city_name": "Kota Makassar",
+    "province_name": "Sulawesi Selatan"
+  },
+  {
+    "adm4_code": "51.71.01.1001",
+    "village_name": "Denpasar Barat",
+    "district_name": "Denpasar Barat",
+    "city_name": "Kota Denpasar",
+    "province_name": "Bali"
+  },
+  {
+    "adm4_code": "12.71.01.1001",
+    "village_name": "Medan Kota",
+    "district_name": "Medan Kota",
+    "city_name": "Kota Medan",
+    "province_name": "Sumatera Utara"
+  },
+  {
+    "adm4_code": "33.72.01.1001",
+    "village_name": "Banjarsari",
+    "district_name": "Banjarsari",
+    "city_name": "Kota Surakarta",
+    "province_name": "Jawa Tengah"
+  },
+  {
+    "adm4_code": "32.71.01.1001",
+    "village_name": "Bogor Tengah",
+    "district_name": "Bogor Tengah",
+    "city_name": "Kota Bogor",
+    "province_name": "Jawa Barat"
+  },
+  {
+    "adm4_code": "32.76.01.1001",
+    "village_name": "Pancoran Mas",
+    "district_name": "Pancoran Mas",
+    "city_name": "Kota Depok",
+    "province_name": "Jawa Barat"
+  },
+  {
+    "adm4_code": "36.71.01.1001",
+    "village_name": "Sukarasa",
+    "district_name": "Tangerang",
+    "city_name": "Kota Tangerang",
+    "province_name": "Banten"
+  },
+  {
+    "adm4_code": "32.75.01.1001",
+    "village_name": "Bekasi Jaya",
+    "district_name": "Bekasi Timur",
+    "city_name": "Kota Bekasi",
+    "province_name": "Jawa Barat"
+  }
+]
