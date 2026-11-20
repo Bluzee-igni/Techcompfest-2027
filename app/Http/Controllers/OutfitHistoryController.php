@@ -19,7 +19,7 @@ class OutfitHistoryController extends Controller
         $user = $request->user();
 
         $outfits = Outfit::where('user_id', $user->id)
-            ->with(['weatherSnapshot', 'region'])
+            ->with(['weatherSnapshot', 'region', 'feedback'])
             ->latest()
             ->paginate(10)
             ->through(function (Outfit $outfit) {
@@ -52,6 +52,11 @@ class OutfitHistoryController extends Controller
                     }),
                     'reasons_count' => count($outfit->recommendation_reasons ?? []),
                     'has_missing_data' => ! empty($outfit->missing_data),
+                    'feedback' => $outfit->feedback ? [
+                        'id' => $outfit->feedback->id,
+                        'comfort_status' => $outfit->feedback->comfort_status,
+                        'reason_tags' => $outfit->feedback->reason_tags,
+                    ] : null,
                     'created_at' => $outfit->created_at?->format('d M Y, H:i'),
                 ];
             });
@@ -68,7 +73,7 @@ class OutfitHistoryController extends Controller
     {
         Gate::authorize('view', $outfit);
 
-        $outfit->load(['weatherSnapshot', 'region']);
+        $outfit->load(['weatherSnapshot', 'region', 'feedback']);
 
         return Inertia::render('outfits/show', [
             'outfit' => [
@@ -101,11 +106,17 @@ class OutfitHistoryController extends Controller
                             'breathability_note' => $g->material->breathability_note,
                             'care_notes' => $g->material->care_notes,
                             'source_url' => $g->material->source_url,
+                            'source_conflict_note' => $g->material->source_conflict_note,
                         ] : null,
                     ];
                 }),
                 'recommendation_reasons' => $outfit->recommendation_reasons ?? [],
                 'missing_data' => $outfit->missing_data ?? [],
+                'feedback' => $outfit->feedback ? [
+                    'id' => $outfit->feedback->id,
+                    'comfort_status' => $outfit->feedback->comfort_status,
+                    'reason_tags' => $outfit->feedback->reason_tags,
+                ] : null,
                 'created_at' => $outfit->created_at?->format('d M Y, H:i'),
             ],
         ]);

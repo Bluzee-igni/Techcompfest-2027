@@ -23,7 +23,7 @@ class RecommendationExplanationService
      */
     public function buildExplanation(
         array $garments,
-        WeatherSnapshot $weather,
+        ?WeatherSnapshot $weather,
         string $activity,
         ?ComfortProfile $profile,
         array $materialReasons,
@@ -32,11 +32,14 @@ class RecommendationExplanationService
         $reasons = [];
 
         // 1. Weather context explanation
-        $temp = round($weather->temperature, 1);
-        $humidity = $weather->humidity;
-        $desc = $weather->weather_desc;
-
-        $reasons[] = "Kondisi cuaca terkini di wilayah Anda terpantau {$desc} ({$temp}°C, kelembapan {$humidity}%).";
+        if ($weather && empty($weather->raw_payload['notice'])) {
+            $temp = round($weather->temperature, 1);
+            $humidity = $weather->humidity;
+            $desc = $weather->weather_desc;
+            $reasons[] = "Kondisi cuaca terkini di wilayah Anda terpantau {$desc} ({$temp}°C, kelembapan {$humidity}%).";
+        } else {
+            $reasons[] = "Data cuaca belum tersedia; rekomendasi difokuskan pada preferensi kenyamanan bahan dan aktivitas.";
+        }
 
         // 2. Activity context explanation
         $activityLabel = match ($activity) {

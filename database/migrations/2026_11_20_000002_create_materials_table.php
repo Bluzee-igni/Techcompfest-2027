@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('weight_class')->nullable();
             $table->string('breathability_note')->nullable();
             $table->text('care_notes')->nullable();
+            $table->text('source_conflict_note')->nullable();
             $table->string('source_url')->nullable();
             $table->date('source_checked_at')->nullable();
             $table->timestamps();

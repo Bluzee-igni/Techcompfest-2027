@@ -9,12 +9,21 @@ use App\Models\Material;
 class MaterialMatchingService
 {
     /**
-     * Evaluate garment material compatibility against user comfort preferences.
+     * Evaluate a garment's material against user comfort preferences.
      *
      * @return array{
+     *     status: 'compatible'|'partial'|'insufficient_data'|'avoid_recommended',
      *     is_compatible: bool,
      *     avoid_recommended: bool,
      *     avoid_reason: ?string,
+     *     has_source_conflict: bool,
+     *     source_conflict_note: ?string,
+     *     source_meta: array{
+     *         source_url: ?string,
+     *         source_checked_at: ?string,
+     *         has_source_conflict: bool,
+     *         source_conflict_note: ?string
+     *     },
      *     reasons: array<int, string>,
      *     missing_data: array<int, array<string, mixed>>,
      *     alignment_weight: int
@@ -23,32 +32,133 @@ class MaterialMatchingService
     public function evaluate(Garment $garment, ?ComfortProfile $profile): array
     {
         $material = $garment->material;
-        $reasons = [];
-        $missingData = [];
-        $weight = 10; // Internal baseline sorting score (not a percentage)
-        $conflicts = 0;
-        $avoidRecommended = false;
-        $avoidReason = null;
 
         if (! $material) {
-            $missingData[] = [
-                'garment_id' => $garment->id,
-                'garment_name' => $garment->name,
-                'missing_attributes' => ['material'],
-                'message' => "Data bahan belum tercatat untuk pakaian {$garment->name}.",
+            $missingData = [
+                [
+                    'garment_id' => $garment->id,
+                    'garment_name' => $garment->name,
+                    'missing_attributes' => ['material'],
+                    'message' => "Data bahan belum tercatat untuk pakaian {$garment->name}.",
+                ],
             ];
 
             return [
+                'status' => 'insufficient_data',
                 'is_compatible' => true,
                 'avoid_recommended' => false,
                 'avoid_reason' => null,
+                'has_source_conflict' => false,
+                'source_conflict_note' => null,
+                'source_meta' => [
+                    'source_url' => null,
+                    'source_checked_at' => null,
+                    'has_source_conflict' => false,
+                    'source_conflict_note' => null,
+                ],
                 'reasons' => ["Data spesifikasi bahan untuk {$garment->name} belum cukup."],
                 'missing_data' => $missingData,
                 'alignment_weight' => 5,
             ];
         }
 
-        // 1. Anti-hallucination: detect missing material attributes
+        $matEval = $this->evaluateMaterial($material, $profile, $garment);
+
+        // Adjust reasons and missing data with garment context
+        $missingData = array_map(function ($item) use ($garment) {
+            $item['garment_id'] = $garment->id;
+            $item['garment_name'] = $garment->name;
+            return $item;
+        }, $matEval['missing_data']);
+
+        // Check fit preferences on garment
+        $fitPrefs = $profile?->fit_preferences ?? [];
+        $reasons = $matEval['reasons'];
+        $weight = $matEval['alignment_weight'];
+
+        if (in_array('loose', $fitPrefs, true)) {
+            if ($garment->fit_type === 'loose') {
+                $reasons[] = "Potongan longgar (loose fit) pada {$garment->name} memberi ruang sirkulasi udara yang lapang.";
+                $weight += 3;
+            } elseif ($garment->fit_type === 'fitted') {
+                $weight -= 2;
+            }
+        }
+
+        if (in_array('breathable_cut', $fitPrefs, true) && in_array($garment->fit_type, ['loose', 'regular'], true)) {
+            $reasons[] = "Pola potongan {$garment->name} mendukung aliran udara alami di sekitar tubuh.";
+            $weight += 2;
+        }
+
+        if (in_array('friction_sensitive', $profile?->trigger_preferences ?? [], true)) {
+            if ($garment->fit_type === 'fitted' && in_array($material->texture, ['stiff', 'rough', 'textured'], true)) {
+                $matEval['avoid_recommended'] = true;
+                $matEval['avoid_reason'] = $matEval['avoid_reason'] ?? "Potongan pas badan (fitted) dengan bahan {$material->name} berpotensi meningkatkan gesekan pada kulit.";
+                $weight -= 4;
+            }
+        }
+
+        $finalStatus = $matEval['avoid_recommended'] ? 'avoid_recommended' : $matEval['status'];
+
+        return [
+            'status' => $finalStatus,
+            'is_compatible' => ! $matEval['avoid_recommended'],
+            'avoid_recommended' => $matEval['avoid_recommended'],
+            'avoid_reason' => $matEval['avoid_reason'],
+            'has_source_conflict' => $matEval['has_source_conflict'],
+            'source_conflict_note' => $matEval['source_conflict_note'],
+            'source_meta' => $matEval['source_meta'],
+            'reasons' => $reasons,
+            'missing_data' => $missingData,
+            'alignment_weight' => max($weight, 1),
+        ];
+    }
+
+    /**
+     * Evaluate a material model directly against comfort preferences.
+     *
+     * @return array{
+     *     status: 'compatible'|'partial'|'insufficient_data'|'avoid_recommended',
+     *     is_compatible: bool,
+     *     avoid_recommended: bool,
+     *     avoid_reason: ?string,
+     *     has_source_conflict: bool,
+     *     source_conflict_note: ?string,
+     *     source_meta: array{
+     *         source_url: ?string,
+     *         source_checked_at: ?string,
+     *         has_source_conflict: bool,
+     *         source_conflict_note: ?string
+     *     },
+     *     reasons: array<int, string>,
+     *     missing_data: array<int, array<string, mixed>>,
+     *     alignment_weight: int
+     * }
+     */
+    public function evaluateMaterial(Material $material, ?ComfortProfile $profile, ?Garment $garment = null): array
+    {
+        $reasons = [];
+        $missingData = [];
+        $weight = 10;
+        $conflicts = 0;
+        $avoidRecommended = false;
+        $avoidReason = null;
+
+        $hasSourceConflict = ! empty($material->source_conflict_note);
+        $sourceConflictNote = $material->source_conflict_note ?? null;
+
+        $sourceMeta = [
+            'source_url' => $material->source_url,
+            'source_checked_at' => $material->source_checked_at?->format('Y-m-d'),
+            'has_source_conflict' => $hasSourceConflict,
+            'source_conflict_note' => $sourceConflictNote,
+        ];
+
+        if ($hasSourceConflict) {
+            $reasons[] = "Catatan konflik sumber: {$sourceConflictNote}";
+        }
+
+        // Anti-hallucination: detect missing attributes
         $missingAttributes = [];
         if ($material->composition === null) {
             $missingAttributes[] = 'komposisi serat';
@@ -65,15 +175,22 @@ class MaterialMatchingService
 
         if (! empty($missingAttributes)) {
             $missingData[] = [
-                'garment_id' => $garment->id,
-                'garment_name' => $garment->name,
+                'material_id' => $material->id,
                 'material_name' => $material->name,
                 'missing_attributes' => $missingAttributes,
                 'message' => "Data bahan belum cukup untuk atribut: " . implode(', ', $missingAttributes) . " pada bahan {$material->name}.",
             ];
         }
 
-        // 2. Evaluate comfort triggers
+        // Determine baseline data completeness scenario
+        $missingCount = count($missingAttributes);
+        $status = 'compatible';
+        if ($missingCount >= 3 || ($material->composition === null && $missingCount >= 2)) {
+            $status = 'insufficient_data';
+        } elseif ($missingCount > 0) {
+            $status = 'partial';
+        }
+
         $triggers = $profile?->trigger_preferences ?? [];
 
         $textureLabel = match ($material->texture) {
@@ -148,38 +265,24 @@ class MaterialMatchingService
                 $reasons[] = "Kain {$material->name} minim gesekan langsung saat bergerak, menunjang kenyamanan mobilitas harian.";
                 $weight += 3;
             }
-            if ($garment->fit_type === 'fitted' && in_array($material->texture, ['stiff', 'rough', 'textured'], true)) {
-                $avoidRecommended = true;
-                $avoidReason = $avoidReason ?? "Potongan pas badan (fitted) dengan bahan {$material->name} berpotensi meningkatkan gesekan pada kulit.";
-                $conflicts += 2;
-                $weight -= 4;
-            }
-        }
-
-        // 3. Evaluate fit preferences
-        $fitPrefs = $profile?->fit_preferences ?? [];
-        if (in_array('loose', $fitPrefs, true)) {
-            if ($garment->fit_type === 'loose') {
-                $reasons[] = "Potongan longgar (loose fit) pada {$garment->name} memberi ruang sirkulasi udara yang lapang.";
-                $weight += 3;
-            } elseif ($garment->fit_type === 'fitted') {
-                $weight -= 2;
-            }
-        }
-
-        if (in_array('breathable_cut', $fitPrefs, true) && in_array($garment->fit_type, ['loose', 'regular'], true)) {
-            $reasons[] = "Pola potongan {$garment->name} mendukung aliran udara alami di sekitar tubuh.";
-            $weight += 2;
         }
 
         if (empty($reasons)) {
-            $reasons[] = "Kombinasi bahan {$material->name} dengan potongan {$garment->fit_type} siap dipakai untuk kegiatan sehari-hari.";
+            $reasons[] = "Karakter bahan {$material->name} siap digunakan untuk preferensi berpakaian sehari-hari.";
+        }
+
+        if ($avoidRecommended) {
+            $status = 'avoid_recommended';
         }
 
         return [
-            'is_compatible' => $conflicts <= 1 && ! $avoidRecommended,
+            'status' => $status,
+            'is_compatible' => ! $avoidRecommended,
             'avoid_recommended' => $avoidRecommended,
             'avoid_reason' => $avoidReason,
+            'has_source_conflict' => $hasSourceConflict,
+            'source_conflict_note' => $sourceConflictNote,
+            'source_meta' => $sourceMeta,
             'reasons' => $reasons,
             'missing_data' => $missingData,
             'alignment_weight' => max($weight, 1),

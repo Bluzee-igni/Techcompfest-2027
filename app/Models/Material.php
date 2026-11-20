@@ -19,6 +19,7 @@ class Material extends Model
         'weight_class',
         'breathability_note',
         'care_notes',
+        'source_conflict_note',
         'source_url',
         'source_checked_at',
     ];

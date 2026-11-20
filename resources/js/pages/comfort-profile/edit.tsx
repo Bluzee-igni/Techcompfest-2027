@@ -102,12 +102,12 @@ export default function ComfortProfileEdit({ profile }: Props) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        put('/comfort-profile');
+        put('/profile/comfort');
     };
 
     const handleReset = () => {
         if (confirm('Apakah Anda yakin ingin mereset seluruh preferensi kenyamanan ini?')) {
-            router.delete('/comfort-profile');
+            router.delete('/profile/comfort');
         }
     };
 

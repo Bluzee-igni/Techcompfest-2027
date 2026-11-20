@@ -19,7 +19,7 @@ interface Props {
 export default function OutfitHistory({ outfits }: Props) {
     const handleDelete = (id: number) => {
         if (confirm('Apakah Anda yakin ingin menghapus pakaian ini dari riwayat?')) {
-            router.delete(`/outfits/history/${id}`);
+            router.delete(`/outfits/${id}`);
         }
     };
 
@@ -27,7 +27,7 @@ export default function OutfitHistory({ outfits }: Props) {
         <AppLayout
             breadcrumbs={[
                 { title: 'Dashboard', href: '/dashboard' },
-                { title: 'Riwayat Busana', href: '/outfits/history' },
+                { title: 'Riwayat Busana', href: '/outfits' },
             ]}
         >
             <Head title="Riwayat Busana Tersimpan" />
@@ -48,7 +48,7 @@ export default function OutfitHistory({ outfits }: Props) {
                         </p>
                     </div>
 
-                    <Link href="/outfits/recommend">
+                    <Link href="/planner">
                         <Button className="w-full sm:w-auto">
                             <Sparkles className="h-4 w-4 mr-2" /> Cari Rekomendasi Baru
                         </Button>
@@ -61,7 +61,7 @@ export default function OutfitHistory({ outfits }: Props) {
                             <p className="text-muted-foreground text-sm">
                                 Belum ada kombinasi pakaian yang Anda simpan di riwayat.
                             </p>
-                            <Link href="/outfits/recommend">
+                            <Link href="/planner">
                                 <Button variant="outline" size="sm">
                                     Mulai Pilih Rekomendasi Sekarang
                                 </Button>
@@ -79,6 +79,23 @@ export default function OutfitHistory({ outfits }: Props) {
                                                 <Badge variant="secondary" className="text-xs capitalize">
                                                     {item.activity.replace('_', ' ')}
                                                 </Badge>
+
+                                                {item.feedback && (
+                                                    <Badge
+                                                        variant="outline"
+                                                        className={`text-xs ${
+                                                            item.feedback.comfort_status === 'comfortable'
+                                                                ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-50/40 dark:bg-emerald-950/20'
+                                                                : item.feedback.comfort_status === 'uncomfortable'
+                                                                ? 'border-rose-500/40 text-rose-600 dark:text-rose-400 bg-rose-50/40 dark:bg-rose-950/20'
+                                                                : 'border-muted text-muted-foreground'
+                                                        }`}
+                                                    >
+                                                        {item.feedback.comfort_status === 'comfortable' && 'Check-in: Nyaman'}
+                                                        {item.feedback.comfort_status === 'uncomfortable' && 'Check-in: Kurang Nyaman'}
+                                                        {item.feedback.comfort_status === 'not_worn' && 'Check-in: Belum Dipakai'}
+                                                    </Badge>
+                                                )}
 
                                                 {item.region && (
                                                     <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -116,7 +133,7 @@ export default function OutfitHistory({ outfits }: Props) {
                                         </div>
 
                                         <div className="flex items-center gap-2 sm:self-center">
-                                            <Link href={`/outfits/history/${item.id}`}>
+                                            <Link href={`/outfits/${item.id}`}>
                                                 <Button variant="outline" size="sm">
                                                     <Eye className="h-3.5 w-3.5 mr-1" /> Detail
                                                 </Button>

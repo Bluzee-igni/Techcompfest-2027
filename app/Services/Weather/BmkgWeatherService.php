@@ -10,22 +10,41 @@ use Illuminate\Support\Facades\Log;
 
 class BmkgWeatherService
 {
+    public const ATTRIBUTION = 'Data cuaca bersumber resmi dari Badan Meteorologi, Klimatologi, dan Geofisika (BMKG) Indonesia';
+
     /**
-     * Get or fetch the latest weather snapshot for a specific region.
+     * Get or fetch the latest weather snapshot with complete status metadata.
+     *
+     * @return array{
+     *     snapshot: ?WeatherSnapshot,
+     *     region_code: string,
+     *     temperature: ?float,
+     *     humidity: ?int,
+     *     weather_desc: ?string,
+     *     wind_speed: ?float,
+     *     analysis_date: ?string,
+     *     forecast_time: ?string,
+     *     fetched_at: ?string,
+     *     is_stale: bool,
+     *     source_status: 'live'|'cached_fresh'|'fallback_stale'|'unavailable',
+     *     attribution: string,
+     *     weather_tag: string
+     * }
      */
-    public function getWeatherSnapshot(string $adm4Code): WeatherSnapshot
+    public function getWeatherWithMeta(string $adm4Code): array
     {
         // 1. Check if we have a fresh snapshot cached within the last 2 hours
-        $existing = WeatherSnapshot::where('region_code', $adm4Code)
+        $cachedFresh = WeatherSnapshot::where('region_code', $adm4Code)
             ->where('fetched_at', '>=', Carbon::now()->subHours(2))
+            ->whereRaw("JSON_EXTRACT(raw_payload, '$.notice') IS NULL")
             ->latest('fetched_at')
             ->first();
 
-        if ($existing) {
-            return $existing;
+        if ($cachedFresh) {
+            return $this->formatResult($cachedFresh, 'cached_fresh', false, $adm4Code);
         }
 
-        // 2. Fetch from BMKG open weather API
+        // 2. Fetch live data from BMKG open weather API (max 5 second timeout)
         try {
             $response = Http::timeout(5)
                 ->acceptJson()
@@ -35,26 +54,60 @@ class BmkgWeatherService
 
             if ($response->successful()) {
                 $payload = $response->json();
-                $snapshot = $this->parseAndStorePayload($adm4Code, $payload);
-                if ($snapshot) {
-                    return $snapshot;
+                $liveSnapshot = $this->parseAndStorePayload($adm4Code, $payload);
+                if ($liveSnapshot) {
+                    return $this->formatResult($liveSnapshot, 'live', false, $adm4Code);
                 }
             }
         } catch (\Throwable $e) {
             Log::warning("BMKG API weather fetch failed for region {$adm4Code}: {$e->getMessage()}");
         }
 
-        // 3. Fallback to latest existing snapshot if available
-        $fallback = WeatherSnapshot::where('region_code', $adm4Code)
+        // 3. Fallback to latest existing snapshot if available in DB (fallback_stale)
+        $fallbackStale = WeatherSnapshot::where('region_code', $adm4Code)
             ->latest('fetched_at')
             ->first();
 
-        if ($fallback) {
-            return $fallback;
+        if ($fallbackStale) {
+            $isNotice = ! empty($fallbackStale->raw_payload['notice']);
+            $status = $isNotice ? 'unavailable' : 'fallback_stale';
+            return $this->formatResult($fallbackStale, $status, true, $adm4Code);
         }
 
-        // 4. Default safe regional snapshot if no prior data exists
-        return $this->createDefaultSnapshot($adm4Code);
+        // 4. If no record exists at all (unavailable)
+        $defaultSnapshot = $this->createDefaultSnapshot($adm4Code);
+        return $this->formatResult($defaultSnapshot, 'unavailable', true, $adm4Code);
+    }
+
+    /**
+     * Get or fetch the latest weather snapshot model for a region.
+     */
+    public function getWeatherSnapshot(string $adm4Code): WeatherSnapshot
+    {
+        $res = $this->getWeatherWithMeta($adm4Code);
+        return $res['snapshot'] ?? $this->createDefaultSnapshot($adm4Code);
+    }
+
+    /**
+     * Format result payload conforming to PRD specifications.
+     */
+    protected function formatResult(WeatherSnapshot $snapshot, string $sourceStatus, bool $isStale, string $adm4Code): array
+    {
+        return [
+            'snapshot' => $snapshot,
+            'region_code' => $adm4Code,
+            'temperature' => $snapshot->temperature,
+            'humidity' => $snapshot->humidity,
+            'weather_desc' => $snapshot->weather_desc,
+            'wind_speed' => $snapshot->wind_speed,
+            'analysis_date' => $snapshot->analysis_date?->toIso8601String(),
+            'forecast_time' => $snapshot->forecast_time?->toIso8601String(),
+            'fetched_at' => $snapshot->fetched_at?->toIso8601String(),
+            'is_stale' => $isStale,
+            'source_status' => $sourceStatus,
+            'attribution' => self::ATTRIBUTION,
+            'weather_tag' => $this->deriveWeatherTag($snapshot),
+        ];
     }
 
     /**
@@ -64,21 +117,17 @@ class BmkgWeatherService
      */
     protected function parseAndStorePayload(string $adm4Code, array $payload): ?WeatherSnapshot
     {
-        // BMKG payload structure typically contains:
-        // data[0]['cuaca'] array of time slots or single forecast entries
         $cuacaList = $payload['data'][0]['cuaca'] ?? [];
 
         if (empty($cuacaList)) {
             return null;
         }
 
-        // Find the closest forecast to the current hour
         $now = Carbon::now();
         $selectedSlot = null;
         $minDiff = PHP_INT_MAX;
 
         foreach ($cuacaList as $dayGroup) {
-            // BMKG may group by day or provide flat array
             $slots = isset($dayGroup[0]) && is_array($dayGroup) ? $dayGroup : [$dayGroup];
 
             foreach ($slots as $slot) {
@@ -140,8 +189,12 @@ class BmkgWeatherService
      *
      * @return 'hot_humid'|'mild'|'cool_windy'|'rainy'
      */
-    public function deriveWeatherTag(WeatherSnapshot $snapshot): string
+    public function deriveWeatherTag(?WeatherSnapshot $snapshot): string
     {
+        if (! $snapshot) {
+            return 'mild';
+        }
+
         $desc = strtolower($snapshot->weather_desc);
         if (str_contains($desc, 'hujan') || str_contains($desc, 'gerimis') || str_contains($desc, 'petir')) {
             return 'rainy';

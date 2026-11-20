@@ -38,31 +38,48 @@ class WeatherController extends Controller
     /**
      * Get latest weather snapshot and derived tag for a region.
      */
-    public function current(Request $request, string $adm4Code): JsonResponse
+    public function current(Request $request, ?string $adm4Code = null): JsonResponse
     {
-        $region = Region::where('adm4_code', $adm4Code)->first();
-        if (! $region) {
+        $code = $adm4Code ?? (string) $request->input('adm4', '');
+
+        if (empty($code)) {
             return response()->json([
-                'message' => 'Kode wilayah tidak ditemukan.',
-            ], 404);
+                'message' => 'Parameter kode wilayah (adm4) wajib disertakan.',
+                'errors' => [
+                    'adm4_code' => ['Parameter kode wilayah adm4 wajib disertakan.'],
+                ],
+            ], 422);
         }
 
-        $snapshot = $this->weatherService->getWeatherSnapshot($adm4Code);
-        $tag = $this->weatherService->deriveWeatherTag($snapshot);
+        $region = Region::where('adm4_code', $code)->first();
+        if (! $region) {
+            return response()->json([
+                'message' => 'Kode wilayah tidak valid.',
+                'errors' => [
+                    'adm4_code' => ['Kode wilayah adm4 tidak ditemukan dalam referensi BMKG.'],
+                ],
+            ], 422);
+        }
+
+        $result = $this->weatherService->getWeatherWithMeta($code);
+        $snapshot = $result['snapshot'];
 
         return response()->json([
             'region' => $region,
             'weather' => [
-                'id' => $snapshot->id,
-                'temperature' => $snapshot->temperature,
-                'humidity' => $snapshot->humidity,
-                'weather_desc' => $snapshot->weather_desc,
-                'wind_speed' => $snapshot->wind_speed,
-                'forecast_time' => $snapshot->forecast_time?->toIso8601String(),
-                'fetched_at' => $snapshot->fetched_at?->toIso8601String(),
-                'is_fallback' => ! empty($snapshot->raw_payload['notice']),
+                'id' => $snapshot?->id,
+                'temperature' => $result['temperature'],
+                'humidity' => $result['humidity'],
+                'weather_desc' => $result['weather_desc'],
+                'wind_speed' => $result['wind_speed'],
+                'forecast_time' => $result['forecast_time'],
+                'analysis_date' => $result['analysis_date'],
+                'fetched_at' => $result['fetched_at'],
+                'is_stale' => $result['is_stale'],
+                'source_status' => $result['source_status'],
             ],
-            'weather_tag' => $tag,
+            'weather_tag' => $result['weather_tag'],
+            'attribution' => $result['attribution'],
         ]);
     }
 }

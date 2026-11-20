@@ -29,6 +29,7 @@ class MaterialSeeder extends Seeder
                     'weight_class' => $data['weight_class'] ?? null,
                     'breathability_note' => $data['breathability_note'] ?? null,
                     'care_notes' => $data['care_notes'] ?? null,
+                    'source_conflict_note' => $data['source_conflict_note'] ?? null,
                     'source_url' => $data['source_url'] ?? null,
                     'source_checked_at' => $data['source_checked_at'] ?? null,
                 ]

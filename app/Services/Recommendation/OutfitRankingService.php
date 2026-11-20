@@ -15,13 +15,15 @@ class OutfitRankingService
     /**
      * Rank candidate outfit combinations based on comfort preferences and material alignment.
      * Note: Produces an internal score for ordering only. Never outputs fake percentage scores.
+     * Enforces 100% deterministic ordering (tie-breaking with garment IDs).
      *
      * @param array<int, array{type: string, garments: array<int, Garment>}> $candidates
      * @return array<int, array{
      *     garments: array<int, Garment>,
      *     reasons: array<int, string>,
      *     missing_data: array<int, array<string, mixed>>,
-     *     internal_score: int
+     *     internal_score: int,
+     *     sort_key: string
      * }>
      */
     public function rank(array $candidates, ?ComfortProfile $profile): array
@@ -33,8 +35,10 @@ class OutfitRankingService
             $allReasons = [];
             $allMissingData = [];
             $allCompatible = true;
+            $garmentIds = [];
 
             foreach ($candidate['garments'] as $garment) {
+                $garmentIds[] = $garment->id;
                 $eval = $this->materialMatcher->evaluate($garment, $profile);
                 $totalScore += $eval['alignment_weight'];
 
@@ -58,16 +62,25 @@ class OutfitRankingService
                 $totalScore += 5;
             }
 
+            sort($garmentIds);
+            $sortKey = implode('-', $garmentIds);
+
             $evaluated[] = [
                 'garments' => $candidate['garments'],
                 'reasons' => $allReasons,
                 'missing_data' => $allMissingData,
                 'internal_score' => $totalScore,
+                'sort_key' => $sortKey,
             ];
         }
 
-        // Sort descending by internal score
-        usort($evaluated, fn ($a, $b) => $b['internal_score'] <=> $a['internal_score']);
+        // Deterministic sort: score desc, then sort_key asc
+        usort($evaluated, function ($a, $b) {
+            if ($a['internal_score'] === $b['internal_score']) {
+                return strcmp($a['sort_key'], $b['sort_key']);
+            }
+            return $b['internal_score'] <=> $a['internal_score'];
+        });
 
         return $evaluated;
     }

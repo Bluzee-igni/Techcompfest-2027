@@ -19,6 +19,16 @@ export type SuitableActivity =
 
 export type WeatherTag = 'hot_humid' | 'mild' | 'cool_windy' | 'rainy';
 
+export type ComfortStatus = 'comfortable' | 'uncomfortable' | 'not_worn';
+
+export type FeedbackReasonTag = 'heat' | 'texture' | 'friction' | 'activity' | 'other';
+
+export interface FeedbackItem {
+    id: number;
+    comfort_status: ComfortStatus;
+    reason_tags?: FeedbackReasonTag[] | null;
+}
+
 export interface ComfortProfile {
     id?: number;
     user_id?: number;
@@ -114,5 +124,6 @@ export interface SavedOutfitItem {
     recommendation_reasons?: string[];
     has_missing_data?: boolean;
     missing_data?: MissingDataItem[];
+    feedback?: FeedbackItem | null;
     created_at?: string;
 }

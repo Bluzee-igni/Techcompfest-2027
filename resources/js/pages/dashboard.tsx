@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, History, ShieldCheck, ArrowRight, Sun, Thermometer, Info } from 'lucide-react';
+import { Sparkles, History, ShieldCheck, Layers, ArrowRight, Info } from 'lucide-react';
 
 export default function Dashboard() {
     return (
@@ -31,21 +31,26 @@ export default function Dashboard() {
                     </p>
 
                     <div className="mt-6 flex flex-wrap gap-3">
-                        <Link href="/outfits/recommend">
+                        <Link href="/planner">
                             <Button className="shadow-xs">
                                 <Sparkles className="h-4 w-4 mr-2" /> Dapatkan Rekomendasi Hari Ini
                             </Button>
                         </Link>
-                        <Link href="/comfort-profile">
+                        <Link href="/profile/comfort">
                             <Button variant="outline">
                                 <ShieldCheck className="h-4 w-4 mr-2" /> Atur Profil Kenyamanan
+                            </Button>
+                        </Link>
+                        <Link href="/materials">
+                            <Button variant="ghost">
+                                <Layers className="h-4 w-4 mr-2" /> Jelajahi Bahan
                             </Button>
                         </Link>
                     </div>
                 </div>
 
-                {/* 3 Core Feature Cards */}
-                <div className="grid sm:grid-cols-3 gap-4">
+                {/* 4 Core Feature Cards */}
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <Card className="hover:border-primary/50 transition-colors flex flex-col justify-between">
                         <CardHeader className="pb-3">
                             <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-2">
@@ -53,13 +58,33 @@ export default function Dashboard() {
                             </div>
                             <CardTitle className="text-base font-semibold">Rekomendasi Busana</CardTitle>
                             <CardDescription className="text-xs">
-                                Padu padan busana cerdas berdasarkan prakiraan cuaca 15 wilayah BMKG dan jenis aktivitas Anda.
+                                Padu padan busana cerdas berdasarkan prakiraan cuaca 15 wilayah BMKG dan agenda harian.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="pt-0">
-                            <Link href="/outfits/recommend">
+                            <Link href="/planner">
                                 <Button variant="ghost" size="sm" className="w-full justify-between px-2 text-xs">
                                     <span>Buka Generator</span>
+                                    <ArrowRight className="h-3.5 w-3.5" />
+                                </Button>
+                            </Link>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="hover:border-primary/50 transition-colors flex flex-col justify-between">
+                        <CardHeader className="pb-3">
+                            <div className="h-10 w-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400 mb-2">
+                                <Layers className="h-5 w-5" />
+                            </div>
+                            <CardTitle className="text-base font-semibold">Katalog Bahan</CardTitle>
+                            <CardDescription className="text-xs">
+                                Rincian tekstur, bobot, sirkulasi udara, penanda konflik sumber, dan verifikasi independen.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="pt-0">
+                            <Link href="/materials">
+                                <Button variant="ghost" size="sm" className="w-full justify-between px-2 text-xs">
+                                    <span>Lihat Bahan</span>
                                     <ArrowRight className="h-3.5 w-3.5" />
                                 </Button>
                             </Link>
@@ -73,13 +98,13 @@ export default function Dashboard() {
                             </div>
                             <CardTitle className="text-base font-semibold">Profil Kenyamanan</CardTitle>
                             <CardDescription className="text-xs">
-                                Atur sensitivitas terhadap panas, bahan kaku, tekstur kasar, atau bobot kain sesuai pengalaman Anda.
+                                Atur sensitivitas terhadap panas, bahan kaku, tekstur kasar, atau potongan pakaian.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="pt-0">
-                            <Link href="/comfort-profile">
+                            <Link href="/profile/comfort">
                                 <Button variant="ghost" size="sm" className="w-full justify-between px-2 text-xs">
-                                    <span>Ubah Preferensi</span>
+                                    <span>Ubah Profil</span>
                                     <ArrowRight className="h-3.5 w-3.5" />
                                 </Button>
                             </Link>
@@ -93,11 +118,11 @@ export default function Dashboard() {
                             </div>
                             <CardTitle className="text-base font-semibold">Riwayat Busana</CardTitle>
                             <CardDescription className="text-xs">
-                                Arsip kombinasi outfit yang telah Anda simpan beserta riwayat cuaca dan rincian bahan terverifikasi.
+                                Arsip kombinasi outfit tersimpan beserta catatan cuaca BMKG dan check-in kenyamanan.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="pt-0">
-                            <Link href="/outfits/history">
+                            <Link href="/outfits">
                                 <Button variant="ghost" size="sm" className="w-full justify-between px-2 text-xs">
                                     <span>Lihat Arsip</span>
                                     <ArrowRight className="h-3.5 w-3.5" />

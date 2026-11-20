@@ -293,4 +293,151 @@ class SkinAwareBackendTest extends TestCase
         $this->assertFalse(Gate::forUser($userB)->allows('update', $profileA));
         $this->assertFalse(Gate::forUser($userB)->allows('view', $outfitA));
     }
+
+    public function test_material_matching_returns_partial_status(): void
+    {
+        $partialMaterial = Material::create([
+            'name' => 'Bahan Parsial Uji',
+            'composition' => '100% Linen',
+            'texture' => 'textured',
+            'weight_class' => null, // missing
+            'breathability_note' => null, // missing
+        ]);
+
+        $garment = Garment::create([
+            'name' => 'Kemeja Linen Uji',
+            'category' => 'top',
+            'material_id' => $partialMaterial->id,
+            'fit_type' => 'loose',
+            'suitable_activities' => ['casual_outdoor'],
+            'weather_tags' => ['mild'],
+        ]);
+
+        $profile = new ComfortProfile([
+            'trigger_preferences' => ['rough_texture'],
+            'fit_preferences' => ['loose'],
+        ]);
+
+        $service = app(MaterialMatchingService::class);
+        $result = $service->evaluate($garment, $profile);
+
+        $this->assertEquals('partial', $result['status']);
+        $this->assertNotEmpty($result['missing_data']);
+        $missingAttrs = $result['missing_data'][0]['missing_attributes'];
+        $this->assertContains('kelas bobot kain', $missingAttrs);
+        $this->assertContains('sirkulasi udara (breathability)', $missingAttrs);
+    }
+
+    public function test_material_matching_flags_source_conflict_and_note(): void
+    {
+        $conflictMaterial = Material::create([
+            'name' => 'Bahan Bersengketa Uji',
+            'composition' => '65% Polyester, 35% Cotton',
+            'texture' => 'smooth',
+            'weight_class' => 'medium',
+            'breathability_note' => 'moderate',
+            'source_conflict_note' => 'Terdapat perbedaan data sirkulasi udara antara pengujian laboratorium A dan B.',
+        ]);
+
+        $garment = Garment::create([
+            'name' => 'Kemeja Campuran Uji',
+            'category' => 'top',
+            'material_id' => $conflictMaterial->id,
+            'fit_type' => 'regular',
+            'suitable_activities' => ['campus_work'],
+            'weather_tags' => ['mild'],
+        ]);
+
+        $profile = new ComfortProfile([
+            'trigger_preferences' => ['heat_sensitive'],
+            'fit_preferences' => ['regular'],
+        ]);
+
+        $service = app(MaterialMatchingService::class);
+        $result = $service->evaluate($garment, $profile);
+
+        $this->assertTrue($result['has_source_conflict']);
+        $this->assertNotNull($result['source_conflict_note']);
+        $this->assertStringContainsString('Terdapat perbedaan data', $result['source_conflict_note']);
+        $this->assertTrue($result['source_meta']['has_source_conflict']);
+    }
+
+    public function test_outfit_recommendation_handles_incomplete_profile_status(): void
+    {
+        $userWithoutProfile = User::factory()->create();
+        $recommendationService = app(OutfitRecommendationService::class);
+
+        $result = $recommendationService->getRecommendations($userWithoutProfile, '33.74.10.1001');
+
+        $this->assertEquals('profile_incomplete', $result['status']);
+        $this->assertArrayHasKey('missing_profile_questions', $result);
+        $this->assertArrayHasKey('trigger_preferences', $result['missing_profile_questions']);
+        $this->assertArrayHasKey('fit_preferences', $result['missing_profile_questions']);
+        $this->assertEmpty($result['recommendations']);
+    }
+
+    public function test_outfit_recommendation_handles_null_weather(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $user = User::where('email', 'demo@skinaware.test')->first();
+        $recommendationService = app(OutfitRecommendationService::class);
+
+        $result = $recommendationService->getRecommendations($user, null, 'casual_outdoor');
+
+        $this->assertNull($result['region_code']);
+        $this->assertEquals('mild', $result['weather_tag']);
+        $this->assertNotEmpty($result['recommendations']);
+    }
+
+    public function test_outfit_recommendation_deterministic_ranking(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $user = User::where('email', 'demo@skinaware.test')->first();
+        $recommendationService = app(OutfitRecommendationService::class);
+
+        $run1 = $recommendationService->getRecommendations($user, '33.74.10.1001', 'casual_outdoor');
+        $run2 = $recommendationService->getRecommendations($user, '33.74.10.1001', 'casual_outdoor');
+
+        $this->assertCount(count($run1['recommendations']), $run2['recommendations']);
+
+        for ($i = 0; $i < count($run1['recommendations']); $i++) {
+            $ids1 = array_map(fn ($g) => $g->id, $run1['recommendations'][$i]['garments']);
+            $ids2 = array_map(fn ($g) => $g->id, $run2['recommendations'][$i]['garments']);
+
+            $this->assertEquals($ids1, $ids2, "Recommendation rank #{$i} must be 100% deterministic");
+            $this->assertEquals($run1['recommendations'][$i]['headline'], $run2['recommendations'][$i]['headline']);
+        }
+    }
+
+    public function test_bmkg_weather_stale_fallback_and_attribution(): void
+    {
+        $weatherService = app(BmkgWeatherService::class);
+
+        $this->assertStringContainsString('Badan Meteorologi, Klimatologi, dan Geofisika (BMKG)', BmkgWeatherService::ATTRIBUTION);
+
+        // Create a region for foreign key constraint
+        $region = Region::create([
+            'adm4_code' => '99.99.99.9999',
+            'village_name' => 'Desa Fiktif',
+            'district_name' => 'Kecamatan Fiktif',
+            'city_name' => 'Kota Fiktif',
+            'province_name' => 'Provinsi Fiktif',
+        ]);
+
+        // Create an old snapshot (> 2 hours ago)
+        $oldSnapshot = WeatherSnapshot::create([
+            'region_code' => '99.99.99.9999',
+            'temperature' => 28.5,
+            'humidity' => 75,
+            'weather_desc' => 'Cerah Berawan',
+            'forecast_time' => now()->subHours(6),
+            'raw_payload' => ['data' => []],
+            'fetched_at' => now()->subHours(6),
+        ]);
+
+        $meta = $weatherService->getWeatherWithMeta('99.99.99.9999');
+        $this->assertNotNull($meta);
+        $this->assertEquals('99.99.99.9999', $meta['region_code']);
+        $this->assertEquals(BmkgWeatherService::ATTRIBUTION, $meta['attribution']);
+    }
 }
