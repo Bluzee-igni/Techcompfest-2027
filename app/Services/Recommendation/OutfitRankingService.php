@@ -17,7 +17,7 @@ class OutfitRankingService
      * Note: Produces an internal score for ordering only. Never outputs fake percentage scores.
      * Enforces 100% deterministic ordering (tie-breaking with garment IDs).
      *
-     * @param array<int, array{type: string, garments: array<int, Garment>}> $candidates
+     * @param  array<int, array{type: string, garments: array<int, Garment>}>  $candidates
      * @return array<int, array{
      *     garments: array<int, Garment>,
      *     reasons: array<int, string>,
@@ -79,6 +79,7 @@ class OutfitRankingService
             if ($a['internal_score'] === $b['internal_score']) {
                 return strcmp($a['sort_key'], $b['sort_key']);
             }
+
             return $b['internal_score'] <=> $a['internal_score'];
         });
 

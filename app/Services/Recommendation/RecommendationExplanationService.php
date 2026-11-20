@@ -12,9 +12,9 @@ class RecommendationExplanationService
      * Build explainable, transparent reason statements for an outfit recommendation.
      * Strictly avoids medical assertions and fake suitability percentages.
      *
-     * @param array<int, Garment> $garments
-     * @param array<int, string> $materialReasons
-     * @param array<int, array<string, mixed>> $missingData
+     * @param  array<int, Garment>  $garments
+     * @param  array<int, string>  $materialReasons
+     * @param  array<int, array<string, mixed>>  $missingData
      * @return array{
      *     headline: string,
      *     reasons: array<int, string>,
@@ -38,7 +38,7 @@ class RecommendationExplanationService
             $desc = $weather->weather_desc;
             $reasons[] = "Kondisi cuaca terkini di wilayah Anda terpantau {$desc} ({$temp}°C, kelembapan {$humidity}%).";
         } else {
-            $reasons[] = "Data cuaca belum tersedia; rekomendasi difokuskan pada preferensi kenyamanan bahan dan aktivitas.";
+            $reasons[] = 'Data cuaca belum tersedia; rekomendasi difokuskan pada preferensi kenyamanan bahan dan aktivitas.';
         }
 
         // 2. Activity context explanation

@@ -4,9 +4,7 @@ namespace App\Services\Recommendation;
 
 use App\Models\Garment;
 use App\Models\Outfit;
-use App\Models\Region;
 use App\Models\User;
-use App\Models\WeatherSnapshot;
 use App\Services\Weather\BmkgWeatherService;
 
 class OutfitRecommendationService
@@ -165,9 +163,9 @@ class OutfitRecommendationService
     /**
      * Persist a selected recommendation as an Outfit record.
      *
-     * @param array<int, int> $garmentIds
-     * @param array<int, string> $reasons
-     * @param array<int, mixed> $missingData
+     * @param  array<int, int>  $garmentIds
+     * @param  array<int, string>  $reasons
+     * @param  array<int, mixed>  $missingData
      */
     public function saveSelectedOutfit(
         User $user,

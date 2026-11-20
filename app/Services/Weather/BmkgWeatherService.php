@@ -71,11 +71,13 @@ class BmkgWeatherService
         if ($fallbackStale) {
             $isNotice = ! empty($fallbackStale->raw_payload['notice']);
             $status = $isNotice ? 'unavailable' : 'fallback_stale';
+
             return $this->formatResult($fallbackStale, $status, true, $adm4Code);
         }
 
         // 4. If no record exists at all (unavailable)
         $defaultSnapshot = $this->createDefaultSnapshot($adm4Code);
+
         return $this->formatResult($defaultSnapshot, 'unavailable', true, $adm4Code);
     }
 
@@ -85,6 +87,7 @@ class BmkgWeatherService
     public function getWeatherSnapshot(string $adm4Code): WeatherSnapshot
     {
         $res = $this->getWeatherWithMeta($adm4Code);
+
         return $res['snapshot'] ?? $this->createDefaultSnapshot($adm4Code);
     }
 
@@ -113,7 +116,7 @@ class BmkgWeatherService
     /**
      * Parse BMKG API payload and store a new snapshot.
      *
-     * @param array<string, mixed> $payload
+     * @param  array<string, mixed>  $payload
      */
     protected function parseAndStorePayload(string $adm4Code, array $payload): ?WeatherSnapshot
     {

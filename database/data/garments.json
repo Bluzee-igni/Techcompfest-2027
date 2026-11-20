@@ -1,164 +1,176 @@
 [
-  {
-    "name": "Kemeja Lengan Pendek Katun Breathable",
-    "category": "top",
-    "material_name": "Katun Combed 30s",
-    "fit_type": "loose",
-    "suitable_activities": ["campus_work", "casual_outdoor", "indoor_ac"],
-    "weather_tags": ["hot_humid", "mild"],
-    "image_url": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Kaos Polos Katun Combed Santai",
-    "category": "top",
-    "material_name": "Katun Combed 30s",
-    "fit_type": "regular",
-    "suitable_activities": ["campus_work", "casual_outdoor", "light_exercise"],
-    "weather_tags": ["hot_humid", "mild"],
-    "image_url": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Kemeja Linen Sejuk Tropis",
-    "category": "top",
-    "material_name": "Linen Murni",
-    "fit_type": "loose",
-    "suitable_activities": ["casual_outdoor", "formal", "campus_work"],
-    "weather_tags": ["hot_humid", "mild"],
-    "image_url": "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Blus Rayon Flowy Sejuk",
-    "category": "top",
-    "material_name": "Rayon Viscose",
-    "fit_type": "loose",
-    "suitable_activities": ["campus_work", "casual_outdoor", "indoor_ac"],
-    "weather_tags": ["hot_humid", "mild"],
-    "image_url": "https://images.unsplash.com/photo-1589310243389-96a5483213a8?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Kaos Serat Bambu Lembut",
-    "category": "top",
-    "material_name": "Serat Bambu Organik",
-    "fit_type": "loose",
-    "suitable_activities": ["campus_work", "casual_outdoor", "light_exercise"],
-    "weather_tags": ["hot_humid", "mild"],
-    "image_url": "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Kemeja Formal Poplin Minimalis",
-    "category": "top",
-    "material_name": "Katun Poplin Ringan",
-    "fit_type": "regular",
-    "suitable_activities": ["formal", "campus_work", "indoor_ac"],
-    "weather_tags": ["mild", "cool_windy"],
-    "image_url": "https://images.unsplash.com/photo-1620012253295-c15c429f66bf?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Celana Chino Katun Longgar",
-    "category": "bottom",
-    "material_name": "Katun Poplin Ringan",
-    "fit_type": "loose",
-    "suitable_activities": ["campus_work", "formal", "indoor_ac"],
-    "weather_tags": ["hot_humid", "mild", "cool_windy"],
-    "image_url": "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Celana Kulot Linen Santai",
-    "category": "bottom",
-    "material_name": "Linen Murni",
-    "fit_type": "loose",
-    "suitable_activities": ["campus_work", "casual_outdoor"],
-    "weather_tags": ["hot_humid", "mild"],
-    "image_url": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Celana Jogger Bambu Aktif",
-    "category": "bottom",
-    "material_name": "Serat Bambu Organik",
-    "fit_type": "regular",
-    "suitable_activities": ["light_exercise", "casual_outdoor", "campus_work"],
-    "weather_tags": ["hot_humid", "mild"],
-    "image_url": "https://images.unsplash.com/photo-1552902865-b72c031ac5ea?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Celana Panjang Campuran TC Tahan Kusut",
-    "category": "bottom",
-    "material_name": "Campuran Poliester Katun (TC)",
-    "fit_type": "regular",
-    "suitable_activities": ["campus_work", "formal"],
-    "weather_tags": ["mild", "cool_windy"],
-    "image_url": "https://images.unsplash.com/photo-1542272604-780c96856592?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Celana Jeans Denim Klasik",
-    "category": "bottom",
-    "material_name": "Denim Tebal 14oz",
-    "fit_type": "regular",
-    "suitable_activities": ["campus_work", "casual_outdoor"],
-    "weather_tags": ["cool_windy", "rainy"],
-    "image_url": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Outer Cardigan Tencel Ringan",
-    "category": "outerwear",
-    "material_name": "Tencel Lyocell",
-    "fit_type": "loose",
-    "suitable_activities": ["indoor_ac", "campus_work", "casual_outdoor"],
-    "weather_tags": ["mild", "cool_windy"],
-    "image_url": "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Jaket Denim Rugged Kasual",
-    "category": "outerwear",
-    "material_name": "Denim Tebal 14oz",
-    "fit_type": "regular",
-    "suitable_activities": ["casual_outdoor", "campus_work"],
-    "weather_tags": ["cool_windy", "rainy"],
-    "image_url": "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Sweater Rajut Wol Hangat",
-    "category": "outerwear",
-    "material_name": "Wol Rajut Kasar",
-    "fit_type": "loose",
-    "suitable_activities": ["indoor_ac", "casual_outdoor"],
-    "weather_tags": ["cool_windy", "rainy"],
-    "image_url": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Dress Terusan Rayon Flowy Sejuk",
-    "category": "one_piece",
-    "material_name": "Rayon Viscose",
-    "fit_type": "loose",
-    "suitable_activities": ["casual_outdoor", "campus_work"],
-    "weather_tags": ["hot_humid", "mild"],
-    "image_url": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Gamis Terusan Tencel Elegan",
-    "category": "one_piece",
-    "material_name": "Tencel Lyocell",
-    "fit_type": "loose",
-    "suitable_activities": ["formal", "campus_work", "indoor_ac"],
-    "weather_tags": ["hot_humid", "mild", "cool_windy"],
-    "image_url": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Rompi Rajut Perca Unik (Data Terbatas)",
-    "category": "outerwear",
-    "material_name": "Kain Rajut Perca Tradisional",
-    "fit_type": "loose",
-    "suitable_activities": ["campus_work", "casual_outdoor"],
-    "weather_tags": ["mild", "cool_windy"],
-    "image_url": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "name": "Tunik Sutra Sintetis Eksperimental (Data Terbatas)",
-    "category": "one_piece",
-    "material_name": "Sutra Sintetis Polos Impor",
-    "fit_type": "regular",
-    "suitable_activities": ["formal", "casual_outdoor"],
-    "weather_tags": ["mild"],
-    "image_url": "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=600&q=80"
-  }
+    {
+        "name": "Kemeja Lengan Pendek Katun Breathable",
+        "category": "top",
+        "material_name": "Katun Combed 30s",
+        "fit_type": "loose",
+        "suitable_activities": ["campus_work", "casual_outdoor", "indoor_ac"],
+        "weather_tags": ["hot_humid", "mild"],
+        "image_url": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Kaos Polos Katun Combed Santai",
+        "category": "top",
+        "material_name": "Katun Combed 30s",
+        "fit_type": "regular",
+        "suitable_activities": [
+            "campus_work",
+            "casual_outdoor",
+            "light_exercise"
+        ],
+        "weather_tags": ["hot_humid", "mild"],
+        "image_url": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Kemeja Linen Sejuk Tropis",
+        "category": "top",
+        "material_name": "Linen Murni",
+        "fit_type": "loose",
+        "suitable_activities": ["casual_outdoor", "formal", "campus_work"],
+        "weather_tags": ["hot_humid", "mild"],
+        "image_url": "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Blus Rayon Flowy Sejuk",
+        "category": "top",
+        "material_name": "Rayon Viscose",
+        "fit_type": "loose",
+        "suitable_activities": ["campus_work", "casual_outdoor", "indoor_ac"],
+        "weather_tags": ["hot_humid", "mild"],
+        "image_url": "https://images.unsplash.com/photo-1589310243389-96a5483213a8?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Kaos Serat Bambu Lembut",
+        "category": "top",
+        "material_name": "Serat Bambu Organik",
+        "fit_type": "loose",
+        "suitable_activities": [
+            "campus_work",
+            "casual_outdoor",
+            "light_exercise"
+        ],
+        "weather_tags": ["hot_humid", "mild"],
+        "image_url": "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Kemeja Formal Poplin Minimalis",
+        "category": "top",
+        "material_name": "Katun Poplin Ringan",
+        "fit_type": "regular",
+        "suitable_activities": ["formal", "campus_work", "indoor_ac"],
+        "weather_tags": ["mild", "cool_windy"],
+        "image_url": "https://images.unsplash.com/photo-1620012253295-c15c429f66bf?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Celana Chino Katun Longgar",
+        "category": "bottom",
+        "material_name": "Katun Poplin Ringan",
+        "fit_type": "loose",
+        "suitable_activities": ["campus_work", "formal", "indoor_ac"],
+        "weather_tags": ["hot_humid", "mild", "cool_windy"],
+        "image_url": "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Celana Kulot Linen Santai",
+        "category": "bottom",
+        "material_name": "Linen Murni",
+        "fit_type": "loose",
+        "suitable_activities": ["campus_work", "casual_outdoor"],
+        "weather_tags": ["hot_humid", "mild"],
+        "image_url": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Celana Jogger Bambu Aktif",
+        "category": "bottom",
+        "material_name": "Serat Bambu Organik",
+        "fit_type": "regular",
+        "suitable_activities": [
+            "light_exercise",
+            "casual_outdoor",
+            "campus_work"
+        ],
+        "weather_tags": ["hot_humid", "mild"],
+        "image_url": "https://images.unsplash.com/photo-1552902865-b72c031ac5ea?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Celana Panjang Campuran TC Tahan Kusut",
+        "category": "bottom",
+        "material_name": "Campuran Poliester Katun (TC)",
+        "fit_type": "regular",
+        "suitable_activities": ["campus_work", "formal"],
+        "weather_tags": ["mild", "cool_windy"],
+        "image_url": "https://images.unsplash.com/photo-1542272604-780c96856592?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Celana Jeans Denim Klasik",
+        "category": "bottom",
+        "material_name": "Denim Tebal 14oz",
+        "fit_type": "regular",
+        "suitable_activities": ["campus_work", "casual_outdoor"],
+        "weather_tags": ["cool_windy", "rainy"],
+        "image_url": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Outer Cardigan Tencel Ringan",
+        "category": "outerwear",
+        "material_name": "Tencel Lyocell",
+        "fit_type": "loose",
+        "suitable_activities": ["indoor_ac", "campus_work", "casual_outdoor"],
+        "weather_tags": ["mild", "cool_windy"],
+        "image_url": "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Jaket Denim Rugged Kasual",
+        "category": "outerwear",
+        "material_name": "Denim Tebal 14oz",
+        "fit_type": "regular",
+        "suitable_activities": ["casual_outdoor", "campus_work"],
+        "weather_tags": ["cool_windy", "rainy"],
+        "image_url": "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Sweater Rajut Wol Hangat",
+        "category": "outerwear",
+        "material_name": "Wol Rajut Kasar",
+        "fit_type": "loose",
+        "suitable_activities": ["indoor_ac", "casual_outdoor"],
+        "weather_tags": ["cool_windy", "rainy"],
+        "image_url": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Dress Terusan Rayon Flowy Sejuk",
+        "category": "one_piece",
+        "material_name": "Rayon Viscose",
+        "fit_type": "loose",
+        "suitable_activities": ["casual_outdoor", "campus_work"],
+        "weather_tags": ["hot_humid", "mild"],
+        "image_url": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Gamis Terusan Tencel Elegan",
+        "category": "one_piece",
+        "material_name": "Tencel Lyocell",
+        "fit_type": "loose",
+        "suitable_activities": ["formal", "campus_work", "indoor_ac"],
+        "weather_tags": ["hot_humid", "mild", "cool_windy"],
+        "image_url": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Rompi Rajut Perca Unik (Data Terbatas)",
+        "category": "outerwear",
+        "material_name": "Kain Rajut Perca Tradisional",
+        "fit_type": "loose",
+        "suitable_activities": ["campus_work", "casual_outdoor"],
+        "weather_tags": ["mild", "cool_windy"],
+        "image_url": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80"
+    },
+    {
+        "name": "Tunik Sutra Sintetis Eksperimental (Data Terbatas)",
+        "category": "one_piece",
+        "material_name": "Sutra Sintetis Polos Impor",
+        "fit_type": "regular",
+        "suitable_activities": ["formal", "casual_outdoor"],
+        "weather_tags": ["mild"],
+        "image_url": "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=600&q=80"
+    }
 ]

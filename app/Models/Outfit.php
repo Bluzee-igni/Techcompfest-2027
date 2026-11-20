@@ -67,7 +67,7 @@ class Outfit extends Model
     {
         $ids = $this->selected_garment_ids ?? [];
         if (empty($ids)) {
-            return new Collection();
+            return new Collection;
         }
 
         return Garment::with('material')->whereIn('id', $ids)->get();

@@ -72,6 +72,7 @@ class MaterialController extends Controller
                 if ($statusFilter === 'conflict') {
                     return $item['evaluation']['has_source_conflict'] === true;
                 }
+
                 return $item['evaluation']['status'] === $statusFilter;
             })->values();
         }

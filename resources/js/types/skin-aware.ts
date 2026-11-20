@@ -6,7 +6,11 @@ export type TriggerPreference =
     | 'heavy_fabric'
     | 'other';
 
-export type FitPreference = 'loose' | 'regular' | 'breathable_cut' | 'minimal_seams';
+export type FitPreference =
+    | 'loose'
+    | 'regular'
+    | 'breathable_cut'
+    | 'minimal_seams';
 
 export type GarmentCategory = 'top' | 'bottom' | 'outerwear' | 'one_piece';
 
@@ -21,7 +25,12 @@ export type WeatherTag = 'hot_humid' | 'mild' | 'cool_windy' | 'rainy';
 
 export type ComfortStatus = 'comfortable' | 'uncomfortable' | 'not_worn';
 
-export type FeedbackReasonTag = 'heat' | 'texture' | 'friction' | 'activity' | 'other';
+export type FeedbackReasonTag =
+    | 'heat'
+    | 'texture'
+    | 'friction'
+    | 'activity'
+    | 'other';
 
 export interface FeedbackItem {
     id: number;
@@ -81,6 +90,7 @@ export interface WeatherSnapshotData {
 }
 
 export interface MissingDataItem {
+    [key: string]: any;
     garment_id?: number;
     garment_name?: string;
     material_name?: string;

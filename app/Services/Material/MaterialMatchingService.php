@@ -68,6 +68,7 @@ class MaterialMatchingService
         $missingData = array_map(function ($item) use ($garment) {
             $item['garment_id'] = $garment->id;
             $item['garment_name'] = $garment->name;
+
             return $item;
         }, $matEval['missing_data']);
 
@@ -178,7 +179,7 @@ class MaterialMatchingService
                 'material_id' => $material->id,
                 'material_name' => $material->name,
                 'missing_attributes' => $missingAttributes,
-                'message' => "Data bahan belum cukup untuk atribut: " . implode(', ', $missingAttributes) . " pada bahan {$material->name}.",
+                'message' => 'Data bahan belum cukup untuk atribut: '.implode(', ', $missingAttributes)." pada bahan {$material->name}.",
             ];
         }
 

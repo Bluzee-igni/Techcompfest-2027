@@ -7,7 +7,6 @@ use App\Models\Feedback;
 use App\Models\Garment;
 use App\Models\Material;
 use App\Models\Outfit;
-use App\Models\Region;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

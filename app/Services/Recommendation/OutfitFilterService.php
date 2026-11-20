@@ -5,7 +5,6 @@ namespace App\Services\Recommendation;
 use App\Models\ComfortProfile;
 use App\Models\Garment;
 use App\Services\Material\MaterialMatchingService;
-use Illuminate\Database\Eloquent\Collection;
 
 class OutfitFilterService
 {
@@ -31,6 +30,7 @@ class OutfitFilterService
         // Pakaian yang bahannya nyata bertentangan keras dengan sensitivitas pengguna disisihkan
         $comfortSafeGarments = $allGarments->filter(function (Garment $garment) use ($profile) {
             $eval = $this->materialMatcher->evaluate($garment, $profile);
+
             return ! $eval['avoid_recommended'];
         });
 
@@ -41,6 +41,7 @@ class OutfitFilterService
         if ($activity) {
             $activityMatches = $pool->filter(function (Garment $garment) use ($activity) {
                 $activities = $garment->suitable_activities ?? [];
+
                 return in_array($activity, $activities, true);
             });
 
@@ -54,6 +55,7 @@ class OutfitFilterService
         if ($weatherTag) {
             $weatherMatches = $pool->filter(function (Garment $garment) use ($weatherTag) {
                 $tags = $garment->weather_tags ?? [];
+
                 return in_array($weatherTag, $tags, true);
             });
 
