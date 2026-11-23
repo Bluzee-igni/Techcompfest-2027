@@ -27,8 +27,8 @@ done
 echo "MySQL is healthy."
 
 if [ "$TARGET" = "app" ] || [ "$TARGET" = "all" ]; then
-    echo "Pulling latest web application image..."
-    $COMPOSE pull app
+    echo "Pulling latest web application image via podman..."
+    podman pull ghcr.io/bluzee-igni/skin-aware-web:latest
 
     echo "Recreating web application container..."
     $COMPOSE up -d --no-deps --force-recreate app
