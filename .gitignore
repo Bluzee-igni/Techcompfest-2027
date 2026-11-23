@@ -43,3 +43,11 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+/storage/app/datasets/womens-fashion-catalog/raw/*
+/storage/app/datasets/womens-fashion-catalog/processed/*
+# Python
+__pycache__/
+*.py[cod]
+
+# Jupyter Notebook
+.ipynb_checkpoints/
