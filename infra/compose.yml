@@ -1,0 +1,58 @@
+services:
+    app:
+        image: ghcr.io/bluzee-igni/skin-aware-web:latest
+        container_name: skinaware-app
+        ports:
+            - '127.0.0.1:8081:8080'
+        env_file:
+            - ./env/app.env
+        mem_limit: 512m
+        restart: unless-stopped
+        depends_on:
+            mysql:
+                condition: service_healthy
+        volumes:
+            - app_storage:/app/storage
+        logging:
+            driver: k8s-file
+            options:
+                max-size: '10m'
+                max-file: '3'
+        networks:
+            - skinaware_net
+
+    mysql:
+        image: docker.io/library/mysql:8.4
+        container_name: skinaware-mysql
+        env_file:
+            - ./env/mysql.env
+        command: --innodb-buffer-pool-size=128M --max-connections=50
+        mem_limit: 768m
+        restart: unless-stopped
+        expose:
+            - '3306'
+        volumes:
+            - mysql_data:/var/lib/mysql
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    'mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD',
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 20s
+        networks:
+            - skinaware_net
+
+volumes:
+    mysql_data:
+        name: skinaware_mysql_data
+    app_storage:
+        name: skinaware_app_storage
+
+networks:
+    skinaware_net:
+        name: skinaware_net
+        driver: bridge

@@ -2,11 +2,12 @@
 .github
 .env
 .env.*
-!.env.production.example
+!.env.example
 node_modules
 vendor
 tests
-docker
+infra/backups
+docker/
 *.md
 .phpunit.result.cache
 npm-debug.log

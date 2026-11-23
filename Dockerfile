@@ -1,90 +1,61 @@
-# ==============================================================================
-# Multi-Stage Production Dockerfile: Skin-Aware Fashion Assistant
-# ==============================================================================
+FROM dunglas/frankenphp:1-php8.4 AS builder
 
-# ------------------------------------------------------------------------------
-# Stage 1: Composer Dependencies
-# ------------------------------------------------------------------------------
-FROM composer:2 AS composer-builder
+RUN install-php-extensions pdo_mysql mbstring exif pcntl bcmath intl zip opcache
+
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY --from=node:22-bookworm-slim /usr/local/bin /usr/local/bin
+COPY --from=node:22-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
 
 WORKDIR /app
 
 COPY composer.json composer.lock ./
-
 RUN composer install \
     --no-dev \
-    --no-interaction \
     --prefer-dist \
-    --no-autoloader \
-    --no-scripts \
-    --ignore-platform-reqs
+    --no-interaction \
+    --optimize-autoloader \
+    --no-scripts
+
+COPY .npmrc package.json package-lock.json* ./
+RUN npm ci
 
 COPY . .
 
-RUN composer dump-autoload --optimize --no-dev --classmap-authoritative
+RUN composer dump-autoload --optimize
+ENV APP_KEY="base64:builddummykeyforwayfinder00000000000000="
+RUN npm run build
 
-# ------------------------------------------------------------------------------
-# Stage 2: Frontend Vite Build
-# ------------------------------------------------------------------------------
-FROM node:22-alpine AS frontend-builder
+FROM dunglas/frankenphp:1-php8.4 AS production
+
+RUN install-php-extensions pdo_mysql mbstring exif pcntl bcmath intl zip opcache
 
 WORKDIR /app
 
-COPY package.json package-lock.json* .npmrc ./
+RUN echo "opcache.enable=1" >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo "opcache.enable_cli=1" >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo "opcache.memory_consumption=128" >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo "opcache.interned_strings_buffer=16" >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo "opcache.max_accelerated_files=10000" >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo "opcache.validate_timestamps=0" >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo "opcache.save_comments=1" >> /usr/local/etc/php/conf.d/opcache.ini
 
-RUN npm install --ignore-scripts
+ENV SERVER_NAME=":8080"
+ENV CADDY_GLOBAL_OPTIONS="auto_https off"
 
-COPY resources/ resources/
-COPY vite.config.ts tsconfig.json components.json ./
-COPY public/ public/
+COPY --chown=www-data:www-data --from=builder /app /app
+RUN rm -rf /app/node_modules /app/.env*
 
-RUN npm run build
-
-# ------------------------------------------------------------------------------
-# Stage 3: Production Runtime (PHP 8.4-FPM + Nginx + Supervisor)
-# ------------------------------------------------------------------------------
-FROM php:8.4-fpm-alpine AS production
-
-# Install system dependencies
-RUN apk add --no-cache \
-    nginx \
-    supervisor \
-    curl \
-    netcat-openbsd
-
-# Install PHP extensions using extension installer
-COPY --from=ghcr.io/mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions \
-    pdo_mysql \
-    mbstring \
-    exif \
-    pcntl \
-    bcmath \
-    intl \
-    zip \
-    opcache
-
-WORKDIR /var/www/html
-
-# Copy source code and vendor from composer-builder
-COPY --chown=www-data:www-data --from=composer-builder /app /var/www/html
-
-# Copy compiled frontend assets from frontend-builder
-COPY --chown=www-data:www-data --from=frontend-builder /app/public/build /var/www/html/public/build
-
-# Copy configurations
-COPY docker/nginx.conf /etc/nginx/nginx.conf
-COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
-COPY docker/php.ini /usr/local/etc/php/conf.d/custom.ini
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-
 RUN chmod +x /usr/local/bin/entrypoint.sh \
-    && mkdir -p /var/www/html/storage /var/www/html/bootstrap/cache \
-    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
-    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
+    && mkdir -p /app/storage/framework/cache/data \
+                /app/storage/framework/sessions \
+                /app/storage/framework/views \
+                /app/storage/logs \
+                /app/bootstrap/cache \
+    && chown -R www-data:www-data /app/storage /app/bootstrap/cache \
+    && chmod -R 775 /app/storage /app/bootstrap/cache
 
-EXPOSE 80
+EXPOSE 8080
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
-
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
