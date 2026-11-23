@@ -21,12 +21,9 @@ RUN npm ci
 
 COPY . .
 
-RUN composer dump-autoload --optimize
-ENV APP_KEY="base64:builddummykeyforwayfinder00000000000000="
-ENV DB_CONNECTION="sqlite"
-ENV DB_DATABASE=":memory:"
-RUN php artisan wayfinder:generate --with-form
-RUN npm run build
+RUN composer dump-autoload --optimize \
+    && APP_KEY="base64:builddummykeyforwayfinder00000000000000=" DB_CONNECTION="sqlite" DB_DATABASE=":memory:" php artisan wayfinder:generate --with-form \
+    && npm run build
 
 FROM dunglas/frankenphp:1-php8.4 AS production
 
@@ -49,7 +46,8 @@ COPY --chown=www-data:www-data --from=builder /app /app
 RUN rm -rf /app/node_modules /app/.env*
 
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh \
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
+    && chmod +x /usr/local/bin/entrypoint.sh \
     && mkdir -p /app/storage/framework/cache/data \
                 /app/storage/framework/sessions \
                 /app/storage/framework/views \
