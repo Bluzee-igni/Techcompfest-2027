@@ -45,9 +45,8 @@ yarn-error.log
 /opencode.jsonc
 /storage/app/datasets/womens-fashion-catalog/raw/*
 /storage/app/datasets/womens-fashion-catalog/processed/*
-# Python
 __pycache__/
 *.py[cod]
-
-# Jupyter Notebook
 .ipynb_checkpoints/
+/storage/app/datasets/atlas/raw/*
+/storage/app/datasets/atlas/processed/*
