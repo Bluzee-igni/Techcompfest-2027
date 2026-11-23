@@ -23,6 +23,9 @@ COPY . .
 
 RUN composer dump-autoload --optimize
 ENV APP_KEY="base64:builddummykeyforwayfinder00000000000000="
+ENV DB_CONNECTION="sqlite"
+ENV DB_DATABASE=":memory:"
+RUN php artisan wayfinder:generate --with-form
 RUN npm run build
 
 FROM dunglas/frankenphp:1-php8.4 AS production

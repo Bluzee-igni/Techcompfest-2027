@@ -67,11 +67,14 @@ jobs:
       - name: Run database migrations
         run: php artisan migrate --force
 
-      - name: Check TypeScript types
-        run: npm run types:check
+      - name: Generate Wayfinder routes and actions
+        run: php artisan wayfinder:generate --with-form
 
       - name: Build frontend assets
         run: npm run build
+
+      - name: Check TypeScript types
+        run: npm run types:check
 
       - name: Run PHP tests
         run: php artisan test
