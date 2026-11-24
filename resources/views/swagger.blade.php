@@ -136,7 +136,24 @@
                 filter: true,
                 showExtensions: true,
                 showCommonExtensions: true,
-                persistAuthorization: true
+                persistAuthorization: true,
+                requestInterceptor: function(request) {
+                    request.credentials = 'include';
+                    request.headers = request.headers || {};
+                    request.headers['Accept'] = 'application/json';
+
+                    var getCookie = function(name) {
+                        var match = document.cookie.match(new RegExp('(^|;\\s*)(' + name + ')=([^;]*)'));
+                        return match ? decodeURIComponent(match[3]) : null;
+                    };
+
+                    var xsrfToken = getCookie('XSRF-TOKEN');
+                    if (xsrfToken) {
+                        request.headers['X-XSRF-TOKEN'] = xsrfToken;
+                    }
+
+                    return request;
+                }
             });
         };
     </script>

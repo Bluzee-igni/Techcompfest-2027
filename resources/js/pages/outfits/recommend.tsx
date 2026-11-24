@@ -175,6 +175,17 @@ export default function OutfitRecommend({
                     </Link>
                 </div>
 
+                {/* Do-No-Harm Safety Disclaimer */}
+                <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50/60 p-4 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950/20 dark:text-sky-200">
+                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
+                    <div>
+                        <span className="mb-0.5 block font-semibold">
+                            Prinsip Keselamatan & Transparansi (Do-No-Harm):
+                        </span>
+                        Bukan alat medis, bukan penentu kondisi kulit, dan tidak menjamin keamanan universal bahan — seluruh saran berbasis preferensi kenyamanan yang kamu pilih.
+                    </div>
+                </div>
+
                 {/* Profile Incomplete State Banner */}
                 {recommendationData?.status === 'profile_incomplete' && (
                     <Card className="border-amber-300 bg-amber-50/70 dark:bg-amber-950/20">

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\FeedbackComfortStatus;
+use App\Enums\FeedbackReasonTag;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -23,12 +25,12 @@ class FeedbackRequest extends FormRequest
             'comfort_status' => [
                 'required',
                 'string',
-                Rule::in(['comfortable', 'uncomfortable', 'not_worn']),
+                Rule::enum(FeedbackComfortStatus::class),
             ],
             'reason_tags' => ['nullable', 'array'],
             'reason_tags.*' => [
                 'string',
-                Rule::in(['heat', 'texture', 'friction', 'activity', 'other']),
+                Rule::enum(FeedbackReasonTag::class),
             ],
         ];
     }

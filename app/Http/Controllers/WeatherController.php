@@ -61,7 +61,8 @@ class WeatherController extends Controller
             ], 422);
         }
 
-        $result = $this->weatherService->getWeatherWithMeta($code);
+        $forceRefresh = $request->boolean('force_refresh', false);
+        $result = $this->weatherService->getWeatherWithMeta($code, $forceRefresh);
         $snapshot = $result['snapshot'];
 
         return response()->json([

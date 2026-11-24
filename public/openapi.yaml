@@ -167,7 +167,7 @@ paths:
           description: Filter status evaluasi kenyamanan
           schema:
             type: string
-            enum: [compatible, caution, avoid, insufficient_data]
+            enum: [compatible, partial, avoid_recommended, insufficient_data]
       responses:
         '200':
           description: Katalog bahan kain berhasil dimuat (HTML via Inertia atau JSON)
@@ -212,7 +212,7 @@ paths:
                     example: "Katun Combed 30s"
                   status:
                     type: string
-                    enum: [compatible, caution, avoid, insufficient_data]
+                    enum: [compatible, partial, avoid_recommended, insufficient_data]
                     example: "compatible"
                   is_compatible:
                     type: boolean
@@ -269,8 +269,14 @@ paths:
                   example: "33.74.10.1001"
                 activity:
                   type: string
-                  enum: [casual_indoor, casual_outdoor, formal_indoor, formal_outdoor, sports_light, sports_heavy]
+                  enum: [campus_work, casual_outdoor, indoor_ac, light_exercise, formal]
                   example: "casual_outdoor"
+                exclude_garment_ids:
+                  type: array
+                  items:
+                    type: integer
+                  description: Daftar ID pakaian yang dihindari/dikeluarkan dari rekomendasi tanpa mengubah profil kenyamanan
+                  example: [3, 7]
       responses:
         '200':
           description: Rekomendasi outfit berhasil di-generate
@@ -442,13 +448,14 @@ paths:
                   example: 1
                 comfort_status:
                   type: string
-                  enum: [comfortable, acceptable, uncomfortable]
+                  enum: [comfortable, uncomfortable, not_worn]
                   example: "comfortable"
                 reason_tags:
                   type: array
                   items:
                     type: string
-                  example: ["breathable", "soft_texture"]
+                    enum: [heat, texture, friction, activity, other]
+                  example: ["heat", "friction"]
       responses:
         '200':
           description: Feedback berhasil disimpan
@@ -525,7 +532,7 @@ components:
           properties:
             status:
               type: string
-              enum: [compatible, caution, avoid, insufficient_data]
+              enum: [compatible, partial, avoid_recommended, insufficient_data]
               example: "compatible"
             is_compatible:
               type: boolean
@@ -574,7 +581,7 @@ components:
           example: "Kaos Polos Katun Combed"
         category:
           type: string
-          enum: [top, bottom, outer, shoes, hijab]
+          enum: [top, bottom, outerwear, one_piece]
           example: "top"
         fit_type:
           type: string

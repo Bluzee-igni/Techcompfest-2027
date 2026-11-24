@@ -19,6 +19,7 @@ class OutfitRecommendationService
     /**
      * Generate explainable, comfort-aware outfit recommendations for a user.
      *
+     * @param  array<int, int>  $excludeGarmentIds
      * @return array{
      *     status: 'success'|'profile_incomplete'|'empty',
      *     message?: string,
@@ -38,8 +39,12 @@ class OutfitRecommendationService
      *     }>
      * }
      */
-    public function getRecommendations(User $user, ?string $adm4Code = null, ?string $activity = null): array
-    {
+    public function getRecommendations(
+        User $user,
+        ?string $adm4Code = null,
+        ?string $activity = null,
+        array $excludeGarmentIds = []
+    ): array {
         $profile = $user->comfortProfile;
 
         // 1. Mandatory PRD Requirement: Check profile completeness
@@ -94,8 +99,8 @@ class OutfitRecommendationService
             $weatherMissing = true;
         }
 
-        // 4. Filter & assemble candidate combinations
-        $candidates = $this->filterService->generateCandidateOutfits($chosenActivity, $weatherTag, $profile);
+        // 4. Filter & assemble candidate combinations (with excluded garments removed)
+        $candidates = $this->filterService->generateCandidateOutfits($chosenActivity, $weatherTag, $profile, $excludeGarmentIds);
 
         // 5. Handle empty candidate pool
         if (empty($candidates)) {
@@ -116,7 +121,7 @@ class OutfitRecommendationService
         }
 
         // 6. Rank candidates deterministically
-        $ranked = $this->rankingService->rank($candidates, $profile);
+        $ranked = $this->rankingService->rank($candidates, $profile, $excludeGarmentIds);
 
         // 7. Build rich explainable recommendations for top candidates (take 3)
         $topRecommendations = [];

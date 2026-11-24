@@ -23,7 +23,18 @@ export type SuitableActivity =
 
 export type WeatherTag = 'hot_humid' | 'mild' | 'cool_windy' | 'rainy';
 
-export type ComfortStatus = 'comfortable' | 'uncomfortable' | 'not_worn';
+export type MaterialMatchStatus =
+    | 'compatible'
+    | 'partial'
+    | 'avoid_recommended'
+    | 'insufficient_data';
+
+export type FeedbackComfortStatus =
+    | 'comfortable'
+    | 'uncomfortable'
+    | 'not_worn';
+
+export type ComfortStatus = FeedbackComfortStatus;
 
 export type FeedbackReasonTag =
     | 'heat'
@@ -34,7 +45,7 @@ export type FeedbackReasonTag =
 
 export interface FeedbackItem {
     id: number;
-    comfort_status: ComfortStatus;
+    comfort_status: FeedbackComfortStatus;
     reason_tags?: FeedbackReasonTag[] | null;
 }
 
@@ -47,6 +58,17 @@ export interface ComfortProfile {
     notes?: string | null;
 }
 
+export interface MaterialEvaluation {
+    status: MaterialMatchStatus;
+    is_compatible: boolean;
+    avoid_recommended: boolean;
+    avoid_reason?: string | null;
+    has_source_conflict: boolean;
+    source_conflict_note?: string | null;
+    reasons: string[];
+    missing_data: MissingDataItem[];
+}
+
 export interface Material {
     id: number;
     name: string;
@@ -57,6 +79,8 @@ export interface Material {
     care_notes?: string | null;
     source_url?: string | null;
     source_checked_at?: string | null;
+    source_conflict_note?: string | null;
+    evaluation?: MaterialEvaluation;
 }
 
 export interface Garment {
@@ -111,6 +135,7 @@ export interface RecommendationPayload {
     weather: WeatherSnapshotData;
     weather_tag: WeatherTag;
     activity: SuitableActivity;
+    exclude_garment_ids?: number[];
     recommendations: RecommendationItem[];
 }
 

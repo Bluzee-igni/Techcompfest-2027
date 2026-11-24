@@ -46,6 +46,12 @@ export default function Welcome() {
                             <h1 className="mb-1 font-medium">
                                 Let's get started
                             </h1>
+                            <div className="my-3 rounded-lg border border-amber-200 bg-amber-50/80 p-3.5 text-xs leading-relaxed text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                                <span className="mb-1 block font-semibold">
+                                    Catatan Keselamatan (Do-No-Harm):
+                                </span>
+                                Bukan alat medis, bukan penentu kondisi kulit, dan tidak menjamin keamanan universal bahan — seluruh saran berbasis preferensi kenyamanan yang kamu pilih.
+                            </div>
                             <p className="mb-2 text-[#706f6c] dark:text-[#A1A09A]">
                                 Laravel has an incredibly rich ecosystem.
                                 <br />
