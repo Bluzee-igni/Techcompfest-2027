@@ -10,6 +10,23 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
+// API Documentation (Swagger UI & OpenAPI Specification)
+Route::get('/docs', function () {
+    return view('swagger');
+})->name('docs');
+Route::redirect('/swagger', '/docs');
+Route::redirect('/api/docs', '/docs');
+Route::get('/openapi.yaml', function () {
+    $path = public_path('openapi.yaml');
+    if (! file_exists($path)) {
+        abort(404);
+    }
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'application/yaml; charset=utf-8',
+        'Access-Control-Allow-Origin' => '*',
+    ]);
+});
+
 Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 
