@@ -42,6 +42,15 @@ class ComfortProfileRequest extends FormRequest
                     'minimal_seams',
                 ]),
             ],
+            'preferred_materials' => ['nullable', 'array'],
+            'preferred_materials.*' => ['string', 'max:64'],
+            'avoided_materials' => ['nullable', 'array'],
+            'avoided_materials.*' => ['string', 'max:64'],
+            'preferred_colors' => ['nullable', 'array'],
+            'preferred_colors.*' => ['string', 'max:64'],
+            'max_price' => ['nullable', 'numeric', 'min:0'],
+            'strict_price_filter' => ['nullable', 'boolean'],
+            'strict_exclude_all_layers' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }

@@ -6,9 +6,11 @@ use App\Http\Requests\RecommendationRequest;
 use App\Http\Requests\SaveOutfitRequest;
 use App\Models\Region;
 use App\Services\Recommendation\OutfitRecommendationService;
+use App\Services\Recommendation\V2\V2RecommendationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,6 +57,48 @@ class OutfitRecommendationController extends Controller
             $user,
             $validated['region_code'],
             $validated['activity']
+        );
+
+        return response()->json($data);
+    }
+
+    /**
+     * JSON API endpoint for V2 Material Schema recommendations (personalized or browse mode).
+     */
+    public function recommendV2(Request $request, V2RecommendationService $v2Service): JsonResponse
+    {
+        $validated = $request->validate([
+            'region_code' => ['nullable', 'string', 'exists:regions,adm4_code'],
+            'activity' => [
+                'nullable',
+                'string',
+                Rule::in(['campus_work', 'casual_outdoor', 'indoor_ac', 'light_exercise', 'formal']),
+            ],
+            'category' => ['nullable', 'string', 'max:64'],
+            'max_price' => ['nullable', 'numeric', 'min:0'],
+            'strict_price_filter' => ['nullable', 'boolean'],
+            'preferred_colors' => ['nullable', 'array'],
+            'preferred_colors.*' => ['string', 'max:64'],
+            'preferred_materials' => ['nullable', 'array'],
+            'preferred_materials.*' => ['string', 'max:64'],
+            'avoided_materials' => ['nullable', 'array'],
+            'avoided_materials.*' => ['string', 'max:64'],
+        ]);
+
+        $overrides = array_filter([
+            'category' => $validated['category'] ?? null,
+            'max_price' => $validated['max_price'] ?? null,
+            'strict_price_filter' => $validated['strict_price_filter'] ?? null,
+            'preferred_colors' => $validated['preferred_colors'] ?? null,
+            'preferred_materials' => $validated['preferred_materials'] ?? null,
+            'avoided_materials' => $validated['avoided_materials'] ?? null,
+        ], static fn ($v) => $v !== null);
+
+        $data = $v2Service->getRecommendations(
+            $request->user(),
+            $validated['region_code'] ?? null,
+            $validated['activity'] ?? null,
+            $overrides
         );
 
         return response()->json($data);

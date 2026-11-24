@@ -34,6 +34,7 @@ Route::middleware(['auth'])->group(function () {
     // F4: Planner & Recommendations (/planner)
     Route::get('/planner', [OutfitRecommendationController::class, 'index'])->name('outfits.recommend');
     Route::post('/planner/recommendations', [OutfitRecommendationController::class, 'recommend'])->name('outfits.generate');
+    Route::post('/planner/v2/recommendations', [OutfitRecommendationController::class, 'recommendV2'])->name('outfits.v2.generate');
     Route::post('/outfits/recommend', [OutfitRecommendationController::class, 'recommend']);
     Route::redirect('/outfits/recommend', '/planner');
 

@@ -17,6 +17,12 @@ class ComfortProfile extends Model
         'trigger_preferences',
         'other_trigger_note',
         'fit_preferences',
+        'preferred_materials',
+        'avoided_materials',
+        'preferred_colors',
+        'max_price',
+        'strict_price_filter',
+        'strict_exclude_all_layers',
         'notes',
     ];
 
@@ -30,6 +36,12 @@ class ComfortProfile extends Model
         return [
             'trigger_preferences' => 'array',
             'fit_preferences' => 'array',
+            'preferred_materials' => 'array',
+            'avoided_materials' => 'array',
+            'preferred_colors' => 'array',
+            'max_price' => 'float',
+            'strict_price_filter' => 'boolean',
+            'strict_exclude_all_layers' => 'boolean',
         ];
     }
 

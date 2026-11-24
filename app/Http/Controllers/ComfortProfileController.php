@@ -25,6 +25,12 @@ class ComfortProfileController extends Controller
                 'trigger_preferences' => $profile->trigger_preferences ?? [],
                 'other_trigger_note' => $profile->other_trigger_note,
                 'fit_preferences' => $profile->fit_preferences ?? [],
+                'preferred_materials' => $profile->preferred_materials ?? [],
+                'avoided_materials' => $profile->avoided_materials ?? [],
+                'preferred_colors' => $profile->preferred_colors ?? [],
+                'max_price' => $profile->max_price,
+                'strict_price_filter' => (bool) $profile->strict_price_filter,
+                'strict_exclude_all_layers' => (bool) $profile->strict_exclude_all_layers,
                 'notes' => $profile->notes,
             ] : null,
         ]);
@@ -44,6 +50,12 @@ class ComfortProfileController extends Controller
                 'trigger_preferences' => $validated['trigger_preferences'] ?? [],
                 'other_trigger_note' => $validated['other_trigger_note'] ?? null,
                 'fit_preferences' => $validated['fit_preferences'] ?? [],
+                'preferred_materials' => array_values(array_unique(array_map('strtolower', $validated['preferred_materials'] ?? []))),
+                'avoided_materials' => array_values(array_unique(array_map('strtolower', $validated['avoided_materials'] ?? []))),
+                'preferred_colors' => array_values(array_unique(array_map('strtolower', $validated['preferred_colors'] ?? []))),
+                'max_price' => $validated['max_price'] ?? null,
+                'strict_price_filter' => (bool) ($validated['strict_price_filter'] ?? false),
+                'strict_exclude_all_layers' => (bool) ($validated['strict_exclude_all_layers'] ?? false),
                 'notes' => $validated['notes'] ?? null,
             ]
         );
