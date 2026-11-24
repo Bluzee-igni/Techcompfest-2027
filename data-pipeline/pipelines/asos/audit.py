@@ -3,11 +3,10 @@ import json
 from pathlib import Path
 from collections import defaultdict
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
+BASE_DIR = REPO_ROOT / "storage" / "app" / "datasets" / "asos"
 RAW_FILE = BASE_DIR / "raw" / "products_asos.csv"
 OUTPUT_DIR = BASE_DIR / "processed"
-
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 FIELDS = [
     "url",
@@ -103,6 +102,7 @@ def main():
         "incomplete_rows": missing,
     }
 
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     output_file = OUTPUT_DIR / "audit_report.json"
 
     with output_file.open("w", encoding="utf-8") as file:

@@ -4,13 +4,14 @@ from collections import Counter
 from pathlib import Path
 
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
+BASE_DIR = REPO_ROOT / "storage" / "app" / "datasets" / "asos"
 INPUT_FILE = BASE_DIR / "processed" / "extracted_details.json"
 OUTPUT_DIR = BASE_DIR / "processed"
 
 
-# Lima produk dress yang sudah diperiksa secara manual.
-EXCLUDED_PRODUCT_CODES = {
+# Lima produk dress yang sudah diperiksa secara manual (dipulihkan sebagai one_piece).
+ONE_PIECE_PRODUCT_CODES = {
     "126319417",
     "119983897",
     "122690411",
@@ -18,20 +19,26 @@ EXCLUDED_PRODUCT_CODES = {
     "121293606",
 }
 
+EXCLUDED_PRODUCT_CODES: set[str] = set()
+
+# Keputusan audit manual Tahap 4 yang harus tetap dipertahankan.
+MANUAL_ACCEPTED_OVERRIDES = {
+    4844: "outer",
+    29607: "outer",
+    18500: "bottom",
+    30370: "outer",
+    30374: "outer",
+    30513: "outer",
+    30573: "outer",
+    30645: "outer",
+}
+
+MANUAL_EXCLUDED_ROWS = {17032, 17407, 18093, 18287, 18636, 30522}
+MANUAL_REVIEW_ROWS = {30301}
+
 
 # Produk yang tidak termasuk cakupan rekomendasi busana.
 EXCLUDED_RULES = [
-    "dress",
-    "dresses",
-    "sundress",
-    "shirt dress",
-    "shirtdress",
-    "jumper dress",
-    "t-shirt dress",
-    "hoodie dress",
-    "blazer dress",
-    "jumpsuit",
-    "playsuit",
     "bodysuit",
     "bodysuits",
     "lingerie",
@@ -71,6 +78,18 @@ EXCLUDED_RULES = [
     "bikini",
     "swimsuit",
     "swim suit",
+    "swim dress",
+    "beach dress",
+    "beach maxi dress",
+    "beach midi dress",
+    "beach midaxi dress",
+    "beach mini dress",
+    "beach shirt dress",
+    "beach smock dress",
+    "beach wrap dress",
+    "beach mesh dress",
+    "beach sundress",
+    "beach over shirt",
     "beach cover-up",
     "beach cover up",
     "cover-up",
@@ -87,12 +106,37 @@ EXCLUDED_RULES = [
     "thigh tape",
     "tracksuit set",
     "jogger set",
+    "ski suit",
 ]
 
 
 # Prioritas klasifikasi:
-# outer > bottom > shoes > hijab > top
+# one_piece > outer > bottom > shoes > hijab > top
 RULES = {
+    "one_piece": [
+        "dress",
+        "dresses",
+        "dresss",
+        "sundress",
+        "shirt dress",
+        "shirtdress",
+        "jumper dress",
+        "t-shirt dress",
+        "t shirt dress",
+        "hoodie dress",
+        "blazer dress",
+        "sweater dress",
+        "maxi dress",
+        "midi dress",
+        "mini dress",
+        "jumpsuit",
+        "jumpsuits",
+        "playsuit",
+        "playsuits",
+        "dungarees",
+        "romper",
+        "rompers",
+    ],
     "outer": [
         "jacket",
         "jackets",
@@ -281,6 +325,20 @@ DETAILS_MAPPING = {
     "trainers": "shoes",
     "boots": "shoes",
     "sandals": "shoes",
+    "dresses": "one_piece",
+    "dress": "one_piece",
+    "mini dress": "one_piece",
+    "midi dress": "one_piece",
+    "maxi dress": "one_piece",
+    "shirt dress": "one_piece",
+    "t shirt dress": "one_piece",
+    "workwear dresses": "one_piece",
+    "jumpsuits and playsuits": "one_piece",
+    "jumpsuit": "one_piece",
+    "jumpsuits": "one_piece",
+    "playsuit": "one_piece",
+    "playsuits": "one_piece",
+    "dungarees": "one_piece",
 }
 
 
@@ -296,14 +354,7 @@ EXCLUDED_DETAILS = {
     "swimwear",
     "beachwear",
     "beach cover up",
-    "dresses",
-    "dress",
-    "mini dress",
-    "midi dress",
-    "maxi dress",
     "beach dress",
-    "shirt dress",
-    "t shirt dress",
     "accessories",
     "bodysuit",
     "bodysuits",
@@ -337,10 +388,8 @@ EXCLUDED_DETAILS = {
     "robe",
     "teddy",
     "socks and tights",
-    "jumpsuits and playsuits",
-    "jumpsuit",
-    "playsuit",
     "tracksuit set",
+    "twin set",
 }
 
 SIZE_PREFIXES = (
@@ -429,6 +478,14 @@ def is_teddy_lingerie(name_norm, details_norm, details_type):
 
 
 def classify(record):
+    row_number = record.get("row_number")
+    if row_number in MANUAL_ACCEPTED_OVERRIDES:
+        return "accepted", MANUAL_ACCEPTED_OVERRIDES[row_number]
+    if row_number in MANUAL_EXCLUDED_ROWS:
+        return "excluded", None
+    if row_number in MANUAL_REVIEW_ROWS:
+        return "review", None
+
     data = record.get("data", {})
     extracted = record.get("extracted", {})
 
@@ -442,9 +499,11 @@ def classify(record):
     details_type = get_details_type(details)
     cleaned_name = strip_brand_from_name(name_norm, brand_raw, details)
 
-    # 1. Pengecualian berdasarkan kode produk.
+    # 1. Pengecualian berdasarkan kode produk & pemulihan one_piece terverifikasi.
     if product_code in EXCLUDED_PRODUCT_CODES:
         return "excluded", None
+    if product_code in ONE_PIECE_PRODUCT_CODES:
+        return "accepted", "one_piece"
 
     # 2. Pengecualian yang harus menang atas aturan kategori.
     if contains_any(name_norm, EXCLUDED_RULES) or details_type in EXCLUDED_DETAILS:
@@ -459,12 +518,27 @@ def classify(record):
     if details_type in {"co ord set", "co ords", "tracksuits"} and not has_sold_separately:
         return "excluded", None
 
+    # Jika Product Details secara eksplisit adalah kategori dress/jumpsuit, utamakan one_piece
+    # sebelum fallback pencocokan nama 'top' (menghindari 'cami maxi dresss' masuk top).
+    if details_type in {
+        "dresses",
+        "dress",
+        "mini dress",
+        "midi dress",
+        "maxi dress",
+        "shirt dress",
+        "t shirt dress",
+        "workwear dresses",
+        "jumpsuits and playsuits",
+    }:
+        return "accepted", "one_piece"
+
     # Guard khusus 'shrug top': tetap masuk 'top' meskipun mengandung kata 'shrug'.
     if matches(cleaned_name, "shrug top"):
         return "accepted", "top"
 
     # 3. Klasifikasi berdasarkan nama produk yang sudah dibersihkan dari brand.
-    for category in ["outer", "bottom", "shoes", "hijab", "top"]:
+    for category in ["one_piece", "outer", "bottom", "shoes", "hijab", "top"]:
         if contains_any(cleaned_name, RULES[category]):
             return "accepted", category
 

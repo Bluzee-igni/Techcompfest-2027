@@ -48,5 +48,8 @@ yarn-error.log
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
-/storage/app/datasets/atlas/raw/*
-/storage/app/datasets/atlas/processed/*
+.venv/
+/storage/app/datasets/asos/raw/*
+/storage/app/datasets/asos/processed/*
+/storage/app/datasets/unified/processed/*
+

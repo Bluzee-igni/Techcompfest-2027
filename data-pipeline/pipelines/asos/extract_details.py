@@ -3,7 +3,8 @@ import json
 from pathlib import Path
 from collections import Counter
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
+BASE_DIR = REPO_ROOT / "storage" / "app" / "datasets" / "asos"
 INPUT_FILE = BASE_DIR / "processed" / "deduplicated.json"
 OUTPUT_DIR = BASE_DIR / "processed"
 
