@@ -1008,6 +1008,36 @@ Evaluasi skalabilitas penuh terhadap seluruh **`29.097`** produk (`result_unifie
    - Benchmark di atas dijalankan pada **SQLite file sementara lokal** (bukan MySQL/PostgreSQL produksi dengan beban konkurensi).
    - **Rekomendasi Optimasi (Untuk Tahap Lanjutan):** (a) gunakan *streaming JSON/NDJSON reader* dan *bulk upsert* pada `ImportV2CatalogCommand` agar aman di `memory_limit` ketat; (b) pindahkan *hard exclusion* `avoided_materials` dan penyaringan awal ke query SQL (`whereDoesntHave` / kolom ringkasan atau caching per kategori) agar latensi HTTP turun ke `< 300–500 ms`.
 
+### Stage 13.5A — Runtime & Memory Optimization
+
+Menindaklanjuti temuan bottleneck Stage 13.4D, implementasi optimasi dilakukan pada `V2RecommendationService` dan `config/recommendation.php` dengan prinsip *zero behavioral mutation*, *fail-closed safety*, dan *deterministic ranking*:
+
+1. **Perubahan Teknis yang Diterapkan:**
+   - **Column Projection:** Query hanya memuat kolom yang dibutuhkan (`id`, `product_id`, `product_name`, `category`, `brand`, `price_amount`, `price_currency`, `color_families`, `fit_type`, `material_eligibility`, `formal_verification_status`, `source_url`, `image_urls`). Melewati serialisasi JSON besar (`provenance_summary`, `eligibility_reasons`, `care_notes`, `style_tags`, `seasons`).
+   - **Bounded Chunk Processing:** Mengganti `$eligibleQuery->get()` dengan `$eligibleQuery->chunkById($chunkSize, ..., 'id')` dengan ukuran chunk default `1.000` (dapat dikonfigurasi via `config('recommendation.processing_chunk_size')`).
+   - **Streaming Bounded Top-M Candidate Pool:** Pool kandidat kategori dipertahankan maksimal $M=15$ item dengan algoritma penyisipan deterministik (`insertCandidateIntoPool`). Kandidat yang tidak mampu mengalahkan item ke-15 ditolak seketika ($O(1)$ fast-reject), mencegah akumulasi puluhan ribu objek di memori PHP.
+   - **Integritas Hard Exclusion & Safety:** Evaluasi `EligibilityGate` dan `MaterialMatcher` tetap dijalankan terhadap seluruh produk eligible tanpa pemotongan `LIMIT` SQL prematur.
+
+2. **Hasil Benchmark Skala Penuh (29.097 Produk, 28.746 Eligible):**
+   - **Mode `browse` (`casual_outdoor`):**
+     - Baseline 13.4D: `8.927,83 ms` | Memori puncak: `722 MB` | Query: `3`
+     - Stage 13.5A: **`4.037,79 ms`** (**-54,8%**) | Memori puncak: **`38 MB`** (**-94,7%**) | Query: `87`
+     - Determinisme: `true` (hasil identik 100% antareksekusi).
+   - **Mode `personalized` (soft price):**
+     - Baseline 13.4D: `8.692,98 ms` | Memori puncak: `722 MB` | Query: `3`
+     - Stage 13.5A: **`4.322,47 ms`** (**-50,3%**) | Memori puncak: **`38 MB`** (**-94,7%**) | Query: `88`
+   - **Mode `personalized` (`strict_price_filter=true`):**
+     - Baseline 13.4D: `6.947,18 ms` | Memori puncak: `722 MB` | Query: `3`
+     - Stage 13.5A: **`2.860,18 ms`** (**-58,8%**) | Memori puncak: **`38 MB`** (**-94,7%**) | Query: `61`
+
+3. **Verifikasi Regression Test:**
+   - Menambahkan 3 regression test baru di `V2RecommendationEngineTest.php`:
+     1. `test_optimization_candidates_after_position_15_are_selected_when_earlier_are_eliminated`: Memastikan produk setelah urutan ke-15 tetap terpilih saat produk sebelumnya gugur karena avoided materials.
+     2. `test_optimization_candidates_after_position_15_with_higher_scores_evict_earlier_candidates`: Memastikan kandidat berkualitas lebih tinggi di chunk berikutnya mampu menggeser kandidat awal di top-M pool.
+     3. `test_optimization_produces_identical_results_across_different_chunk_sizes`: Memastikan hasil rekomendasi identik byte-for-byte antara chunk size kecil (`3`) dan besar (`100`).
+   - PHPUnit: **`37/37` tests passed (`365` assertions)**.
+   - Python `unittest`: **`41/41` tests passed**.
+
 ---
 
 ## 8. Metode Rekomendasi & Protokol Evaluasi

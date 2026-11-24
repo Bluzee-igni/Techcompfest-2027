@@ -17,6 +17,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Chunk Processing Size
+    |--------------------------------------------------------------------------
+    |
+    | Chunk size for streaming eligible candidates through the Eligibility Gate
+    | and Material Matcher, avoiding loading tens of thousands of Eloquent
+    | models into PHP memory simultaneously.
+    |
+    */
+    'processing_chunk_size' => (int) env('RECOMMENDATION_PROCESSING_CHUNK_SIZE', 1000),
+
+    /*
+    |--------------------------------------------------------------------------
     | Material Schema V2 Eligibility Contract
     |--------------------------------------------------------------------------
     */

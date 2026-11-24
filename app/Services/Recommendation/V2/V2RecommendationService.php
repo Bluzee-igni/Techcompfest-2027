@@ -86,12 +86,55 @@ class V2RecommendationService
 
         // 4. Eligibility Gate + Hard Exclusions BEFORE selecting top-M per category
         $candidateLimit = max(1, (int) config('recommendation.candidate_limit_per_category', 15));
+        $chunkSize = max(100, (int) config('recommendation.processing_chunk_size', 1000));
         $supportedCats = $requestedCategory !== null
             ? [$requestedCategory]
             : config('recommendation.supported_outfit_categories', ['top', 'bottom', 'outer', 'one_piece']);
 
         $eligibleQuery = V2Product::eligible()
-            ->with('sections.components')
+            ->select([
+                'id',
+                'product_id',
+                'product_name',
+                'category',
+                'brand',
+                'price_amount',
+                'price_currency',
+                'color_families',
+                'fit_type',
+                'material_eligibility',
+                'formal_verification_status',
+                'source_url',
+                'image_urls',
+            ])
+            ->with([
+                'sections' => function ($q) {
+                    $q->select([
+                        'id',
+                        'v2_product_id',
+                        'section_id',
+                        'section_name',
+                        'section_role',
+                        'contact_likelihood',
+                    ])->orderBy('id');
+                },
+                'sections.components' => function ($q) {
+                    $q->select([
+                        'id',
+                        'v2_material_section_id',
+                        'canonical_material',
+                        'material_class',
+                        'percentage',
+                        'base_fiber',
+                        'sourcing_modifier',
+                        'treatment_modifier',
+                        'fiber_variant_modifier',
+                        'source_text',
+                        'taxonomy_status',
+                        'decomposition_status',
+                    ])->orderBy('id');
+                },
+            ])
             ->whereIn('category', $supportedCats);
 
         // Strict price hard filter vs soft price preference
@@ -100,59 +143,60 @@ class V2RecommendationService
                 ->where('price_amount', '<=', (float) $maxPrice);
         }
 
-        $allEligibleProducts = $eligibleQuery->get();
-
         $poolsByCategory = [];
         foreach ($supportedCats as $cat) {
             $poolsByCategory[$cat] = [];
         }
 
-        foreach ($allEligibleProducts as $product) {
-            $gate = $this->eligibilityGate->evaluate($product);
-            if (! $gate['eligible']) {
-                continue;
-            }
-
-            $matEval = $this->materialMatcher->evaluate(
-                $product,
-                $preferredMaterials,
-                $avoidedMaterials,
-                $strictExcludeAllLayers
-            );
-            if ($matEval['hard_excluded']) {
-                continue;
-            }
-
-            $itemScore = $this->scoreSingleProduct(
-                $product,
-                $gate,
-                $matEval,
-                $preferredColors,
-                $maxPrice,
-                $strictPriceFilter,
-                $fitPreferences
-            );
-
-            $cat = (string) $product->category;
-            $poolsByCategory[$cat][] = [
-                'product' => $product,
-                'gate' => $gate,
-                'mat_eval' => $matEval,
-                'score_data' => $itemScore,
-            ];
-        }
-
-        // Deterministically sort each category pool and take top-M
-        foreach ($poolsByCategory as $cat => $items) {
-            usort($items, function (array $a, array $b): int {
-                if (abs($a['score_data']['score'] - $b['score_data']['score']) < 1e-9) {
-                    return strcmp($a['product']->product_id, $b['product']->product_id);
+        // Stream through candidates in bounded chunks to avoid loading all 28k+ records at once
+        $eligibleQuery->chunkById($chunkSize, function ($products) use (
+            &$poolsByCategory,
+            $preferredMaterials,
+            $avoidedMaterials,
+            $strictExcludeAllLayers,
+            $preferredColors,
+            $maxPrice,
+            $strictPriceFilter,
+            $fitPreferences,
+            $candidateLimit
+        ): void {
+            foreach ($products as $product) {
+                $gate = $this->eligibilityGate->evaluate($product);
+                if (! $gate['eligible']) {
+                    continue;
                 }
 
-                return $b['score_data']['score'] <=> $a['score_data']['score'];
-            });
-            $poolsByCategory[$cat] = array_slice($items, 0, $candidateLimit);
-        }
+                $matEval = $this->materialMatcher->evaluate(
+                    $product,
+                    $preferredMaterials,
+                    $avoidedMaterials,
+                    $strictExcludeAllLayers
+                );
+                if ($matEval['hard_excluded']) {
+                    continue;
+                }
+
+                $itemScore = $this->scoreSingleProduct(
+                    $product,
+                    $gate,
+                    $matEval,
+                    $preferredColors,
+                    $maxPrice,
+                    $strictPriceFilter,
+                    $fitPreferences
+                );
+
+                $cat = (string) $product->category;
+                if (isset($poolsByCategory[$cat])) {
+                    $this->insertCandidateIntoPool($poolsByCategory[$cat], [
+                        'product' => $product,
+                        'gate' => $gate,
+                        'mat_eval' => $matEval,
+                        'score_data' => $itemScore,
+                    ], $candidateLimit);
+                }
+            }
+        }, 'id');
 
         // 5. Outfit Assembly (with strict anti-duplication)
         $candidates = $this->assembleOutfits(
@@ -368,6 +412,65 @@ class V2RecommendationService
         }
 
         return $candidates;
+    }
+
+    /**
+     * Compare two candidate items deterministically:
+     * 1. Higher score wins.
+     * 2. Tie-break: alphabetically smaller product_id wins.
+     *
+     * @param  array<string, mixed>  $a
+     * @param  array<string, mixed>  $b
+     */
+    protected function isCandidateBetter(array $a, array $b): bool
+    {
+        $diff = $a['score_data']['score'] - $b['score_data']['score'];
+        if (abs($diff) >= 1e-9) {
+            return $diff > 0;
+        }
+
+        return strcmp((string) $a['product']->product_id, (string) $b['product']->product_id) < 0;
+    }
+
+    /**
+     * Deterministically insert a candidate into a category pool of at most $limit items.
+     * The pool is always kept sorted in descending order of preference.
+     *
+     * @param  array<int, array<string, mixed>>  $pool  Passed by reference
+     * @param  array<string, mixed>  $candidate
+     */
+    protected function insertCandidateIntoPool(array &$pool, array $candidate, int $limit): void
+    {
+        $count = count($pool);
+
+        // If the pool is full, compare candidate against the current worst (last) candidate.
+        // If candidate cannot beat the worst candidate, discard immediately in O(1).
+        if ($count >= $limit) {
+            if (! $this->isCandidateBetter($candidate, $pool[$count - 1])) {
+                return;
+            }
+        }
+
+        // Find insertion position using binary search (pool size <= 15).
+        $low = 0;
+        $high = $count - 1;
+        $pos = $count;
+
+        while ($low <= $high) {
+            $mid = (int) (($low + $high) / 2);
+            if ($this->isCandidateBetter($candidate, $pool[$mid])) {
+                $pos = $mid;
+                $high = $mid - 1;
+            } else {
+                $low = $mid + 1;
+            }
+        }
+
+        array_splice($pool, $pos, 0, [$candidate]);
+
+        if (count($pool) > $limit) {
+            array_pop($pool);
+        }
     }
 
     /**

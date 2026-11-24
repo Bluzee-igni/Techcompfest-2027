@@ -378,4 +378,147 @@ class V2RecommendationEngineTest extends TestCase
             ->assertExitCode(0);
         $this->assertSame(20, V2Product::count());
     }
+
+    public function test_optimization_candidates_after_position_15_are_selected_when_earlier_are_eliminated(): void
+    {
+        $service = app(V2RecommendationService::class);
+        $user = User::factory()->create();
+
+        // Create 25 top products in sequential ID order
+        // Products 1..15 contain avoided material 'wool'
+        for ($i = 1; $i <= 15; $i++) {
+            $this->createV2Product([
+                'product_id' => sprintf('wool_top_%02d', $i),
+                'category' => 'top',
+                'product_name' => "Wool Top {$i}",
+            ], [
+                [
+                    'section_id' => 'sec_main',
+                    'section_name' => 'main',
+                    'section_role' => 'primary_shell',
+                    'contact_likelihood' => 'likely_direct',
+                    'components' => [[
+                        'canonical_material' => 'wool',
+                        'base_fiber' => 'wool',
+                        'percentage' => 100.0,
+                    ]],
+                ],
+            ]);
+        }
+
+        // Products 16..25 contain safe material 'cotton'
+        for ($i = 16; $i <= 25; $i++) {
+            $this->createV2Product([
+                'product_id' => sprintf('cotton_top_%02d', $i),
+                'category' => 'top',
+                'product_name' => "Cotton Top {$i}",
+            ], [
+                [
+                    'section_id' => 'sec_main',
+                    'section_name' => 'main',
+                    'section_role' => 'primary_shell',
+                    'contact_likelihood' => 'likely_direct',
+                    'components' => [[
+                        'canonical_material' => 'cotton',
+                        'base_fiber' => 'cotton',
+                        'percentage' => 100.0,
+                    ]],
+                ],
+            ]);
+        }
+
+        // Request with avoided_materials = ['wool'], category = 'top'
+        // Candidate limit M = 15
+        $res = $service->getRecommendations($user, null, 'casual_outdoor', [
+            'category' => 'top',
+            'avoided_materials' => ['wool'],
+        ]);
+
+        $this->assertSame('success', $res['status']);
+        $this->assertNotEmpty($res['recommendations']);
+
+        // All returned products must come from cotton_top_16..25 (after position 15)
+        foreach ($res['recommendations'] as $rec) {
+            foreach ($rec['products'] as $prod) {
+                $this->assertStringStartsWith('cotton_top_', $prod['product_id']);
+                $this->assertStringNotContainsString('wool', $prod['product_id']);
+            }
+        }
+    }
+
+    public function test_optimization_candidates_after_position_15_with_higher_scores_evict_earlier_candidates(): void
+    {
+        $service = app(V2RecommendationService::class);
+        $user = User::factory()->create();
+
+        // Products 1..15: basic cotton, no color match, price 100
+        for ($i = 1; $i <= 15; $i++) {
+            $this->createV2Product([
+                'product_id' => sprintf('basic_top_%02d', $i),
+                'category' => 'top',
+                'color_families' => ['blue'],
+                'price_amount' => 100.0,
+            ]);
+        }
+
+        // Products 16..20: preferred color 'green' + preferred material 'linen' (higher scores)
+        for ($i = 16; $i <= 20; $i++) {
+            $this->createV2Product([
+                'product_id' => sprintf('premium_top_%02d', $i),
+                'category' => 'top',
+                'color_families' => ['green'],
+                'price_amount' => 50.0,
+            ], [
+                [
+                    'section_id' => 'sec_main',
+                    'section_name' => 'main',
+                    'section_role' => 'primary_shell',
+                    'contact_likelihood' => 'likely_direct',
+                    'components' => [[
+                        'canonical_material' => 'linen',
+                        'base_fiber' => 'linen',
+                        'percentage' => 100.0,
+                    ]],
+                ],
+            ]);
+        }
+
+        $res = $service->getRecommendations($user, null, 'casual_outdoor', [
+            'category' => 'top',
+            'preferred_materials' => ['linen'],
+            'preferred_colors' => ['green'],
+        ]);
+
+        $this->assertSame('success', $res['status']);
+        $topRec = $res['recommendations'][0];
+        $this->assertStringStartsWith('premium_top_', $topRec['products'][0]['product_id']);
+    }
+
+    public function test_optimization_produces_identical_results_across_different_chunk_sizes(): void
+    {
+        $service = app(V2RecommendationService::class);
+        $user = User::factory()->create();
+
+        // Create diverse pool of tops, bottoms, and outers
+        for ($i = 1; $i <= 8; $i++) {
+            $this->createV2Product(['product_id' => sprintf('chunk_top_%02d', $i), 'category' => 'top', 'price_amount' => $i * 10]);
+            $this->createV2Product(['product_id' => sprintf('chunk_bot_%02d', $i), 'category' => 'bottom', 'price_amount' => $i * 10]);
+            $this->createV2Product(['product_id' => sprintf('chunk_out_%02d', $i), 'category' => 'outer', 'price_amount' => $i * 10]);
+        }
+
+        // Run with chunk size = 3
+        config(['recommendation.processing_chunk_size' => 3]);
+        $resChunk3 = $service->getRecommendations($user, null, 'indoor_ac');
+
+        // Run with chunk size = 100
+        config(['recommendation.processing_chunk_size' => 100]);
+        $resChunk100 = $service->getRecommendations($user, null, 'indoor_ac');
+
+        $this->assertSame('success', $resChunk3['status']);
+        $this->assertSame('success', $resChunk100['status']);
+        $this->assertSame(
+            json_encode($resChunk3['recommendations']),
+            json_encode($resChunk100['recommendations'])
+        );
+    }
 }
