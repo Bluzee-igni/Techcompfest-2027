@@ -7,6 +7,13 @@
         "province_name": "Jawa Tengah"
     },
     {
+        "adm4_code": "33.74.11.1001",
+        "village_name": "Pudakpayung",
+        "district_name": "Banyumanik",
+        "city_name": "Kota Semarang",
+        "province_name": "Jawa Tengah"
+    },
+    {
         "adm4_code": "35.15.08.2001",
         "village_name": "Sidoarjo",
         "district_name": "Sidoarjo",
@@ -25,6 +32,13 @@
         "village_name": "Gambir",
         "district_name": "Gambir",
         "city_name": "Kota Jakarta Pusat",
+        "province_name": "DKI Jakarta"
+    },
+    {
+        "adm4_code": "31.74.07.1001",
+        "village_name": "Melawai",
+        "district_name": "Kebayoran Baru",
+        "city_name": "Kota Jakarta Selatan",
         "province_name": "DKI Jakarta"
     },
     {
@@ -103,5 +117,75 @@
         "district_name": "Bekasi Timur",
         "city_name": "Kota Bekasi",
         "province_name": "Jawa Barat"
+    },
+    {
+        "adm4_code": "16.71.04.1001",
+        "village_name": "Bukitlama",
+        "district_name": "Ilir Barat Satu",
+        "city_name": "Kota Palembang",
+        "province_name": "Sumatera Selatan"
+    },
+    {
+        "adm4_code": "64.71.04.1001",
+        "village_name": "Gunungsari Ulu",
+        "district_name": "Balikpapan Tengah",
+        "city_name": "Kota Balikpapan",
+        "province_name": "Kalimantan Timur"
+    },
+    {
+        "adm4_code": "61.71.05.1001",
+        "village_name": "Sungaibangkong",
+        "district_name": "Pontianak Kota",
+        "city_name": "Kota Pontianak",
+        "province_name": "Kalimantan Barat"
+    },
+    {
+        "adm4_code": "63.71.05.1001",
+        "village_name": "Kertak Baru Ilir",
+        "district_name": "Banjarmasin Tengah",
+        "city_name": "Kota Banjarmasin",
+        "province_name": "Kalimantan Selatan"
+    },
+    {
+        "adm4_code": "71.71.04.1001",
+        "village_name": "Tikala Kumaraka",
+        "district_name": "Wenang",
+        "city_name": "Kota Manado",
+        "province_name": "Sulawesi Utara"
+    },
+    {
+        "adm4_code": "13.71.03.1001",
+        "village_name": "Flamboyan Baru",
+        "district_name": "Padang Barat",
+        "city_name": "Kota Padang",
+        "province_name": "Sumatera Barat"
+    },
+    {
+        "adm4_code": "14.71.02.1001",
+        "village_name": "Simpang Empat",
+        "district_name": "Pekanbaru Kota",
+        "city_name": "Kota Pekanbaru",
+        "province_name": "Riau"
+    },
+    {
+        "adm4_code": "21.71.10.1001",
+        "village_name": "Baloi Permai",
+        "district_name": "Batam Kota",
+        "city_name": "Kota Batam",
+        "province_name": "Kepulauan Riau"
+    },
+    {
+        "adm4_code": "64.72.01.1001",
+        "village_name": "Rawa Makmur",
+        "district_name": "Palaran",
+        "city_name": "Kota Samarinda",
+        "province_name": "Kalimantan Timur"
+    },
+    {
+        "adm4_code": "52.71.02.1001",
+        "village_name": "Pagesangan",
+        "district_name": "Mataram",
+        "city_name": "Kota Mataram",
+        "province_name": "Nusa Tenggara Barat"
     }
 ]

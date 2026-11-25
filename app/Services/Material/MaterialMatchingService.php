@@ -2,6 +2,7 @@
 
 namespace App\Services\Material;
 
+use App\Enums\MaterialMatchStatus;
 use App\Models\ComfortProfile;
 use App\Models\Garment;
 use App\Models\Material;
@@ -44,7 +45,7 @@ class MaterialMatchingService
             ];
 
             return [
-                'status' => 'insufficient_data',
+                'status' => MaterialMatchStatus::InsufficientData->value,
                 'is_compatible' => true,
                 'avoid_recommended' => false,
                 'avoid_reason' => null,
@@ -99,7 +100,7 @@ class MaterialMatchingService
             }
         }
 
-        $finalStatus = $matEval['avoid_recommended'] ? 'avoid_recommended' : $matEval['status'];
+        $finalStatus = $matEval['avoid_recommended'] ? MaterialMatchStatus::AvoidRecommended->value : $matEval['status'];
 
         return [
             'status' => $finalStatus,
@@ -185,11 +186,11 @@ class MaterialMatchingService
 
         // Determine baseline data completeness scenario
         $missingCount = count($missingAttributes);
-        $status = 'compatible';
+        $status = MaterialMatchStatus::Compatible->value;
         if ($missingCount >= 3 || ($material->composition === null && $missingCount >= 2)) {
-            $status = 'insufficient_data';
+            $status = MaterialMatchStatus::InsufficientData->value;
         } elseif ($missingCount > 0) {
-            $status = 'partial';
+            $status = MaterialMatchStatus::Partial->value;
         }
 
         $triggers = $profile?->trigger_preferences ?? [];
@@ -273,7 +274,7 @@ class MaterialMatchingService
         }
 
         if ($avoidRecommended) {
-            $status = 'avoid_recommended';
+            $status = MaterialMatchStatus::AvoidRecommended->value;
         }
 
         return [

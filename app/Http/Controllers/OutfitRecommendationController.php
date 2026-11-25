@@ -31,9 +31,14 @@ class OutfitRecommendationController extends Controller
         $regionCode = (string) $request->input('region_code', '33.74.10.1001'); // Default to Tembalang, Semarang
         $activity = (string) $request->input('activity', 'casual_outdoor');
 
+        $excludeGarmentIds = $request->input('exclude_garment_ids', []);
+        if (is_string($excludeGarmentIds)) {
+            $excludeGarmentIds = array_filter(array_map('intval', explode(',', $excludeGarmentIds)));
+        }
+
         $recommendationData = null;
         if ($regionCode && Region::where('adm4_code', $regionCode)->exists()) {
-            $recommendationData = $this->recommendationService->getRecommendations($user, $regionCode, $activity);
+            $recommendationData = $this->recommendationService->getRecommendations($user, $regionCode, $activity, $excludeGarmentIds);
         }
 
         return Inertia::render('outfits/recommend', [
@@ -56,7 +61,8 @@ class OutfitRecommendationController extends Controller
         $data = $this->recommendationService->getRecommendations(
             $user,
             $validated['region_code'],
-            $validated['activity']
+            $validated['activity'],
+            $validated['exclude_garment_ids'] ?? []
         );
 
         return response()->json($data);

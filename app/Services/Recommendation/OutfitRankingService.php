@@ -18,6 +18,7 @@ class OutfitRankingService
      * Enforces 100% deterministic ordering (tie-breaking with garment IDs).
      *
      * @param  array<int, array{type: string, garments: array<int, Garment>}>  $candidates
+     * @param  array<int, int>  $excludeGarmentIds
      * @return array<int, array{
      *     garments: array<int, Garment>,
      *     reasons: array<int, string>,
@@ -26,11 +27,20 @@ class OutfitRankingService
      *     sort_key: string
      * }>
      */
-    public function rank(array $candidates, ?ComfortProfile $profile): array
+    public function rank(array $candidates, ?ComfortProfile $profile, array $excludeGarmentIds = []): array
     {
         $evaluated = [];
 
         foreach ($candidates as $candidate) {
+            // Guard: filter out candidate if it contains any excluded garment ID
+            if (! empty($excludeGarmentIds)) {
+                foreach ($candidate['garments'] as $garment) {
+                    if (in_array($garment->id, $excludeGarmentIds, false)) {
+                        continue 2;
+                    }
+                }
+            }
+
             $totalScore = 0;
             $allReasons = [];
             $allMissingData = [];

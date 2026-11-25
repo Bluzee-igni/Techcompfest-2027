@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\FeedbackComfortStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,6 +28,7 @@ class Feedback extends Model
     protected function casts(): array
     {
         return [
+            'comfort_status' => FeedbackComfortStatus::class,
             'reason_tags' => 'array',
         ];
     }

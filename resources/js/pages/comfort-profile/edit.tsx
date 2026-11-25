@@ -167,12 +167,9 @@ export default function ComfortProfileEdit({ profile }: Props) {
                     <Info className="mt-0.5 h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
                     <div>
                         <span className="mb-0.5 block font-semibold">
-                            Prinsip Keselamatan & Transparansi:
+                            Prinsip Keselamatan & Transparansi (Do-No-Harm):
                         </span>
-                        Aplikasi ini murni asisten rekomendasi preferensi
-                        berpakaian (non-medis). Seluruh pertimbangan bahan
-                        dijelaskan secara terbuka dan data profil Anda
-                        sepenuhnya berada di bawah kendali Anda.
+                        Bukan alat medis, bukan penentu kondisi kulit, dan tidak menjamin keamanan universal bahan — seluruh saran berbasis preferensi kenyamanan yang kamu pilih.
                     </div>
                 </div>
 

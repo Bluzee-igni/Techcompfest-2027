@@ -5,6 +5,7 @@ namespace App\Services\Weather;
 use App\Models\Region;
 use App\Models\WeatherSnapshot;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -31,36 +32,99 @@ class BmkgWeatherService
      *     weather_tag: string
      * }
      */
-    public function getWeatherWithMeta(string $adm4Code): array
+    public function getWeatherWithMeta(string $adm4Code, bool $forceRefresh = false): array
     {
-        // 1. Check if we have a fresh snapshot cached within the last 2 hours
-        $cachedFresh = WeatherSnapshot::where('region_code', $adm4Code)
-            ->where('fetched_at', '>=', Carbon::now()->subHours(2))
-            ->whereRaw("JSON_EXTRACT(raw_payload, '$.notice') IS NULL")
-            ->latest('fetched_at')
-            ->first();
+        $startTime = hrtime(true);
+        $cooldownKey = "bmkg_cooldown_{$adm4Code}";
+        $canForceRefresh = $forceRefresh && ! Cache::has($cooldownKey);
 
-        if ($cachedFresh) {
-            return $this->formatResult($cachedFresh, 'cached_fresh', false, $adm4Code);
-        }
+        // 1. Check if we have a fresh snapshot cached within the last 180 minutes (3 hours)
+        if (! $canForceRefresh) {
+            $cachedFresh = WeatherSnapshot::where('region_code', $adm4Code)
+                ->where('fetched_at', '>=', Carbon::now()->subMinutes(180))
+                ->whereRaw("JSON_EXTRACT(raw_payload, '$.notice') IS NULL")
+                ->latest('fetched_at')
+                ->first();
 
-        // 2. Fetch live data from BMKG open weather API (max 5 second timeout)
-        try {
-            $response = Http::timeout(5)
-                ->acceptJson()
-                ->get('https://api.bmkg.go.id/publik/prakiraan-cuaca', [
-                    'adm4' => $adm4Code,
+            if ($cachedFresh) {
+                $latencyMs = round((hrtime(true) - $startTime) / 1e6, 2);
+
+                Log::info('BMKG weather retrieved from fresh cache', [
+                    'region_code' => $adm4Code,
+                    'source_status' => 'cached_fresh',
+                    'http_status' => null,
+                    'latency_ms' => $latencyMs,
+                    'fetched_at' => $cachedFresh->fetched_at?->toIso8601String(),
+                    'is_stale' => false,
                 ]);
 
-            if ($response->successful()) {
-                $payload = $response->json();
-                $liveSnapshot = $this->parseAndStorePayload($adm4Code, $payload);
-                if ($liveSnapshot) {
-                    return $this->formatResult($liveSnapshot, 'live', false, $adm4Code);
+                return $this->formatResult($cachedFresh, 'cached_fresh', false, $adm4Code);
+            }
+        }
+
+        // 2. Fetch live data from BMKG open weather API with Cache lock, connectTimeout(3), and timeout(5)
+        $httpStatus = null;
+        $lock = Cache::lock("bmkg_fetch_{$adm4Code}", 10);
+
+        try {
+            $liveSnapshot = $lock->get(function () use ($adm4Code, &$httpStatus) {
+                // Double check if another process just finished fetching a fresh snapshot
+                $recentlyFetched = WeatherSnapshot::where('region_code', $adm4Code)
+                    ->where('fetched_at', '>=', Carbon::now()->subSeconds(30))
+                    ->whereRaw("JSON_EXTRACT(raw_payload, '$.notice') IS NULL")
+                    ->latest('fetched_at')
+                    ->first();
+
+                if ($recentlyFetched) {
+                    return $recentlyFetched;
                 }
+
+                $response = Http::timeout(5)
+                    ->connectTimeout(3)
+                    ->acceptJson()
+                    ->get('https://api.bmkg.go.id/publik/prakiraan-cuaca', [
+                        'adm4' => $adm4Code,
+                    ]);
+
+                $httpStatus = $response->status();
+
+                if ($response->successful()) {
+                    $payload = $response->json();
+
+                    return $this->parseAndStorePayload($adm4Code, $payload);
+                }
+
+                return null;
+            });
+
+            $latencyMs = round((hrtime(true) - $startTime) / 1e6, 2);
+
+            if ($liveSnapshot) {
+                Cache::put($cooldownKey, true, now()->addMinutes(5));
+
+                Log::info('BMKG weather live fetch succeeded', [
+                    'region_code' => $adm4Code,
+                    'source_status' => 'live',
+                    'http_status' => $httpStatus ?? 200,
+                    'latency_ms' => $latencyMs,
+                    'fetched_at' => $liveSnapshot->fetched_at?->toIso8601String(),
+                    'is_stale' => false,
+                ]);
+
+                return $this->formatResult($liveSnapshot, 'live', false, $adm4Code);
             }
         } catch (\Throwable $e) {
-            Log::warning("BMKG API weather fetch failed for region {$adm4Code}: {$e->getMessage()}");
+            $latencyMs = round((hrtime(true) - $startTime) / 1e6, 2);
+
+            Log::warning("BMKG API weather fetch failed for region {$adm4Code}: {$e->getMessage()}", [
+                'region_code' => $adm4Code,
+                'source_status' => 'unavailable',
+                'http_status' => $httpStatus,
+                'latency_ms' => $latencyMs,
+                'fetched_at' => Carbon::now()->toIso8601String(),
+                'is_stale' => true,
+                'error' => $e->getMessage(),
+            ]);
         }
 
         // 3. Fallback to latest existing snapshot if available in DB (fallback_stale)
@@ -71,12 +135,32 @@ class BmkgWeatherService
         if ($fallbackStale) {
             $isNotice = ! empty($fallbackStale->raw_payload['notice']);
             $status = $isNotice ? 'unavailable' : 'fallback_stale';
+            $latencyMs = round((hrtime(true) - $startTime) / 1e6, 2);
+
+            Log::warning('BMKG weather using fallback snapshot', [
+                'region_code' => $adm4Code,
+                'source_status' => $status,
+                'http_status' => $httpStatus,
+                'latency_ms' => $latencyMs,
+                'fetched_at' => $fallbackStale->fetched_at?->toIso8601String(),
+                'is_stale' => true,
+            ]);
 
             return $this->formatResult($fallbackStale, $status, true, $adm4Code);
         }
 
         // 4. If no record exists at all (unavailable)
         $defaultSnapshot = $this->createDefaultSnapshot($adm4Code);
+        $latencyMs = round((hrtime(true) - $startTime) / 1e6, 2);
+
+        Log::warning('BMKG weather unavailable, using default snapshot', [
+            'region_code' => $adm4Code,
+            'source_status' => 'unavailable',
+            'http_status' => $httpStatus,
+            'latency_ms' => $latencyMs,
+            'fetched_at' => $defaultSnapshot->fetched_at?->toIso8601String(),
+            'is_stale' => true,
+        ]);
 
         return $this->formatResult($defaultSnapshot, 'unavailable', true, $adm4Code);
     }
@@ -84,9 +168,9 @@ class BmkgWeatherService
     /**
      * Get or fetch the latest weather snapshot model for a region.
      */
-    public function getWeatherSnapshot(string $adm4Code): WeatherSnapshot
+    public function getWeatherSnapshot(string $adm4Code, bool $forceRefresh = false): WeatherSnapshot
     {
-        $res = $this->getWeatherWithMeta($adm4Code);
+        $res = $this->getWeatherWithMeta($adm4Code, $forceRefresh);
 
         return $res['snapshot'] ?? $this->createDefaultSnapshot($adm4Code);
     }

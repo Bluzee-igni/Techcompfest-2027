@@ -1,0 +1,651 @@
+openapi: 3.0.3
+info:
+  title: Skin-Aware Fashion Assistant API
+  description: |
+    Dokumentasi resmi API untuk **Skin-Aware Fashion Assistant** (Techcompfest 2027).
+    Sistem rekomendasi pakaian personal berbasis kenyamanan kulit non-medis dan prakiraan cuaca real-time BMKG.
+    
+    > **Catatan Do-No-Harm:** Seluruh evaluasi bersifat deskriptif kenyamanan fisik pakaian (tekstur, sirkulasi udara, kelembapan) dan **bukan** diagnosis atau klaim medis.
+  version: 2.1.0
+  contact:
+    name: Skin-Aware Fashion Dev Team
+    url: https://skinaware.kradev.my.id
+
+servers:
+  - url: https://skinaware.kradev.my.id
+    description: Production Server (VPS)
+  - url: http://127.0.0.1:8000
+    description: Local Development Server
+
+tags:
+  - name: Health & System
+    description: Healthcheck dan status aplikasi
+  - name: Weather & Regions
+    description: Integrasi data wilayah adm4 dan prakiraan cuaca BMKG
+  - name: Materials
+    description: Katalog bahan kain dan evaluasi kenyamanan profil
+  - name: Outfit Planner
+    description: Mesin rekomendasi outfit cerdas berbasis cuaca dan profil kenyamanan
+  - name: Outfits History
+    description: Manajemen penyimpanan dan riwayat kombinasi outfit
+  - name: Comfort Profile
+    description: Pengaturan preferensi kenyamanan dan sensitivitas kulit non-medis
+  - name: Feedback
+    description: Comfort check-in dan rating pengalaman pemakaian outfit
+
+paths:
+  /up:
+    get:
+      tags:
+        - Health & System
+      summary: Healthcheck aplikasi
+      description: Memeriksa apakah web application dan server berjalan normal.
+      responses:
+        '200':
+          description: Aplikasi berjalan normal (HTTP 200 OK)
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "Application up"
+
+  /internal/regions:
+    get:
+      tags:
+        - Weather & Regions
+      summary: Autocomplete pencarian wilayah BMKG
+      description: Mencari wilayah berdasarkan kode adm4, desa/kelurahan, kecamatan, kota/kabupaten, atau provinsi.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Kata kunci pencarian nama daerah atau awalan kode adm4
+          schema:
+            type: string
+            example: "Tembalang"
+      responses:
+        '200':
+          description: Daftar wilayah yang cocok (maksimal 20 data)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Region'
+
+  /internal/weather/{adm4Code}:
+    get:
+      tags:
+        - Weather & Regions
+      summary: Ambil snapshot cuaca BMKG terkini
+      description: Mengambil data cuaca real-time berdasarkan kode wilayah adm4 BMKG (menggunakan cache 60 menit untuk efisiensi).
+      parameters:
+        - name: adm4Code
+          in: path
+          required: true
+          description: Kode wilayah adm4 BMKG (format xx.xx.xx.xxxx)
+          schema:
+            type: string
+            example: "33.74.10.1001"
+      responses:
+        '200':
+          description: Data cuaca BMKG berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  source:
+                    type: string
+                    example: "bmkg_live"
+                  adm4_code:
+                    type: string
+                    example: "33.74.10.1001"
+                  temperature:
+                    type: number
+                    format: float
+                    example: 28.5
+                  humidity:
+                    type: integer
+                    example: 78
+                  weather_desc:
+                    type: string
+                    example: "Cerah Berawan"
+                  weather_tag:
+                    type: string
+                    enum: [hot_humid, hot_dry, cool, rainy, mild]
+                    example: "hot_humid"
+                  forecast_periods:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        datetime:
+                          type: string
+                          example: "2026-11-24 12:00:00"
+                        temperature:
+                          type: number
+                          example: 29.0
+                        humidity:
+                          type: integer
+                          example: 75
+                        weather_desc:
+                          type: string
+                          example: "Hujan Ringan"
+        '404':
+          description: Kode wilayah tidak ditemukan di database BMKG
+        '502':
+          description: Gagal terhubung ke API Publik BMKG
+
+  /materials:
+    get:
+      tags:
+        - Materials
+      summary: Katalog bahan kain & evaluasi kecocokan profil
+      description: Menampilkan daftar seluruh material kain tekstil dengan evaluasi kecocokan terhadap profil pengguna yang sedang login.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Pencarian nama bahan atau komposisi serat
+          schema:
+            type: string
+            example: "Katun"
+        - name: texture
+          in: query
+          required: false
+          description: Filter tekstur kain
+          schema:
+            type: string
+            enum: [halus, berserat, kasar, licin]
+        - name: status
+          in: query
+          required: false
+          description: Filter status evaluasi kenyamanan
+          schema:
+            type: string
+            enum: [compatible, partial, avoid_recommended, insufficient_data]
+      responses:
+        '200':
+          description: Katalog bahan kain berhasil dimuat (HTML via Inertia atau JSON)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MaterialWithEvaluation'
+
+  /materials/match:
+    post:
+      tags:
+        - Materials
+      summary: Evaluasi kecocokan 1 bahan kain secara spesifik
+      description: Menguji kecocokan 1 bahan terhadap profil kenyamanan pengguna aktif secara real-time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - material_id
+              properties:
+                material_id:
+                  type: integer
+                  example: 1
+      responses:
+        '200':
+          description: Hasil evaluasi bahan kain
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  material_id:
+                    type: integer
+                    example: 1
+                  material_name:
+                    type: string
+                    example: "Katun Combed 30s"
+                  status:
+                    type: string
+                    enum: [compatible, partial, avoid_recommended, insufficient_data]
+                    example: "compatible"
+                  is_compatible:
+                    type: boolean
+                    example: true
+                  avoid_recommended:
+                    type: boolean
+                    example: false
+                  reasons:
+                    type: array
+                    items:
+                      type: string
+                    example: ["Serat katun alami menyerap keringat dengan baik", "Tekstur halus minim gesekan kulit"]
+                  missing_data:
+                    type: array
+                    items:
+                      type: string
+                    example: []
+                  source_meta:
+                    type: object
+                    properties:
+                      source_url:
+                        type: string
+                        example: "https://textile-database.org/cotton-combed"
+                      has_source_conflict:
+                        type: boolean
+                        example: false
+                      source_conflict_note:
+                        type: string
+                        nullable: true
+                        example: null
+
+  /planner/recommendations:
+    post:
+      tags:
+        - Outfit Planner
+      summary: Generate rekomendasi outfit berbasis cuaca & profil
+      description: |
+        Menghasilkan kandidat kombinasi pakaian (top, bottom, shoes, outer, hijab) yang:
+        1. Telah melalui Hard Filter (membuang bahan dengan rekomendasi `avoid` & fit pemicu ketidaknyamanan).
+        2. Diurutkan (Ranked) berdasarkan kecocokan cuaca BMKG dan skor aktivitas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - region_code
+                - activity
+              properties:
+                region_code:
+                  type: string
+                  description: Kode adm4 BMKG wilayah yang dipilih
+                  example: "33.74.10.1001"
+                activity:
+                  type: string
+                  enum: [campus_work, casual_outdoor, indoor_ac, light_exercise, formal]
+                  example: "casual_outdoor"
+                exclude_garment_ids:
+                  type: array
+                  items:
+                    type: integer
+                  description: Daftar ID pakaian yang dihindari/dikeluarkan dari rekomendasi tanpa mengubah profil kenyamanan
+                  example: [3, 7]
+      responses:
+        '200':
+          description: Rekomendasi outfit berhasil di-generate
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  weather:
+                    type: object
+                    properties:
+                      temperature:
+                        type: number
+                        example: 31.2
+                      humidity:
+                        type: integer
+                        example: 76
+                      weather_desc:
+                        type: string
+                        example: "Cerah Berawan"
+                      weather_tag:
+                        type: string
+                        example: "hot_humid"
+                  recommendations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OutfitCandidate'
+
+  /outfits:
+    get:
+      tags:
+        - Outfits History
+      summary: Daftar riwayat outfit yang disimpan pengguna
+      description: Menampilkan riwayat outfit yang telah dipilih dan disimpan oleh user terautentikasi (dilengkapi pagination).
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: Daftar riwayat outfit
+    post:
+      tags:
+        - Outfits History
+      summary: Simpan kombinasi outfit pilihan
+      description: Menyimpan kombinasi pakaian pilihan dari planner beserta snapshot cuaca pada saat pemilihan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - activity
+                - region_code
+                - garment_ids
+              properties:
+                name:
+                  type: string
+                  nullable: true
+                  example: "Outfit Hangout Siang"
+                activity:
+                  type: string
+                  example: "casual_outdoor"
+                region_code:
+                  type: string
+                  example: "33.74.10.1001"
+                garment_ids:
+                  type: array
+                  items:
+                    type: integer
+                  example: [1, 5, 9]
+                notes:
+                  type: string
+                  nullable: true
+                  example: "Kombinasi adem untuk cuaca lembap"
+      responses:
+        '201':
+          description: Outfit berhasil disimpan
+        '302':
+          description: Redirect ke riwayat outfit (Inertia convention)
+
+  /outfits/{id}:
+    get:
+      tags:
+        - Outfits History
+      summary: Detail spesifik outfit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '200':
+          description: Data outfit ditemukan
+        '403':
+          description: Tidak memiliki hak akses ke outfit ini
+        '404':
+          description: Outfit tidak ditemukan
+    delete:
+      tags:
+        - Outfits History
+      summary: Hapus outfit dari riwayat
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '200':
+          description: Outfit berhasil dihapus
+        '302':
+          description: Redirect berhasil
+
+  /profile/comfort:
+    get:
+      tags:
+        - Comfort Profile
+      summary: Ambil preferensi profil kenyamanan pengguna
+      description: Mengambil preferensi sensorik non-medis, pemicu ketidaknyamanan, dan preferensi potongan baju (fit).
+      responses:
+        '200':
+          description: Data profil kenyamanan user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComfortProfile'
+    put:
+      tags:
+        - Comfort Profile
+      summary: Simpan / perbarui preferensi profil kenyamanan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComfortProfileInput'
+      responses:
+        '200':
+          description: Profil berhasil diperbarui
+        '302':
+          description: Redirect update profil
+
+  /feedback:
+    post:
+      tags:
+        - Feedback
+      summary: Kirim Comfort Check-in Feedback
+      description: Memberikan catatan umpan balik kenyamanan pemakaian outfit (apakah timbul rasa gatal, gerah, atau nyaman).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - outfit_id
+                - comfort_status
+              properties:
+                outfit_id:
+                  type: integer
+                  example: 1
+                comfort_status:
+                  type: string
+                  enum: [comfortable, uncomfortable, not_worn]
+                  example: "comfortable"
+                reason_tags:
+                  type: array
+                  items:
+                    type: string
+                    enum: [heat, texture, friction, activity, other]
+                  example: ["heat", "friction"]
+      responses:
+        '200':
+          description: Feedback berhasil disimpan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Feedback tersimpan; kamu dapat memperbarui preferensi jika diperlukan."
+                  feedback:
+                    type: object
+
+components:
+  schemas:
+    Region:
+      type: object
+      properties:
+        adm4_code:
+          type: string
+          example: "33.74.10.1001"
+        village_name:
+          type: string
+          example: "Tembalang"
+        district_name:
+          type: string
+          example: "Tembalang"
+        city_name:
+          type: string
+          example: "Kota Semarang"
+        province_name:
+          type: string
+          example: "Jawa Tengah"
+
+    MaterialWithEvaluation:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Katun Combed 30s"
+        composition:
+          type: string
+          example: "100% Cotton"
+        texture:
+          type: string
+          enum: [halus, berserat, kasar, licin]
+          example: "halus"
+        weight_class:
+          type: string
+          enum: [ringan, sedang, berat]
+          example: "ringan"
+        breathability_note:
+          type: string
+          example: "Sangat baik menyerap keringat dan sirkulasi udara lancar"
+        care_notes:
+          type: string
+          example: "Cuci dengan air dingin, hindari pemutih keras"
+        source_url:
+          type: string
+          example: "https://textile-reference.example.com/cotton-30s"
+        source_checked_at:
+          type: string
+          example: "2026-11-20"
+        source_conflict_note:
+          type: string
+          nullable: true
+          example: null
+        evaluation:
+          type: object
+          properties:
+            status:
+              type: string
+              enum: [compatible, partial, avoid_recommended, insufficient_data]
+              example: "compatible"
+            is_compatible:
+              type: boolean
+              example: true
+            avoid_recommended:
+              type: boolean
+              example: false
+            reasons:
+              type: array
+              items:
+                type: string
+              example: ["Tekstur lembut dan cocok untuk cuaca lembap"]
+
+    OutfitCandidate:
+      type: object
+      properties:
+        top:
+          $ref: '#/components/schemas/Garment'
+        bottom:
+          $ref: '#/components/schemas/Garment'
+        shoes:
+          $ref: '#/components/schemas/Garment'
+        outer:
+          $ref: '#/components/schemas/Garment'
+          nullable: true
+        hijab:
+          $ref: '#/components/schemas/Garment'
+          nullable: true
+        score:
+          type: number
+          example: 88.5
+        suitability_reasons:
+          type: array
+          items:
+            type: string
+          example: ["Bahan menyerap keringat di kelembapan 76%", "Potongan longgar sesuai preferensi"]
+
+    Garment:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Kaos Polos Katun Combed"
+        category:
+          type: string
+          enum: [top, bottom, outerwear, one_piece]
+          example: "top"
+        fit_type:
+          type: string
+          enum: [tight, regular, loose, oversized]
+          example: "regular"
+        image_url:
+          type: string
+          example: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518"
+        material:
+          type: object
+          properties:
+            name:
+              type: string
+              example: "Katun Combed 30s"
+            texture:
+              type: string
+              example: "halus"
+            weight_class:
+              type: string
+              example: "ringan"
+
+    ComfortProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        trigger_preferences:
+          type: array
+          items:
+            type: string
+          example: ["rough_fabric", "tight_elastic", "wool_itch"]
+        other_trigger_note:
+          type: string
+          nullable: true
+          example: "Hindari label leher yang menonjol"
+        fit_preferences:
+          type: array
+          items:
+            type: string
+          example: ["regular", "loose"]
+        notes:
+          type: string
+          nullable: true
+          example: "Mudah berkeringat di cuaca panas lembap"
+
+    ComfortProfileInput:
+      type: object
+      properties:
+        trigger_preferences:
+          type: array
+          items:
+            type: string
+          example: ["rough_fabric", "sweat_prone"]
+        other_trigger_note:
+          type: string
+          nullable: true
+          example: "Kancing logam di bagian perut mengiritasi"
+        fit_preferences:
+          type: array
+          items:
+            type: string
+          example: ["loose", "oversized"]
+        notes:
+          type: string
+          nullable: true
+          example: "Lebih suka bahan sejuk"

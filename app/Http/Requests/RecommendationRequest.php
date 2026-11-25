@@ -31,6 +31,8 @@ class RecommendationRequest extends FormRequest
                     'formal',
                 ]),
             ],
+            'exclude_garment_ids' => ['nullable', 'array'],
+            'exclude_garment_ids.*' => ['integer', 'exists:garments,id'],
         ];
     }
 }

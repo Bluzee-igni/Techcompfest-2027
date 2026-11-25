@@ -17,14 +17,23 @@ class OutfitFilterService
      * Hard Filter applies comfort triggers (avoid_recommended) while keeping
      * candidates when weather or activity is null or broad.
      *
+     * @param  array<int, int>  $excludeGarmentIds
      * @return array<int, array{
      *     type: string,
      *     garments: array<int, Garment>
      * }>
      */
-    public function generateCandidateOutfits(?string $activity, ?string $weatherTag, ?ComfortProfile $profile): array
-    {
+    public function generateCandidateOutfits(
+        ?string $activity,
+        ?string $weatherTag,
+        ?ComfortProfile $profile,
+        array $excludeGarmentIds = []
+    ): array {
         $allGarments = Garment::with('material')->get();
+
+        if (! empty($excludeGarmentIds)) {
+            $allGarments = $allGarments->reject(fn (Garment $g) => in_array($g->id, $excludeGarmentIds, false))->values();
+        }
 
         // 1. HARD FILTER: Comfort Profile Triggers (avoid_recommended)
         // Pakaian yang bahannya nyata bertentangan keras dengan sensitivitas pengguna disisihkan
@@ -64,31 +73,49 @@ class OutfitFilterService
             }
         }
 
-        // 4. Partition by Category
+        // 4. Partition by Category (outerwear and hijab are completely optional)
         $tops = $pool->where('category', 'top')->values();
         $bottoms = $pool->where('category', 'bottom')->values();
-        $outerwears = $pool->where('category', 'outerwear')->values();
+        $outerwears = $pool->filter(fn (Garment $g) => in_array($g->category, ['outerwear', 'outer'], true))->values();
+        $hijabs = $pool->where('category', 'hijab')->values();
         $onePieces = $pool->where('category', 'one_piece')->values();
 
-        // Ensure category pools are not empty
+        // Ensure category pools are not empty from available allGarments
         if ($tops->isEmpty()) {
             $tops = $allGarments->where('category', 'top')->values();
         }
         if ($bottoms->isEmpty()) {
             $bottoms = $allGarments->where('category', 'bottom')->values();
         }
+        if ($onePieces->isEmpty()) {
+            $onePieces = $allGarments->where('category', 'one_piece')->values();
+        }
+        if ($outerwears->isEmpty()) {
+            $outerwears = $allGarments->filter(fn (Garment $g) => in_array($g->category, ['outerwear', 'outer'], true))->values();
+        }
 
         $candidates = [];
         $needOuterwear = ($weatherTag && in_array($weatherTag, ['cool_windy', 'rainy'], true)) || $activity === 'indoor_ac';
 
-        // Combination Type A: Top + Bottom (+ optional Outerwear)
+        // Combination Type A: Top + Bottom (+ optional Outerwear) (+ optional Hijab)
         foreach ($tops->take(4) as $top) {
             foreach ($bottoms->take(3) as $bottom) {
                 $comboGarments = [$top, $bottom];
 
+                // Outerwear is completely optional
                 if ($needOuterwear && $outerwears->isNotEmpty()) {
                     $outer = $outerwears->first();
-                    $comboGarments[] = $outer;
+                    if ($outer) {
+                        $comboGarments[] = $outer;
+                    }
+                }
+
+                // Hijab is completely optional
+                if ($hijabs->isNotEmpty()) {
+                    $hijab = $hijabs->first();
+                    if ($hijab) {
+                        $comboGarments[] = $hijab;
+                    }
                 }
 
                 $candidates[] = [
@@ -98,12 +125,24 @@ class OutfitFilterService
             }
         }
 
-        // Combination Type B: One Piece (+ optional Outerwear)
+        // Combination Type B: One Piece (+ optional Outerwear) (+ optional Hijab)
         foreach ($onePieces->take(3) as $onePiece) {
             $comboGarments = [$onePiece];
 
+            // Outerwear is completely optional
             if ($needOuterwear && $outerwears->isNotEmpty()) {
-                $comboGarments[] = $outerwears->first();
+                $outer = $outerwears->first();
+                if ($outer) {
+                    $comboGarments[] = $outer;
+                }
+            }
+
+            // Hijab is completely optional
+            if ($hijabs->isNotEmpty()) {
+                $hijab = $hijabs->first();
+                if ($hijab) {
+                    $comboGarments[] = $hijab;
+                }
             }
 
             $candidates[] = [
