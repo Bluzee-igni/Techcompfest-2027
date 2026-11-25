@@ -1038,6 +1038,64 @@ Menindaklanjuti temuan bottleneck Stage 13.4D, implementasi optimasi dilakukan p
    - PHPUnit: **`37/37` tests passed (`365` assertions)**.
    - Python `unittest`: **`41/41` tests passed**.
 
+### Stage 13.5B — V2 Catalog Importer Optimization
+
+Menindaklanjuti bottleneck importer pada Stage 13.4D (`file_get_contents()` + `json_decode()` `171 MB` dan insert/upsert per baris), implementasi optimasi dilakukan pada `JsonArrayStreamReader` dan `ImportV2CatalogCommand`:
+
+1. **Perubahan Teknis:**
+   - **Streaming JSON Array Reader (`app/Services/Catalog/JsonArrayStreamReader.php`):** Membaca `result_unified_data_v2.json` secara bertahap per 64 KB buffer menggunakan pemindaian `strcspn()` level-C dan men-decode satu objek produk pada satu waktu (`1,461s`, `10 MB` RAM untuk seluruh 29.097 record), sambil memvalidasi sintaks JSON termasuk *truncated/malformed JSON* di akhir file.
+   - **Chunked Bulk Upsert & Bulk Insert (`ImportV2CatalogCommand.php`):** Mengganti `updateOrCreate` + `create` per baris dengan `V2Product::upsert()` dan `V2MaterialSection::insert()` / `V2MaterialComponent::insert()` per chunk `250` record, serta pengambilan ID section baru via primary key (`id > $prevMaxSectionId`).
+   - **Atomic Transaction & Fail-Closed Validation:** Seluruh proses impor dibungkus dalam satu `DB::transaction()` atomik. Record tanpa `product_id`, duplikat `product_id`, JSON rusak di akhir file, atau kegagalan DB di tengah chunk akan melakukan rollback penuh (0 baris parsial).
+
+2. **Perbandingan Benchmark Skala Penuh (SQLite Terisolasi `/tmp`, 29.097 Produk):**
+   - **Baseline (`ImportV2CatalogCommand` sebelum optimasi):**
+     - Durasi: **`101,399` detik** (`173,902` detik pada run Stage 13.4D) | Peak memory (`memory_get_peak_usage(true)`): **`693,3 MB`** | Query count: **`157.452`**
+   - **Sesudah Optimasi Stage 13.5B (Fresh Full Import):**
+     - Durasi: **`3,933` detik** (**25,8x lebih cepat**) | Peak memory: **`46 MB`** (**-93,4%**) | Query count: **`950`** (**-99,4%**)
+     - Integritas DB: **`29.097`** `v2_products`, **`35.102`** `v2_material_sections`, **`52.772`** `v2_material_components` (distribusi eligibility 100% identik: `valid_unverified=28.746`, `insufficient_material_data=240`, `quarantined_unresolved=95`, `requires_schema_support=9`, `source_error_blocked=7`).
+   - **Idempotent Full Re-Import (Run ke-2 pada DB terisi):**
+     - Durasi: **`4,370` detik** | Peak memory: **`48 MB`** | Query count: **`952`** | Jumlah record identik (`29.097` / `35.102` / `52.772`).
+
+3. **Pengujian Failure Handling & Regression (`V2CatalogImporterTest.php`):**
+   - Uji pelestarian modifier (`sourcing_modifier`, `treatment_modifier`, `fiber_variant_modifier`), `provenance`, dan idempotency (`PASS`).
+   - Uji *malformed/truncated JSON* di akhir file melakukan rollback atomik (`0` baris tersisa) (`PASS`).
+   - Uji duplikat `product_id` menampilkan peringatan eksplisit dan melakukan upsert deterministik tanpa duplikasi baris (`E17`) (`PASS`).
+   - Uji simulasi kegagalan DB lintas chunk (`> 250` record) melakukan rollback seluruh chunk (`0` baris tersisa) (`PASS`).
+   - Uji rollback pada database terisi (*populated DB*) saat re-import gagal (`PASS` — data lama `p_old_1`, `p_old_2` tetap utuh).
+   - Uji *fail-safe advisory lock* (`flock(LOCK_EX | LOCK_NB)` pada `storage/app/v2_catalog_import.lock`) menolak proses importer konkuren (`PASS`).
+
+### Stage 13.6 — Final Stage 13 Evaluation & Integration Report
+
+1. **Ringkasan Arsitektur Final:**
+   - **Data Pipeline V2 (`data-pipeline/`):** Menghasilkan `result_unified_data_v2.json` (`29.097` produk, `35.102` sections, `52.772` components) sesuai `material_schema_v2.schema.json` (Draft 2020-12).
+   - **V2 Catalog Importer:** `JsonArrayStreamReader` (streaming 64 KB + `strcspn()`) + `ImportV2CatalogCommand` (chunked bulk upsert/insert dalam satu `DB::transaction()` atomik + `flock` single-process lock).
+   - **V2 Recommendation Engine:** `V2EligibilityGate` (fail-closed) $\rightarrow$ `V2MaterialMatcher` (fail-closed `contact_likelihood` & modifiers) $\rightarrow$ `V2RecommendationService` (column projection, `chunkById(1000)`, bounded top-$M=15$ pool per kategori, outfit assembly, ranking deterministik, explainable evidence).
+2. **Evaluasi Skenario & Notebook Kuantitatif:**
+   - Notebook evaluasi (*live reproducible*): [v2_recommendation_evaluation.ipynb](../../data-pipeline/analysis/v2_recommendation_evaluation.ipynb).
+   - **12/12 skenario PASS** (`eligibility_violation_count = 0`, `constraint_violation_rate = 0.0`, `duplicate_recommendation_count = 0`, `deterministic_output_rate = 1.0`, `recommendation_coverage = 0.9167` dengan S12 sengaja `empty`). *Catatan:* `precision@K` tidak dihitung karena belum ada ground truth klinis/dermatologis yang tervalidasi.
+
+   | ID | Skenario | Init | Gate | Hard | Status (`mode`) | Top Product | Weather | Hasil |
+   |---|---|---:|---:|---:|---|---|---|---|
+   | `S01` | Browse tanpa profil | 12 | 8 | 8 | `success` (`browse`) | `top_cotton_black_30` | `fallback_mild` | **PASS** |
+   | `S02` | Preferensi material (`linen`) | 8 | 4 | 4 | `success` (`personalized`) | `top_linen_green_50` | `fallback_mild` | **PASS** |
+   | `S03` | Avoided material (`wool`) | 8 | 4 | 3 | `success` (`personalized`) | `top_cotton_black_30` | `fallback_mild` | **PASS** |
+   | `S04` | Kombinasi material & warna (`cotton+black`) | 8 | 4 | 4 | `success` (`personalized`) | `top_cotton_black_30` | `fallback_mild` | **PASS** |
+   | `S05` | Batas harga strict (`max_price=35`) | 8 | 4 | 3 | `success` (`personalized`) | `top_cotton_black_30` | `fallback_mild` | **PASS** |
+   | `S06` | Batas harga soft (`max_price=35`) | 8 | 4 | 4 | `success` (`personalized`) | `top_cotton_black_30` | `fallback_mild` | **PASS** |
+   | `S07` | Data material tidak lengkap (`insufficient`) | 8 | 4 | 4 | `success` (`browse`) | `top_cotton_black_30` | `fallback_mild` | **PASS** |
+   | `S08` | Contact likelihood `unknown` (konservatif) | 8 | 4 | 4 | `success` (`personalized`) | `top_cotton_black_30` | `fallback_mild` | **PASS** |
+   | `S09` | Produk status `source_error_blocked` | 8 | 4 | 4 | `success` (`browse`) | `top_cotton_black_30` | `fallback_mild` | **PASS** |
+   | `S10` | Weather aktual (`BMKG rainy`) | 12 | 8 | 8 | `success` (`browse`) | `top_cotton_black_30` | `actual` | **PASS** |
+   | `S11` | Weather fallback (BMKG gagal) | 12 | 8 | 8 | `success` (`browse`) | `top_cotton_black_30` | `fallback_mild` | **PASS** |
+   | `S12` | Tidak ada produk memenuhi hard constraints | 12 | 8 | 0 | `empty` (`personalized`) | `NONE` | `fallback_mild` | **PASS** |
+3. **Hasil Pengujian Gabungan (Post-Merge `origin/main`):**
+   - **PHPUnit Full Suite:** **`122/122` tests PASS (`777` assertions, `4207 ms`)**.
+   - **Python `unittest`:** **`41/41` tests PASS (`5.358s`)**.
+   - **Frontend (`npm@10 ci`, `npm run build`, `npm run types:check`):** **PASS** (`built in 4.14s`, `tsc --noEmit` exit `0`).
+4. **Kompatibilitas API, Keterbatasan & Risiko Tersisa:**
+   - Endpoint V0 (`/planner/recommendations`, `/outfits/recommend`) dan hardening Rim (`throttle:30,1`, `$excludeGarmentIds`, `BmkgWeatherService`, Swagger `/docs`) tetap 100% utuh; endpoint V2 (`POST /planner/v2/recommendations`) juga dilindungi `throttle:30,1`.
+   - **Keterbatasan:** `verified_eligible = 0` di dataset (mayoritas `valid_unverified = 28.746`), kategori `hijab = 0` & `shoes = 3`, `C19` (feedback-to-preference loop) & `outfits.selected_garment_ids` V2 tetap `BLOCKED`, dan importer hanya didukung untuk *single-process execution* (dijamin oleh `flock`).
+
 ---
 
 ## 8. Metode Rekomendasi & Protokol Evaluasi
