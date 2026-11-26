@@ -72,6 +72,9 @@ Route::middleware(['auth'])->group(function () {
     // F4: Outfits History & Persistence (/outfits)
     Route::get('/outfits', [OutfitHistoryController::class, 'index'])->name('outfits.history');
     Route::post('/outfits', [OutfitRecommendationController::class, 'store'])->name('outfits.store');
+    Route::post('/outfits/v2', [OutfitRecommendationController::class, 'storeV2'])
+        ->middleware('throttle:30,1')
+        ->name('outfits.v2.store');
     Route::post('/outfits/save', [OutfitRecommendationController::class, 'store']);
     Route::redirect('/outfits/history', '/outfits');
     Route::get('/outfits/{outfit}', [OutfitHistoryController::class, 'show'])->name('outfits.show');

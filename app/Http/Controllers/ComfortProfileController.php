@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ComfortProfileRequest;
 use App\Models\ComfortProfile;
+use App\Services\Normalization\MaterialTextNormalizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -39,10 +40,13 @@ class ComfortProfileController extends Controller
     /**
      * Update or create the user's comfort profile.
      */
-    public function update(ComfortProfileRequest $request): RedirectResponse
+    public function update(ComfortProfileRequest $request, MaterialTextNormalizer $normalizer): RedirectResponse
     {
         $user = $request->user();
         $validated = $request->validated();
+
+        $prefNorm = $normalizer->normalizeList($validated['preferred_materials'] ?? []);
+        $avoidNorm = $normalizer->normalizeList($validated['avoided_materials'] ?? []);
 
         ComfortProfile::updateOrCreate(
             ['user_id' => $user->id],
@@ -50,8 +54,8 @@ class ComfortProfileController extends Controller
                 'trigger_preferences' => $validated['trigger_preferences'] ?? [],
                 'other_trigger_note' => $validated['other_trigger_note'] ?? null,
                 'fit_preferences' => $validated['fit_preferences'] ?? [],
-                'preferred_materials' => array_values(array_unique(array_map('strtolower', $validated['preferred_materials'] ?? []))),
-                'avoided_materials' => array_values(array_unique(array_map('strtolower', $validated['avoided_materials'] ?? []))),
+                'preferred_materials' => $prefNorm['effective_terms'],
+                'avoided_materials' => $avoidNorm['effective_terms'],
                 'preferred_colors' => array_values(array_unique(array_map('strtolower', $validated['preferred_colors'] ?? []))),
                 'max_price' => $validated['max_price'] ?? null,
                 'strict_price_filter' => (bool) ($validated['strict_price_filter'] ?? false),

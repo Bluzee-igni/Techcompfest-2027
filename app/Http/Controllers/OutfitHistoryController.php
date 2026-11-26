@@ -25,7 +25,10 @@ class OutfitHistoryController extends Controller
             ->through(function (Outfit $outfit) {
                 return [
                     'id' => $outfit->id,
+                    'catalog_version' => $outfit->catalog_version ?? 'v0',
                     'activity' => $outfit->activity,
+                    'selected_v2_product_ids' => $outfit->selected_v2_product_ids ?? [],
+                    'v2_context' => $outfit->v2_context,
                     'region' => $outfit->region ? [
                         'adm4_code' => $outfit->region->adm4_code,
                         'village_name' => $outfit->region->village_name,
@@ -78,7 +81,38 @@ class OutfitHistoryController extends Controller
         return Inertia::render('outfits/show', [
             'outfit' => [
                 'id' => $outfit->id,
+                'catalog_version' => $outfit->catalog_version ?? 'v0',
                 'activity' => $outfit->activity,
+                'selected_v2_product_ids' => $outfit->selected_v2_product_ids ?? [],
+                'v2_context' => $outfit->v2_context,
+                'v2_products' => ($outfit->catalog_version === 'v2')
+                    ? $outfit->v2_products->map(function ($p) {
+                        return [
+                            'product_id' => $p->product_id,
+                            'product_name' => $p->product_name,
+                            'category' => $p->category,
+                            'brand' => $p->brand,
+                            'price_amount' => $p->price_amount,
+                            'material_eligibility' => $p->material_eligibility,
+                            'formal_verification_status' => $p->formal_verification_status,
+                            'image_urls' => $p->image_urls ?? [],
+                            'sections' => $p->sections->map(fn ($s) => [
+                                'section_id' => $s->section_id,
+                                'section_name' => $s->section_name,
+                                'section_role' => $s->section_role,
+                                'contact_likelihood' => $s->contact_likelihood,
+                                'components' => $s->components->map(fn ($c) => [
+                                    'canonical_material' => $c->canonical_material,
+                                    'base_fiber' => $c->base_fiber,
+                                    'percentage' => $c->percentage,
+                                    'sourcing_modifier' => $c->sourcing_modifier,
+                                    'treatment_modifier' => $c->treatment_modifier,
+                                    'fiber_variant_modifier' => $c->fiber_variant_modifier,
+                                ])->values(),
+                            ])->values(),
+                        ];
+                    })->values()
+                    : [],
                 'region' => $outfit->region ? [
                     'adm4_code' => $outfit->region->adm4_code,
                     'village_name' => $outfit->region->village_name,

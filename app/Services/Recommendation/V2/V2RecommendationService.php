@@ -5,6 +5,7 @@ namespace App\Services\Recommendation\V2;
 use App\Models\ComfortProfile;
 use App\Models\User;
 use App\Models\V2Product;
+use App\Services\Normalization\MaterialTextNormalizer;
 use App\Services\Weather\BmkgWeatherService;
 
 class V2RecommendationService
@@ -12,7 +13,8 @@ class V2RecommendationService
     public function __construct(
         protected BmkgWeatherService $weatherService,
         protected V2EligibilityGate $eligibilityGate,
-        protected V2MaterialMatcher $materialMatcher
+        protected V2MaterialMatcher $materialMatcher,
+        protected MaterialTextNormalizer $textNormalizer
     ) {}
 
     /**
@@ -42,9 +44,26 @@ class V2RecommendationService
             $requestedCategory = $normCat === 'outerwear' ? 'outer' : ($normCat !== '' ? $normCat : null);
         }
 
-        // 1. Determine mode: 'personalized' vs 'browse'
-        $preferredMaterials = $overrides['preferred_materials'] ?? ($profile?->preferred_materials ?? []);
-        $avoidedMaterials = $overrides['avoided_materials'] ?? ($profile?->avoided_materials ?? []);
+        // 1. Determine mode: 'personalized' vs 'browse' (with runtime material text normalization)
+        $rawPreferredMaterials = $overrides['preferred_materials'] ?? ($profile?->preferred_materials ?? []);
+        $rawAvoidedMaterials = $overrides['avoided_materials'] ?? ($profile?->avoided_materials ?? []);
+        $prefNorm = $this->textNormalizer->normalizeList($rawPreferredMaterials);
+        $avoidNorm = $this->textNormalizer->normalizeList($rawAvoidedMaterials);
+
+        $preferredMaterials = $prefNorm['effective_terms'];
+        $avoidedMaterials = $avoidNorm['effective_terms'];
+        $prefUnresolved = array_map(
+            static fn (array $t): array => array_merge($t, ['source_field' => 'preferred_materials']),
+            $prefNorm['unresolved_terms']
+        );
+        $avoidUnresolved = array_map(
+            static fn (array $t): array => array_merge($t, ['source_field' => 'avoided_materials']),
+            $avoidNorm['unresolved_terms']
+        );
+        $unresolvedMaterialTerms = array_merge($prefUnresolved, $avoidUnresolved);
+        $avoidedPreferenceSafety = ! empty($avoidUnresolved)
+            ? 'unsafe_unresolved_avoided_terms'
+            : 'guaranteed';
         $preferredColors = $overrides['preferred_colors'] ?? ($profile?->preferred_colors ?? []);
         $fitPreferences = $profile?->fit_preferences ?? [];
         $triggerPreferences = $profile?->trigger_preferences ?? [];
@@ -214,6 +233,8 @@ class V2RecommendationService
                 'weather_tag' => $weatherInfo['weather_tag'],
                 'weather_source_type' => $weatherInfo['weather_source_type'],
                 'activity' => $chosenActivity,
+                'avoided_preference_safety' => $avoidedPreferenceSafety,
+                'unresolved_material_terms' => $unresolvedMaterialTerms,
                 'limiting_factors' => [
                     'Tidak ada produk atau kombinasi busana yang memenuhi Eligibility Gate dan batasan filter Anda.',
                 ],
@@ -228,7 +249,7 @@ class V2RecommendationService
 
         // 7. Build Explainable Response (no internal score exposed as %)
         $recommendations = array_map(
-            fn (array $outfit) => $this->buildOutfitExplanation($outfit, $mode, $chosenActivity, $weatherInfo, $triggerPreferences),
+            fn (array $outfit) => $this->buildOutfitExplanation($outfit, $mode, $chosenActivity, $weatherInfo, $triggerPreferences, $unresolvedMaterialTerms, $avoidedPreferenceSafety),
             $topOutfits
         );
 
@@ -241,6 +262,8 @@ class V2RecommendationService
             'weather_tag' => $weatherInfo['weather_tag'],
             'weather_source_type' => $weatherInfo['weather_source_type'],
             'activity' => $chosenActivity,
+            'avoided_preference_safety' => $avoidedPreferenceSafety,
+            'unresolved_material_terms' => $unresolvedMaterialTerms,
             'recommendations' => $recommendations,
         ];
     }
@@ -532,6 +555,7 @@ class V2RecommendationService
      * @param  array<string, mixed>  $outfit
      * @param  array<string, mixed>  $weatherInfo
      * @param  array<int, string>  $triggerPreferences
+     * @param  array<int, array<string, string>>  $unresolvedMaterialTerms
      * @return array<string, mixed>
      */
     protected function buildOutfitExplanation(
@@ -539,7 +563,9 @@ class V2RecommendationService
         string $mode,
         string $activity,
         array $weatherInfo,
-        array $triggerPreferences
+        array $triggerPreferences,
+        array $unresolvedMaterialTerms = [],
+        string $avoidedPreferenceSafety = 'guaranteed'
     ): array {
         $reasons = [];
         $warnings = [];
@@ -547,6 +573,14 @@ class V2RecommendationService
         $evidence = [];
         $productsPayload = [];
         $allVerified = true;
+
+        foreach ($unresolvedMaterialTerms as $unres) {
+            if (($unres['source_field'] ?? '') === 'avoided_materials') {
+                $warnings[] = "PERINGATAN KESELAMATAN: Istilah hindari '{$unres['raw_input']}' berstatus {$unres['normalization_status']} ({$unres['taxonomy_status']}) dan tidak dapat dipetakan otomatis; sistem TIDAK dapat menjamin produk bebas dari bahan yang Anda maksud.";
+            } else {
+                $warnings[] = "Istilah material '{$unres['raw_input']}' berstatus {$unres['normalization_status']} ({$unres['taxonomy_status']}) dan tidak dipetakan otomatis ke bahan lain; verifikasi komposisi produk secara manual.";
+            }
+        }
 
         if ($mode === 'browse') {
             $reasons[] = 'Ditampilkan dalam mode jelajah umum (tanpa personalisasi profil).';
@@ -627,6 +661,7 @@ class V2RecommendationService
             'reasons' => array_values(array_unique($reasons)),
             'warnings' => array_values(array_unique($warnings)),
             'missing_data_notices' => array_values(array_unique($missingNotices)),
+            'avoided_preference_safety' => $avoidedPreferenceSafety,
             'verification_notice' => $verificationNotice,
             'evidence' => $evidence,
         ];

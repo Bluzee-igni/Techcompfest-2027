@@ -1096,6 +1096,66 @@ Menindaklanjuti bottleneck importer pada Stage 13.4D (`file_get_contents()` + `j
    - Endpoint V0 (`/planner/recommendations`, `/outfits/recommend`) dan hardening Rim (`throttle:30,1`, `$excludeGarmentIds`, `BmkgWeatherService`, Swagger `/docs`) tetap 100% utuh; endpoint V2 (`POST /planner/v2/recommendations`) juga dilindungi `throttle:30,1`.
    - **Keterbatasan:** `verified_eligible = 0` di dataset (mayoritas `valid_unverified = 28.746`), kategori `hijab = 0` & `shoes = 3`, `C19` (feedback-to-preference loop) & `outfits.selected_garment_ids` V2 tetap `BLOCKED`, dan importer hanya didukung untuk *single-process execution* (dijamin oleh `flock`).
 
+### Status Pembekuan Tahap 13 & Roadmap Lanjutan
+
+- **Tahap 13.1–13.6 — `COMPLETED & FROZEN` (Commit acuan: `7102b72`):**
+  - Recommendation Engine V2 (`V2EligibilityGate`, `V2MaterialMatcher`, `V2RecommendationService`), optimasi runtime/memori, streaming bulk importer (`JsonArrayStreamReader`, `ImportV2CatalogCommand`), serta evaluasi 12 skenario telah selesai dan diuji.
+  - **Aturan Freeze:** Tidak ada pengembangan fitur besar atau refactoring pada komponen Tahap 13 tanpa kebutuhan teknis terverifikasi. Perbaikan bug dan penyesuaian integrasi tetap diperbolehkan melalui pengujian regresi penuh. *Catatan:* Status freeze pada Tahap 13 tidak berarti seluruh aplikasi web telah selesai.
+- **Roadmap Tahap Lanjutan & Ketergantungan:**
+  1. **Tahap 14: Runtime Text Normalization — `COMPLETED & FROZEN`** *(Fondasi agar input teks pengguna/preferensi selaras dengan canonical taxonomy V2 sebelum disimpan atau dievaluasi).*
+  2. **Tahap 15: V2 Outfit Persistence — `COMPLETED & FROZEN`** *(Menyimpan kombinasi produk V2 pada `outfits` secara aditif, idempoten, fail-closed via `V2EligibilityGate` dan pemeriksaan `avoided_materials`, serta terhubung dengan history & feedback tanpa merusak V0).*
+  3. **Tahap 16: Adaptive Preference Weighting — `PLANNED`** *(Bergantung pada Tahap 14 & 15; membaca feedback atas outfit V2 yang tersimpan dengan batas bobot/clamping aman).*
+  4. **Tahap 17: Catalog API/UI — `PLANNED`** *(Bergantung pada Tahap 14 & 15; endpoint & antarmuka katalog V2).*
+  5. **Tahap 18: Final Integration & Evaluation — `PLANNED`** *(Bergantung pada Tahap 14–17; uji integrasi menyeluruh sebelum PR ke `main`).*
+
+### Tahap 14 — Runtime Text Normalization (`COMPLETED & FROZEN`)
+
+1. **Arsitektur & Sumber Taxonomy:**
+   - Konfigurasi [config/material_aliases.php](../../config/material_aliases.php) dan service [MaterialTextNormalizer.php](../../app/Services/Normalization/MaterialTextNormalizer.php) diturunkan langsung dari `data-pipeline/mappings.py` (`CANONICAL_FIBER_TAXONOMY`, `FIBER_ALIAS_MAP`, `UNCERTAIN_FIBER_TERMS`, `FIBER_DECOMPOSITION_MAP`, `NON_FIBER_CANONICAL_MATERIALS`, `UNCERTAIN_CANONICAL_DECOMPOSITIONS`) serta padanan bahasa Indonesia terkurasi dari `database/data/materials.json` (`katun`, `poliester`, `wol`, `sutra`, `sutera`, `nilon`).
+   - **Keputusan Audit Alias:** `spandex -> elastane` dan `katun -> cotton` didukung; `lycra` **tidak** dipetakan ke `elastane` karena dikecualikan oleh audit kolisi Stage 10 di `mappings.py` (`asos_121184336`), sehingga tetap berstatus `unrecognized` / `unknown`.
+2. **Kontrak Input–Output (`MaterialTextNormalizer::normalize()`):**
+   - Menghasilkan struktur eksplisit: `raw_input`, `normalized_input`, `canonical_material`, `base_fiber`, `modifiers` (`sourcing_modifier`, `treatment_modifier`, `fiber_variant_modifier`), `taxonomy_status` (`canonical` | `mapped_alias` | `uncertain_review` | `unrecognized` | `invalid`), dan `normalization_status` (`resolved` | `ambiguous` | `unknown` | `invalid`).
+   - Tidak melakukan *aggressive fuzzy correction* pada typo (`coton`, `polyestr`, `spandx` $\rightarrow$ `unknown`) dan membedakan `canonical_material` dari `base_fiber` + `modifiers` (mis. `recycled nylon` $\rightarrow$ `base_fiber = nylon`, `sourcing_modifier = recycled`).
+3. **Integrasi & Keselamatan (`ComfortProfileController` & `V2RecommendationService`):**
+   - `ComfortProfileController::update()` dan `V2RecommendationService::getRecommendations()` menormalisasi `preferred_materials` dan `avoided_materials` via `MaterialTextNormalizer::normalizeList()`.
+   - Istilah `ambiguous` / `unknown` **tidak** dibuang diam-diam agar `avoided_materials` tetap konservatif, dan dipaparkan melalui `unresolved_material_terms`, flag `avoided_preference_safety` (`guaranteed` vs `unsafe_unresolved_avoided_terms`), serta `warnings[]` (`PERINGATAN KESELAMATAN`) pada response V2.
+   - `V2EligibilityGate` dan alur V0 (`OutfitRecommendationService`) tetap tidak berubah (`129/129` PHPUnit tests PASS).
+4. **Batasan yang Belum Diselesaikan:**
+   - Pencarian `/materials?q=...` pada `MaterialController` (V0) belum disambungkan ke `MaterialTextNormalizer` karena katalog V0 memakai teks bebas `name`/`composition`.
+   - Frontend UI (`comfort-profile/edit.tsx`, `recommend.tsx`) belum menampilkan panel khusus untuk `unresolved_material_terms` V2.
+
+### Tahap 15 — V2 Outfit Persistence (`COMPLETED & FROZEN`)
+
+1. **Skema Database Aditif (`outfits`):**
+   - Migration [2026_11_26_000001_add_v2_persistence_to_outfits_table.php](../../database/migrations/2026_11_26_000001_add_v2_persistence_to_outfits_table.php) menambahkan:
+     - `catalog_version` (default `'v0'`, terindeks) untuk membedakan record V0 (`'v0'`) dan V2 (`'v2'`).
+     - `selected_v2_product_ids` (`json` nullable) untuk menyimpan daftar `product_id` string V2 yang dipilih (diurutkan deterministik).
+     - `v2_context` (`json` nullable) untuk menyimpan konteks rekomendasi (`outfit_type`, `mode`, `weather_source_type`, `weather_tag`, dan `verification_status` hasil evaluasi server).
+     - `v2_fingerprint` (`string(64)` nullable, unique) berupa hash SHA-256 (`user_id`, `selected_v2_product_ids` terurut, `activity`, `region_code`) untuk menjamin idempotensi penyimpanan per user.
+   - Kolom `selected_garment_ids` V0 dipertahankan tanpa perubahan; seluruh record V0 lama otomatis bernilai `catalog_version = 'v0'` dan tetap valid.
+2. **Model, History & Feedback (`Outfit`, `OutfitHistoryController`, `FeedbackController`):**
+   - [Outfit.php](../../app/Models/Outfit.php) menambahkan `v2_products` accessor (`getV2ProductsAttribute()`) yang memuat `V2Product` beserta `sections.components`, sementara `garments` accessor V0 tetap aman (`collect()`) pada outfit V2.
+   - [OutfitHistoryController.php](../../app/Http/Controllers/OutfitHistoryController.php) mengekspos `catalog_version`, `selected_v2_product_ids`, dan `v2_context` pada `index()` & `show()`, serta `v2_products` (termasuk `sections.components`) pada `show()`, tanpa mengganggu record V0.
+   - Relasi `Feedback` (`outfits` $\leftrightarrow$ `feedbacks` via `outfit_id`) pada [FeedbackController.php](../../app/Http/Controllers/FeedbackController.php) dan persistence V0 (`OutfitRecommendationController::store()`) tetap kompatibel tanpa perubahan.
+3. **Endpoint & Alur Penyimpanan (`POST /outfits/v2`):**
+   - Route `POST /outfits/v2` (`auth`, `throttle:30,1`, nama `outfits.v2.store`) di [routes/web.php](../../routes/web.php) mengarah ke `OutfitRecommendationController::storeV2()` ([OutfitRecommendationController.php](../../app/Http/Controllers/OutfitRecommendationController.php)) yang memvalidasi input melalui [SaveV2OutfitRequest.php](../../app/Http/Requests/SaveV2OutfitRequest.php) dan mendelegasikan penyimpanan ke [V2OutfitPersistenceService.php](../../app/Services/Recommendation/V2/V2OutfitPersistenceService.php).
+   - **Validasi Input (`SaveV2OutfitRequest`):**
+     - `v2_product_ids` (`min:1|max:3`, `distinct`, `exists:v2_products,product_id`), `activity`, `outfit_type`, `mode`, `weather_source_type`, `weather_tag` (nullable), `region_code` (nullable), dan `weather_snapshot_id` (nullable).
+     - `recommendation_reasons` menggunakan aturan `['present', 'array']` (`recommendation_reasons.*` `string`): key wajib tersedia, tetapi boleh berupa array kosong (`[]`) agar selaras dengan output `V2RecommendationService` pada skenario `personalized` + `fallback_mild` tanpa alasan tingkat item.
+   - **Validasi Ulang Server-Side & Keamanan (`V2OutfitPersistenceService`):**
+     - **Pemeriksaan `avoided_materials` & kebijakan fail-closed:** menormalisasi `avoided_materials` dari `ComfortProfile` user via `MaterialTextNormalizer::normalizeList()`. Jika terdapat istilah unresolved (`unknown` / `ambiguous` / `invalid`), request ditolak (`422` `ValidationException`) karena sistem tidak dapat menjamin outfit aman untuk disimpan. Istilah yang terselesaikan dievaluasi ulang terhadap `sections.components` tiap `V2Product` menggunakan `V2MaterialMatcher::evaluate()` (mematuhi `strict_exclude_all_layers`); produk dengan `hard_excluded = true` ditolak (`422`).
+     - **Fail-closed `V2EligibilityGate`:** setiap produk dievaluasi ulang melalui `V2EligibilityGate::evaluate()`; produk yang tidak eligible ditolak (`422`).
+     - **Komposisi `outfit_type`:** memverifikasi kesesuaian kategori produk terhadap 7 nilai yang didukung: `top_bottom` (`top` + `bottom`), `top_bottom_outer` (`top` + `bottom` + `outer`), `one_piece` (`one_piece`), `one_piece_outer` (`one_piece` + `outer`), `top` (`top`), `bottom` (`bottom`), dan `outer` (`outer`).
+     - **Idempotensi & Konkurensi:** dijalankan dalam `DB::transaction()` menggunakan `v2_fingerprint` dengan penanganan race condition `UniqueConstraintViolationException` / `QueryException` (`201 Created` dengan `status: 'created'` untuk penyimpanan baru; `200 OK` dengan `status: 'existing'` untuk duplikat).
+4. **Verifikasi & Pengujian Terbaru:**
+   - [V2OutfitPersistenceTest.php](../../tests/Feature/V2OutfitPersistenceTest.php) (termasuk uji end-to-end `/planner/v2/recommendations` $\rightarrow$ `/outfits/v2` untuk seluruh 7 `outfit_type`, kasus `reasons: []`, penolakan `avoided_materials`, dan fail-closed unresolved `avoided_materials`): **7/7 tests PASS, 124 assertions**.
+   - Full PHPUnit suite: **136/136 tests PASS, 979 assertions**.
+   - PHP syntax check (`php -l`) dan `git diff --check`: **passed**.
+5. **Keterbatasan yang Belum Diselesaikan:**
+   - Antarmuka frontend (`recommend.tsx`, `outfits/history.tsx`, `outfits/show.tsx`) belum terintegrasi dengan `POST /outfits/v2` maupun rendering `v2_products` (direncanakan pada Tahap 17/18).
+   - Metadata konteks tertentu (`mode`, `weather_source_type`, `weather_tag`) masih diterima dari payload client dan belum diverifikasi ulang oleh server.
+   - Material produk pada katalog V2 masih berstatus hasil ekstraksi otomatis vendor, bukan hasil verifikasi laboratorium (kecuali bila `formal_verification_status = ratified`).
+
 ---
 
 ## 8. Metode Rekomendasi & Protokol Evaluasi

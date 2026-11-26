@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RecommendationRequest;
 use App\Http\Requests\SaveOutfitRequest;
+use App\Http\Requests\SaveV2OutfitRequest;
 use App\Models\Region;
 use App\Services\Recommendation\OutfitRecommendationService;
+use App\Services\Recommendation\V2\V2OutfitPersistenceService;
 use App\Services\Recommendation\V2\V2RecommendationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -130,5 +132,43 @@ class OutfitRecommendationController extends Controller
 
         return redirect()->route('outfits.show', $outfit->id)
             ->with('status', 'Kombinasi busana berhasil disimpan ke riwayat.');
+    }
+
+    /**
+     * Persist a selected V2 recommendation combination idempotently.
+     */
+    public function storeV2(
+        SaveV2OutfitRequest $request,
+        V2OutfitPersistenceService $persistenceService
+    ): JsonResponse {
+        $validated = $request->validated();
+
+        $result = $persistenceService->saveOutfit(
+            $request->user(),
+            $validated['region_code'] ?? null,
+            $validated['activity'],
+            $validated['v2_product_ids'],
+            [
+                'outfit_type' => $validated['outfit_type'],
+                'mode' => $validated['mode'],
+                'weather_source_type' => $validated['weather_source_type'],
+                'weather_tag' => $validated['weather_tag'] ?? null,
+            ],
+            $validated['weather_snapshot_id'] ?? null,
+            $validated['recommendation_reasons'],
+            $validated['missing_data'] ?? []
+        );
+
+        /** @var \App\Models\Outfit $outfit */
+        $outfit = $result['outfit'];
+        $created = $result['created'];
+
+        return response()->json([
+            'status' => $created ? 'created' : 'existing',
+            'outfit_id' => $outfit->id,
+            'catalog_version' => $outfit->catalog_version,
+            'selected_v2_product_ids' => $outfit->selected_v2_product_ids ?? [],
+            'v2_context' => $outfit->v2_context,
+        ], $created ? 201 : 200);
     }
 }
