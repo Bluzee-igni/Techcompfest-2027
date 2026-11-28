@@ -1,18 +1,19 @@
 import { createInertiaApp } from '@inertiajs/react';
-import { Toaster } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
+import { MotionConfig } from 'motion/react';
+import { ToasterProvider } from '@/components/ux/ToasterProvider';
+import { BRAND_CONFIG } from '@/config/brand';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || BRAND_CONFIG.fullName;
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            case name === 'welcome':
+            case name === 'welcome' || name.startsWith('errors/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
@@ -25,16 +26,15 @@ void createInertiaApp({
     strictMode: true,
     withApp(app) {
         return (
-            <TooltipProvider delayDuration={0}>
+            <MotionConfig reducedMotion="user">
                 {app}
-                <Toaster />
-            </TooltipProvider>
+                <ToasterProvider />
+            </MotionConfig>
         );
     },
     progress: {
-        color: '#4B5563',
+        color: '#1B2436',
     },
 });
 
-// This will set light / dark mode on load...
 initializeTheme();
