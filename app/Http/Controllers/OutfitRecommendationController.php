@@ -4,11 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RecommendationRequest;
 use App\Http\Requests\SaveOutfitRequest;
+use App\Http\Requests\SaveV2OutfitRequest;
 use App\Models\Region;
 use App\Services\Recommendation\OutfitRecommendationService;
+use App\Services\Recommendation\V2\V2OutfitPersistenceService;
+use App\Services\Recommendation\V2\V2RecommendationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -67,6 +71,48 @@ class OutfitRecommendationController extends Controller
     }
 
     /**
+     * JSON API endpoint for V2 Material Schema recommendations (personalized or browse mode).
+     */
+    public function recommendV2(Request $request, V2RecommendationService $v2Service): JsonResponse
+    {
+        $validated = $request->validate([
+            'region_code' => ['nullable', 'string', 'exists:regions,adm4_code'],
+            'activity' => [
+                'nullable',
+                'string',
+                Rule::in(['campus_work', 'casual_outdoor', 'indoor_ac', 'light_exercise', 'formal']),
+            ],
+            'category' => ['nullable', 'string', 'max:64'],
+            'max_price' => ['nullable', 'numeric', 'min:0'],
+            'strict_price_filter' => ['nullable', 'boolean'],
+            'preferred_colors' => ['nullable', 'array'],
+            'preferred_colors.*' => ['string', 'max:64'],
+            'preferred_materials' => ['nullable', 'array'],
+            'preferred_materials.*' => ['string', 'max:64'],
+            'avoided_materials' => ['nullable', 'array'],
+            'avoided_materials.*' => ['string', 'max:64'],
+        ]);
+
+        $overrides = array_filter([
+            'category' => $validated['category'] ?? null,
+            'max_price' => $validated['max_price'] ?? null,
+            'strict_price_filter' => $validated['strict_price_filter'] ?? null,
+            'preferred_colors' => $validated['preferred_colors'] ?? null,
+            'preferred_materials' => $validated['preferred_materials'] ?? null,
+            'avoided_materials' => $validated['avoided_materials'] ?? null,
+        ], static fn ($v) => $v !== null);
+
+        $data = $v2Service->getRecommendations(
+            $request->user(),
+            $validated['region_code'] ?? null,
+            $validated['activity'] ?? null,
+            $overrides
+        );
+
+        return response()->json($data);
+    }
+
+    /**
      * Save the chosen outfit combination.
      */
     public function store(SaveOutfitRequest $request): RedirectResponse
@@ -86,5 +132,43 @@ class OutfitRecommendationController extends Controller
 
         return redirect()->route('outfits.show', $outfit->id)
             ->with('status', 'Kombinasi busana berhasil disimpan ke riwayat.');
+    }
+
+    /**
+     * Persist a selected V2 recommendation combination idempotently.
+     */
+    public function storeV2(
+        SaveV2OutfitRequest $request,
+        V2OutfitPersistenceService $persistenceService
+    ): JsonResponse {
+        $validated = $request->validated();
+
+        $result = $persistenceService->saveOutfit(
+            $request->user(),
+            $validated['region_code'] ?? null,
+            $validated['activity'],
+            $validated['v2_product_ids'],
+            [
+                'outfit_type' => $validated['outfit_type'],
+                'mode' => $validated['mode'],
+                'weather_source_type' => $validated['weather_source_type'],
+                'weather_tag' => $validated['weather_tag'] ?? null,
+            ],
+            $validated['weather_snapshot_id'] ?? null,
+            $validated['recommendation_reasons'],
+            $validated['missing_data'] ?? []
+        );
+
+        /** @var \App\Models\Outfit $outfit */
+        $outfit = $result['outfit'];
+        $created = $result['created'];
+
+        return response()->json([
+            'status' => $created ? 'created' : 'existing',
+            'outfit_id' => $outfit->id,
+            'catalog_version' => $outfit->catalog_version,
+            'selected_v2_product_ids' => $outfit->selected_v2_product_ids ?? [],
+            'v2_context' => $outfit->v2_context,
+        ], $created ? 201 : 200);
     }
 }

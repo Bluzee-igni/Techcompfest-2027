@@ -1,0 +1,74 @@
+<?php
+
+return [
+    /*
+    |--------------------------------------------------------------------------
+    | Candidate Pool Limit per Category (M)
+    |--------------------------------------------------------------------------
+    |
+    | Maximum number of deterministically pre-ranked candidates kept per
+    | garment category (top, bottom, outer, one_piece) before outfit assembly.
+    | Eligibility Gate and hard exclusions are ALWAYS applied BEFORE taking top-M.
+    |
+    */
+    'candidate_limit_per_category' => (int) env('RECOMMENDATION_CANDIDATE_LIMIT', 15),
+
+    'max_outfit_results' => 3,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Chunk Processing Size
+    |--------------------------------------------------------------------------
+    |
+    | Chunk size for streaming eligible candidates through the Eligibility Gate
+    | and Material Matcher, avoiding loading tens of thousands of Eloquent
+    | models into PHP memory simultaneously.
+    |
+    */
+    'processing_chunk_size' => (int) env('RECOMMENDATION_PROCESSING_CHUNK_SIZE', 1000),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Material Schema V2 Eligibility Contract
+    |--------------------------------------------------------------------------
+    */
+    'eligible_statuses' => [
+        'verified_eligible',
+        'valid_unverified',
+    ],
+
+    'supported_outfit_categories' => [
+        'top',
+        'bottom',
+        'outer',
+        'one_piece',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Experimental Heuristic Ranking Parameters (Stage 13.2 Section 9)
+    |--------------------------------------------------------------------------
+    |
+    | These weights are initial engineering heuristics for deterministic
+    | ordering only. They are NOT empirical dermatological/textile constants
+    | and must NEVER be displayed as comfort percentages to users.
+    |
+    */
+    'experimental_weights' => [
+        'verified_tier_bonus' => 1000.0,
+        'material_match_scale' => 20.0,
+        'contact_weights' => [
+            'likely_direct' => 1.0,
+            'possible_direct' => 0.75,
+            'unknown' => 0.50,
+            'unlikely_direct' => 0.25,
+        ],
+        'unlikely_direct_avoided_penalty' => -10.0,
+        'unknown_contact_penalty' => -2.0,
+        'context_layering_bonus' => 5.0,
+        'color_match_bonus' => 3.0,
+        'soft_price_within_bonus' => 3.0,
+        'soft_price_over_penalty' => -5.0,
+        'fit_match_bonus' => 2.0,
+    ],
+];

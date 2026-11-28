@@ -16,12 +16,16 @@ class Outfit extends Model
 
     protected $fillable = [
         'user_id',
+        'catalog_version',
         'region_code',
         'activity',
         'selected_garment_ids',
+        'selected_v2_product_ids',
         'weather_snapshot_id',
         'recommendation_reasons',
         'missing_data',
+        'v2_context',
+        'v2_fingerprint',
     ];
 
     /**
@@ -33,8 +37,10 @@ class Outfit extends Model
     {
         return [
             'selected_garment_ids' => 'array',
+            'selected_v2_product_ids' => 'array',
             'recommendation_reasons' => 'array',
             'missing_data' => 'array',
+            'v2_context' => 'array',
         ];
     }
 
@@ -71,5 +77,23 @@ class Outfit extends Model
         }
 
         return Garment::with('material')->whereIn('id', $ids)->get();
+    }
+
+    /**
+     * Retrieve the Eloquent collection of selected V2 products with sections and components.
+     *
+     * @return Collection<int, V2Product>
+     */
+    public function getV2ProductsAttribute(): Collection
+    {
+        $productIds = $this->selected_v2_product_ids ?? [];
+        if (empty($productIds)) {
+            return new Collection;
+        }
+
+        return V2Product::with('sections.components')
+            ->whereIn('product_id', $productIds)
+            ->orderBy('product_id')
+            ->get();
     }
 }

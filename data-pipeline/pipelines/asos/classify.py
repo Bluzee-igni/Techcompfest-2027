@@ -1,109 +1,118 @@
 import csv
 import json
-from pathlib import Path
 from collections import defaultdict
+from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
+BASE_DIR = REPO_ROOT / "storage" / "app" / "datasets" / "asos"
 RAW_FILE = BASE_DIR / "raw" / "products_asos.csv"
 OUTPUT_DIR = BASE_DIR / "processed"
 
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-with RAW_FILE.open(encoding="utf-8-sig", newline="") as file:
-    rows = list(csv.DictReader(file))
-
 FIELDS = [
-    "url", "name", "size", "category", "price",
-    "color", "sku", "description", "images"
+    "url",
+    "name",
+    "size",
+    "category",
+    "price",
+    "color",
+    "sku",
+    "description",
+    "images",
 ]
+
 
 def fingerprint(row):
     return tuple((row.get(field) or "").strip() for field in FIELDS)
 
-url_groups = defaultdict(list)
-sku_groups = defaultdict(list)
 
-for index, row in enumerate(rows):
-    row_number = index + 2
-    url = (row.get("url") or "").strip()
-    sku = (row.get("sku") or "").strip()
+def main():
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    if url:
-        url_groups[url].append(row_number)
+    with RAW_FILE.open(encoding="utf-8-sig", newline="") as file:
+        rows = list(csv.DictReader(file))
 
-    if sku:
-        sku_groups[sku].append(row_number)
+    url_groups = defaultdict(list)
+    sku_groups = defaultdict(list)
 
-url_conflicts = {
-    url
-    for url, indexes in url_groups.items()
-    if len({
-        fingerprint(rows[index - 2])
-        for index in indexes
-    }) > 1
-}
+    for index, row in enumerate(rows):
+        row_number = index + 2
+        url = (row.get("url") or "").strip()
+        sku = (row.get("sku") or "").strip()
 
-sku_conflicts = {
-    sku
-    for sku, indexes in sku_groups.items()
-    if len({
-        fingerprint(rows[index - 2])
-        for index in indexes
-    }) > 1
-}
+        if url:
+            url_groups[url].append(row_number)
 
-conflicted = []
-incomplete = []
-candidates = []
+        if sku:
+            sku_groups[sku].append(row_number)
 
-for index, row in enumerate(rows):
-    url = (row.get("url") or "").strip()
-    sku = (row.get("sku") or "").strip()
-
-    missing = [
-        field for field in FIELDS
-        if not (row.get(field) or "").strip()
-    ]
-
-    reasons = []
-
-    if url in url_conflicts:
-        reasons.append("url_conflict")
-
-    if sku in sku_conflicts:
-        reasons.append("sku_conflict")
-
-    if missing:
-        reasons.append("incomplete")
-
-    record = {
-        "row_number": index + 2,
-        "reasons": reasons,
-        "data": row
+    url_conflicts = {
+        url
+        for url, indexes in url_groups.items()
+        if len({fingerprint(rows[index - 2]) for index in indexes}) > 1
     }
 
-    if "incomplete" in reasons:
-        incomplete.append(record)
+    sku_conflicts = {
+        sku
+        for sku, indexes in sku_groups.items()
+        if len({fingerprint(rows[index - 2]) for index in indexes}) > 1
+    }
 
-    if "url_conflict" in reasons or "sku_conflict" in reasons:
-        conflicted.append(record)
+    conflicted = []
+    incomplete = []
+    candidates = []
 
-    if not reasons:
-        candidates.append(record)
+    for index, row in enumerate(rows):
+        url = (row.get("url") or "").strip()
+        sku = (row.get("sku") or "").strip()
 
-outputs = {
-    "valid_candidates.json": candidates,
-    "conflicted.json": conflicted,
-    "incomplete.json": incomplete
-}
+        missing = [
+            field for field in FIELDS
+            if not (row.get(field) or "").strip()
+        ]
 
-for filename, data in outputs.items():
-    with (OUTPUT_DIR / filename).open("w", encoding="utf-8") as file:
-        json.dump(data, file, indent=2, ensure_ascii=False)
+        reasons = []
 
-print("=== CLASSIFICATION ===")
-print("Total baris:", len(rows))
-print("Kandidat tanpa konflik dasar:", len(candidates))
-print("Baris terlibat konflik:", len(conflicted))
-print("Baris tidak lengkap:", len(incomplete))
-print("\nHasil tersimpan di:", OUTPUT_DIR)
+        if url in url_conflicts:
+            reasons.append("url_conflict")
+
+        if sku in sku_conflicts:
+            reasons.append("sku_conflict")
+
+        if missing:
+            reasons.append("incomplete")
+
+        record = {
+            "row_number": index + 2,
+            "reasons": reasons,
+            "data": row,
+        }
+
+        if "incomplete" in reasons:
+            incomplete.append(record)
+
+        if "url_conflict" in reasons or "sku_conflict" in reasons:
+            conflicted.append(record)
+
+        if not reasons:
+            candidates.append(record)
+
+    outputs = {
+        "valid_candidates.json": candidates,
+        "conflicted.json": conflicted,
+        "incomplete.json": incomplete,
+    }
+
+    for filename, data in outputs.items():
+        with (OUTPUT_DIR / filename).open("w", encoding="utf-8") as file:
+            json.dump(data, file, indent=2, ensure_ascii=False)
+
+    print("=== CLASSIFICATION ===")
+    print("Total baris:", len(rows))
+    print("Kandidat tanpa konflik dasar:", len(candidates))
+    print("Baris terlibat konflik:", len(conflicted))
+    print("Baris tidak lengkap:", len(incomplete))
+    print("\nHasil tersimpan di:", OUTPUT_DIR)
+
+
+if __name__ == "__main__":
+    main()
