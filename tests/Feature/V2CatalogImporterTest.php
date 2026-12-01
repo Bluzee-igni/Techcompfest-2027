@@ -166,7 +166,7 @@ class V2CatalogImporterTest extends TestCase
         // Simulate DB failure when inserting into v2_material_components during chunk 2
         $insertCount = 0;
         DB::listen(function ($query) use (&$insertCount) {
-            if (str_contains($query->sql, 'insert into "v2_material_components"')) {
+            if (preg_match('/\binsert\s+into\s+[`"]?v2_material_components[`"]?\b/i', $query->sql) === 1) {
                 $insertCount++;
                 if ($insertCount >= 2) {
                     throw new RuntimeException('Simulated mid-import database failure');

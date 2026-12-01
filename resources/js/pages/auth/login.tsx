@@ -1,20 +1,22 @@
 import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
+import { Lock, Mail } from 'lucide-react';
+import { useState } from 'react';
 import PasswordInput from '@/components/password-input';
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
+import { MorphButton } from '@/components/ux/MorphButton';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
+import {
+    authValidators,
+    useInlineValidation,
+} from '@/hooks/use-inline-validation';
+import { useSharedAuthEmail } from '@/layouts/auth/auth-editorial-layout';
 /* @chisel-registration */
 import { register } from '@/routes';
 /* @end-chisel-registration */
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
-/* @chisel-passkeys */
-import PasskeyVerify from '@/components/passkey-verify';
-/* @end-chisel-passkeys */
+import TextLink from '@/components/text-link';
 
 type Props = {
     status?: string;
@@ -22,104 +24,217 @@ type Props = {
 };
 
 export default function Login({ status, canResetPassword }: Props) {
+    const { sharedEmail, setSharedEmail } = useSharedAuthEmail();
+    const [passwordValue, setPasswordValue] = useState('');
+
+    const { handleBlur, handleChange, getFieldError } = useInlineValidation({
+        email: authValidators.email,
+        password: authValidators.passwordLogin,
+    });
+
     return (
         <>
-            <Head title="Log in" />
-
-            {/* @chisel-passkeys */}
-            <PasskeyVerify />
-            {/* @end-chisel-passkeys */}
-
-            <Form
-                {...store.form()}
-                resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    required
-                                    autoFocus
-                                    tabIndex={1}
-                                    autoComplete="email"
-                                    placeholder="email@example.com"
-                                />
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-sm"
-                                            tabIndex={5}
-                                        >
-                                            Forgot your password?
-                                        </TextLink>
-                                    )}
-                                </div>
-                                <PasswordInput
-                                    id="password"
-                                    name="password"
-                                    required
-                                    tabIndex={2}
-                                    autoComplete="current-password"
-                                    placeholder="Password"
-                                />
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
-                                <Label htmlFor="remember">Remember me</Label>
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-4 w-full"
-                                tabIndex={4}
-                                disabled={processing}
-                                data-test="login-button"
-                            >
-                                {processing && <Spinner />}
-                                Log in
-                            </Button>
-                        </div>
-
-                        {/* @chisel-registration */}
-                        <div className="text-center text-sm text-muted-foreground">
-                            Don't have an account?{' '}
-                            <TextLink href={register()} tabIndex={5}>
-                                Sign up
-                            </TextLink>
-                        </div>
-                        {/* @end-chisel-registration */}
-                    </>
-                )}
-            </Form>
+            <Head title="Masuk" />
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div className="mb-5 rounded-xl border border-[#CBE5D4] bg-[#ECF6EF] px-4 py-3 text-sm font-medium text-[#1E5B3A]">
                     {status}
                 </div>
             )}
+
+            <Form
+                {...store.form()}
+                transform={(data) => ({
+                    ...data,
+                    email:
+                        typeof data.email === 'string'
+                            ? data.email.trim()
+                            : data.email,
+                })}
+                resetOnSuccess={['password']}
+                className="flex flex-col gap-5"
+            >
+                {({ processing, errors }) => {
+                    const emailError = getFieldError('email', errors.email);
+                    const passwordError = getFieldError(
+                        'password',
+                        errors.password,
+                    );
+
+                    return (
+                        <>
+                            <div className="grid gap-4">
+                                <div className="grid gap-1.5">
+                                    <Label
+                                        htmlFor="email"
+                                        className="text-sm font-medium text-[#1B2436]"
+                                    >
+                                        Email
+                                    </Label>
+                                    <div className="relative">
+                                        <Mail
+                                            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#5B6577]"
+                                            aria-hidden="true"
+                                        />
+                                        <Input
+                                            id="email"
+                                            type="email"
+                                            name="email"
+                                            value={sharedEmail}
+                                            onChange={(e) => {
+                                                setSharedEmail(e.target.value);
+                                                handleChange(
+                                                    'email',
+                                                    e.target.value,
+                                                );
+                                            }}
+                                            onBlur={() => {
+                                                const trimmed =
+                                                    sharedEmail.trim();
+                                                if (trimmed !== sharedEmail) {
+                                                    setSharedEmail(trimmed);
+                                                }
+                                                handleBlur('email', trimmed);
+                                            }}
+                                            required
+                                            autoFocus
+                                            tabIndex={1}
+                                            autoComplete="email"
+                                            placeholder="user@email.com"
+                                            aria-invalid={Boolean(emailError)}
+                                            className="h-11 rounded-xl border-[#D8DEE6] bg-white pl-10 text-sm text-[#1B2436] placeholder:text-[#5B6577]/70 focus-visible:border-[#1B2436] focus-visible:ring-[#1B2436]/15"
+                                        />
+                                    </div>
+                                    <div className="min-h-[20px]">
+                                        {emailError && (
+                                            <p
+                                                role="alert"
+                                                className="text-xs font-medium text-[#8C2D28]"
+                                            >
+                                                {emailError}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="grid gap-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <Label
+                                            htmlFor="password"
+                                            className="text-sm font-medium text-[#1B2436]"
+                                        >
+                                            Kata Sandi
+                                        </Label>
+                                        {canResetPassword && (
+                                            <TextLink
+                                                href={request()}
+                                                prefetch="hover"
+                                                preserveScroll
+                                                preserveState
+                                                className="text-xs font-medium text-[#5B6577] decoration-[#D8DEE6] hover:text-[#1B2436]"
+                                                tabIndex={5}
+                                            >
+                                                Lupa kata sandi?
+                                            </TextLink>
+                                        )}
+                                    </div>
+                                    <div className="relative">
+                                        <Lock
+                                            className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-[#5B6577]"
+                                            aria-hidden="true"
+                                        />
+                                        <PasswordInput
+                                            id="password"
+                                            name="password"
+                                            value={passwordValue}
+                                            onChange={(e) => {
+                                                setPasswordValue(
+                                                    e.target.value,
+                                                );
+                                                handleChange(
+                                                    'password',
+                                                    e.target.value,
+                                                );
+                                            }}
+                                            onBlur={() =>
+                                                handleBlur(
+                                                    'password',
+                                                    passwordValue,
+                                                )
+                                            }
+                                            required
+                                            tabIndex={2}
+                                            autoComplete="current-password"
+                                            placeholder="Masukkan kata sandi"
+                                            aria-invalid={Boolean(
+                                                passwordError,
+                                            )}
+                                            className="h-11 rounded-xl border-[#D8DEE6] bg-white pl-10 text-sm text-[#1B2436] placeholder:text-[#5B6577]/70 focus-visible:border-[#1B2436] focus-visible:ring-[#1B2436]/15"
+                                        />
+                                    </div>
+                                    <div className="min-h-[20px]">
+                                        {passwordError && (
+                                            <p
+                                                role="alert"
+                                                className="text-xs font-medium text-[#8C2D28]"
+                                            >
+                                                {passwordError}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-2.5">
+                                    <Checkbox
+                                        id="remember"
+                                        name="remember"
+                                        tabIndex={3}
+                                    />
+                                    <Label
+                                        htmlFor="remember"
+                                        className="cursor-pointer text-sm font-normal text-[#5B6577]"
+                                    >
+                                        Ingat sesi saya di perangkat ini
+                                    </Label>
+                                </div>
+
+                                <MorphButton
+                                    type="submit"
+                                    status={processing ? 'loading' : 'idle'}
+                                    loadingLabel="Memasukkan..."
+                                    className="mt-2 w-full"
+                                    tabIndex={4}
+                                    disabled={processing}
+                                    data-test="login-button"
+                                >
+                                    Masuk ke Akun
+                                </MorphButton>
+                            </div>
+
+                            {/* @chisel-registration */}
+                            <div className="pt-2 text-center text-sm text-[#5B6577]">
+                                Belum punya akun?{' '}
+                                <TextLink
+                                    href={register()}
+                                    prefetch="hover"
+                                    preserveScroll
+                                    preserveState
+                                    tabIndex={6}
+                                    className="font-semibold text-[#1B2436]"
+                                >
+                                    Daftar sekarang
+                                </TextLink>
+                            </div>
+                            {/* @end-chisel-registration */}
+                        </>
+                    );
+                }}
+            </Form>
         </>
     );
 }
 
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
+    title: 'Selamat Datang Kembali',
+    description: 'Masuk untuk melihat rekomendasi outfit dan cuaca hari ini.',
 };

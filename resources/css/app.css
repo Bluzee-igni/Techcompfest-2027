@@ -13,6 +13,50 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
+    --font-serif:
+        'Playfair Display', Georgia, Cambria, 'Times New Roman', Times, serif;
+    --font-editorial:
+        'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui,
+        sans-serif;
+
+    --color-navy: #1b2436;
+    --color-navy-hover: #121926;
+    --color-linen: #f4f0e7;
+    --color-linen-deep: #eae3d5;
+    --color-mist: #eaeff4;
+    --color-ivory: #fffefa;
+    --color-ink: #1b2436;
+    --color-ink-muted: #5b6577;
+    --color-border-warm: #e6e1d6;
+    --color-border-cool: #d8dee6;
+
+    --color-status-compatible-bg: #ecf6ef;
+    --color-status-compatible-border: #cbe5d4;
+    --color-status-compatible-text: #1e5b3a;
+
+    --color-status-partial-bg: #fdf5e6;
+    --color-status-partial-border: #eed8ae;
+    --color-status-partial-text: #7a5114;
+
+    --color-status-avoid-bg: #fbeceb;
+    --color-status-avoid-border: #f0c6c3;
+    --color-status-avoid-text: #8c2d28;
+
+    --color-status-info-bg: #eef3f8;
+    --color-status-info-border: #cfdbe8;
+    --color-status-info-text: #244b73;
+
+    --shadow-editorial-card:
+        0 10px 30px -12px rgba(27, 36, 54, 0.08),
+        0 2px 8px -2px rgba(27, 36, 54, 0.04);
+    --shadow-editorial-card-hover:
+        0 16px 36px -12px rgba(27, 36, 54, 0.12),
+        0 4px 12px -2px rgba(27, 36, 54, 0.06);
+    --shadow-editorial-nav: 0 4px 20px -6px rgba(27, 36, 54, 0.08);
+    --shadow-editorial-float:
+        0 20px 44px -12px rgba(27, 36, 54, 0.16),
+        0 6px 16px -4px rgba(27, 36, 54, 0.08);
+
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
@@ -62,6 +106,7 @@
 }
 
 :root {
+    color-scheme: light;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -133,11 +178,115 @@
 }
 
 @layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+    }
+
     * {
         @apply border-border outline-ring/50;
     }
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+.font-editorial-serif {
+    font-family: var(--font-serif);
+}
+
+.font-editorial-sans {
+    font-family: var(--font-editorial);
+}
+
+.editorial-card-elevation {
+    box-shadow: var(--shadow-editorial-card);
+}
+
+.editorial-card-elevation-hover:hover {
+    box-shadow: var(--shadow-editorial-card-hover);
+}
+
+.editorial-nav-elevation {
+    box-shadow: var(--shadow-editorial-nav);
+}
+
+.editorial-float-elevation {
+    box-shadow: var(--shadow-editorial-float);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.editorial-surface {
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #1b2436;
+    --border: #d8dee6;
+    --muted-foreground: #5b6577;
+}
+
+.editorial-surface input:-webkit-autofill,
+.editorial-surface input:-webkit-autofill:hover,
+.editorial-surface input:-webkit-autofill:focus,
+.editorial-surface input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+    -webkit-text-fill-color: #1b2436;
+    caret-color: #1b2436;
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+.brand-lockup-vt {
+    view-transition-name: skinaware-brand-lockup;
+}
+
+@keyframes skinaware-vt-fade-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes skinaware-vt-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+::view-transition-old(root) {
+    animation: 260ms cubic-bezier(0.22, 1, 0.36, 1) both skinaware-vt-fade-out;
+}
+
+::view-transition-new(root) {
+    animation: 260ms cubic-bezier(0.22, 1, 0.36, 1) both skinaware-vt-fade-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .brand-lockup-vt {
+        view-transition-name: none;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
     }
 }

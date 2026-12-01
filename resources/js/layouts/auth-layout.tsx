@@ -1,4 +1,5 @@
-import AuthLayoutTemplate from '@/layouts/auth/auth-simple-layout';
+import { usePage } from '@inertiajs/react';
+import AuthEditorialLayout from '@/layouts/auth/auth-editorial-layout';
 
 export default function AuthLayout({
     title = '',
@@ -9,9 +10,22 @@ export default function AuthLayout({
     description?: string;
     children: React.ReactNode;
 }) {
+    const { component } = usePage();
+
+    const activeAuthMode =
+        component === 'auth/login'
+            ? 'login'
+            : component === 'auth/register'
+              ? 'register'
+              : undefined;
+
     return (
-        <AuthLayoutTemplate title={title} description={description}>
+        <AuthEditorialLayout
+            title={title}
+            description={description}
+            activeAuthMode={activeAuthMode}
+        >
             {children}
-        </AuthLayoutTemplate>
+        </AuthEditorialLayout>
     );
 }

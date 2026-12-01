@@ -11,6 +11,7 @@ export type UseAppearanceReturn = {
 
 const listeners = new Set<() => void>();
 let currentAppearance: Appearance = 'system';
+let editorialLightLocks = 0;
 
 const prefersDark = (): boolean => {
     if (typeof window === 'undefined') {
@@ -41,16 +42,51 @@ const isDarkMode = (appearance: Appearance): boolean => {
     return appearance === 'dark' || (appearance === 'system' && prefersDark());
 };
 
+const isEditorialLightForced = (): boolean => {
+    if (editorialLightLocks > 0) {
+        return true;
+    }
+
+    return (
+        typeof document !== 'undefined' &&
+        document.documentElement.hasAttribute('data-editorial-light')
+    );
+};
+
 const applyTheme = (appearance: Appearance): void => {
     if (typeof document === 'undefined') {
         return;
     }
 
-    const isDark = isDarkMode(appearance);
+    const isDark = isEditorialLightForced() ? false : isDarkMode(appearance);
 
     document.documentElement.classList.toggle('dark', isDark);
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
 };
+
+export function acquireEditorialLightChrome(): void {
+    editorialLightLocks += 1;
+
+    if (typeof document !== 'undefined') {
+        document.documentElement.setAttribute('data-editorial-light', 'true');
+        document.documentElement.classList.remove('dark');
+        document.documentElement.style.colorScheme = 'light';
+    }
+}
+
+export function releaseEditorialLightChrome(): void {
+    editorialLightLocks = Math.max(0, editorialLightLocks - 1);
+
+    // Defer restoration by a microtask so StrictMode remounts or editorial-to-editorial transitions never flash dark chrome.
+    queueMicrotask(() => {
+        if (editorialLightLocks > 0 || typeof document === 'undefined') {
+            return;
+        }
+
+        document.documentElement.removeAttribute('data-editorial-light');
+        applyTheme(currentAppearance);
+    });
+}
 
 const subscribe = (callback: () => void) => {
     listeners.add(callback);
