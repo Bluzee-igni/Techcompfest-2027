@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, useForm, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { ShieldCheck, RotateCcw, Save, Sparkles, Info } from 'lucide-react';
+import { ShieldCheck, RotateCcw, Save, Sparkles, Info, X, AlertTriangle } from 'lucide-react';
 import {
     ComfortProfile,
     TriggerPreference,
@@ -25,6 +25,8 @@ interface Props {
 }
 
 export default function ComfortProfileEdit({ profile }: Props) {
+    const [avoidedInput, setAvoidedInput] = useState('');
+
     const { data, setData, put, processing, errors, recentlySuccessful } =
         useForm({
             trigger_preferences: (profile?.trigger_preferences ??
@@ -35,6 +37,8 @@ export default function ComfortProfileEdit({ profile }: Props) {
                 'breathable_cut',
             ]) as FitPreference[],
             notes: profile?.notes ?? '',
+            preferred_materials: (profile?.preferred_materials ?? []) as string[],
+            avoided_materials: (profile?.avoided_materials ?? []) as string[],
         });
 
     const triggerOptions: {
@@ -302,6 +306,90 @@ export default function ComfortProfileEdit({ profile }: Props) {
                                         </div>
                                     );
                                 })}
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Avoided Materials Card */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-lg">
+                                <AlertTriangle className="h-5 w-5 text-amber-500" />{' '}
+                                Bahan yang Ingin Dihindari
+                            </CardTitle>
+                            <CardDescription>
+                                Tambahkan nama bahan yang ingin dihindari (contoh: wol, nilon, akrilik).
+                                Sistem akan menolak produk yang mengandung bahan tersebut dari rekomendasi.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            <div className="flex items-center gap-2">
+                                <Input
+                                    value={avoidedInput}
+                                    onChange={(e) => setAvoidedInput(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            const term = avoidedInput.trim().toLowerCase();
+                                            if (term && !data.avoided_materials.includes(term)) {
+                                                setData('avoided_materials', [...data.avoided_materials, term]);
+                                            }
+                                            setAvoidedInput('');
+                                        }
+                                    }}
+                                    placeholder="Ketik nama bahan lalu tekan Enter atau Tambah"
+                                    className="flex-1"
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        const term = avoidedInput.trim().toLowerCase();
+                                        if (term && !data.avoided_materials.includes(term)) {
+                                            setData('avoided_materials', [...data.avoided_materials, term]);
+                                        }
+                                        setAvoidedInput('');
+                                    }}
+                                >
+                                    Tambah
+                                </Button>
+                            </div>
+
+                            {data.avoided_materials.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {data.avoided_materials.map((mat) => (
+                                        <Badge
+                                            key={mat}
+                                            variant="outline"
+                                            className="gap-1 border-amber-300 bg-amber-50/50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/20 dark:text-amber-200"
+                                        >
+                                            {mat}
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setData(
+                                                        'avoided_materials',
+                                                        data.avoided_materials.filter((m) => m !== mat),
+                                                    )
+                                                }
+                                                className="ml-0.5 rounded-full hover:text-destructive"
+                                                aria-label={`Hapus ${mat}`}
+                                            >
+                                                <X className="h-3 w-3" />
+                                            </button>
+                                        </Badge>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50/40 p-2.5 text-[11px] text-amber-900 dark:border-amber-800 dark:bg-amber-950/20 dark:text-amber-200">
+                                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                <span>
+                                    Bahan yang tidak dikenali sistem akan ditandai sebagai <em>unresolved</em> dan
+                                    preferensi penghindaran tidak dapat dijamin sepenuhnya. Gunakan nama bahan umum
+                                    (misalnya: wol, nilon, poliester, akrilik).
+                                </span>
                             </div>
                         </CardContent>
                     </Card>

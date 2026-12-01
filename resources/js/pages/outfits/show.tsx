@@ -13,9 +13,11 @@ import { Badge } from '@/components/ui/badge';
 import { GarmentCard } from '@/components/skin-aware/garment-card';
 import { MissingDataAlert } from '@/components/skin-aware/missing-data-alert';
 import {
-    SavedOutfitItem,
+    SavedOutfitDetail,
     ComfortStatus,
     FeedbackReasonTag,
+    V2ProductDetail,
+    V2MaterialSection,
 } from '@/types/skin-aware';
 import {
     ArrowLeft,
@@ -28,10 +30,11 @@ import {
     AlertTriangle,
     HelpCircle,
     Info,
+    Package,
 } from 'lucide-react';
 
 interface Props {
-    outfit: SavedOutfitItem;
+    outfit: SavedOutfitDetail;
 }
 
 const REASON_OPTIONS: { id: FeedbackReasonTag; label: string; desc: string }[] =
@@ -205,20 +208,111 @@ export default function OutfitShow({ outfit }: Props) {
                             </div>
                         )}
 
-                        {/* Garments Breakdown */}
+                        {/* Garments / Products Breakdown */}
                         <div>
                             <h4 className="mb-3 text-sm font-semibold text-foreground">
-                                Rincian Pakaian & Spesifikasi Bahan:
+                                Rincian Pakaian &amp; Spesifikasi Bahan:
                             </h4>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                {outfit.garments.map((garment) => (
-                                    <GarmentCard
-                                        key={garment.id}
-                                        garment={garment}
-                                        showCareNotes={true}
-                                    />
-                                ))}
-                            </div>
+
+                            {outfit.catalog_version === 'v2' && outfit.v2_products && outfit.v2_products.length > 0 ? (
+                                /* V2 Product rendering */
+                                <div className="space-y-4">
+                                    {outfit.v2_context?.outfit_type && (
+                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                            <Badge variant="outline" className="border-blue-300 text-blue-600 text-[10px]">
+                                                Katalog V2
+                                            </Badge>
+                                            <span className="capitalize">{outfit.v2_context.outfit_type.replace(/_/g, ' ')}</span>
+                                        </div>
+                                    )}
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        {outfit.v2_products.map((product) => (
+                                            <div key={product.product_id} className="rounded-xl border border-border/70 bg-card p-4 space-y-3">
+                                                {product.image_urls && product.image_urls.length > 0 ? (
+                                                    <div className="relative h-32 w-full overflow-hidden rounded-lg bg-muted/30">
+                                                        <img
+                                                            src={product.image_urls[0]}
+                                                            alt={product.product_name}
+                                                            className="h-full w-full object-cover"
+                                                            loading="lazy"
+                                                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex h-20 items-center justify-center rounded-lg bg-muted/30">
+                                                        <Package className="h-8 w-8 text-muted-foreground/40" />
+                                                    </div>
+                                                )}
+                                                <div className="space-y-1">
+                                                    <span className="text-sm font-semibold text-foreground leading-tight">{product.product_name}</span>
+                                                    {product.brand && <div className="text-xs text-muted-foreground">{product.brand}</div>}
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        <Badge variant="outline" className="text-[10px] capitalize">{product.category}</Badge>
+                                                        {product.formal_verification_status === 'ratified'
+                                                            ? <Badge variant="default" className="text-[10px]">Terverifikasi</Badge>
+                                                            : <Badge variant="secondary" className="text-[10px]">Belum diverifikasi formal</Badge>
+                                                        }
+                                                    </div>
+                                                    {product.price_amount != null && (
+                                                        <div className="text-xs font-medium text-foreground">
+                                                            {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(product.price_amount)}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                {product.sections.length > 0 && (
+                                                    <div className="space-y-2 border-t border-border/40 pt-3">
+                                                        <div className="text-xs font-semibold text-foreground">Komposisi Bahan:</div>
+                                                        {product.sections.map((section, si) => (
+                                                            <div key={si} className="text-xs space-y-1">
+                                                                <div className="flex items-center gap-1.5 font-medium text-foreground">
+                                                                    <span>{section.section_name}</span>
+                                                                    {section.contact_likelihood && (
+                                                                        <Badge variant="outline" className="text-[10px]">{section.contact_likelihood}</Badge>
+                                                                    )}
+                                                                </div>
+                                                                <ul className="pl-2 space-y-0.5 text-muted-foreground">
+                                                                    {section.components.map((comp, ci) => (
+                                                                        <li key={ci} className="flex items-start gap-1">
+                                                                            <span>&bull;</span>
+                                                                            <span>
+                                                                                {comp.canonical_material}
+                                                                                {comp.percentage != null ? ` (${comp.percentage}%)` : ''}
+                                                                                {comp.sourcing_modifier ? ` · ${comp.sourcing_modifier}` : ''}
+                                                                                {comp.treatment_modifier ? ` · ${comp.treatment_modifier}` : ''}
+                                                                            </span>
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </div>
+                                                        ))}
+                                                        <div className="flex items-start gap-1.5 rounded-lg border border-sky-200 bg-sky-50/50 p-2 text-[10px] text-sky-800 dark:border-sky-800 dark:bg-sky-950/20 dark:text-sky-200">
+                                                            <Info className="mt-0.5 h-3 w-3 shrink-0" />
+                                                            <span>Komposisi diekstrak dari sumber vendor, belum diverifikasi secara formal atau laboratorium.</span>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : outfit.catalog_version !== 'v2' ? (
+                                /* V0 garments rendering */
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    {outfit.garments.map((garment) => (
+                                        <GarmentCard
+                                            key={garment.id}
+                                            garment={garment}
+                                            showCareNotes={true}
+                                        />
+                                    ))}
+                                </div>
+                            ) : (
+                                /* V2 outfit but product detail not available */
+                                <div className="rounded-xl border border-dashed border-border/60 p-6 text-center text-xs text-muted-foreground">
+                                    <Package className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+                                    <p>Informasi produk V2 tidak tersedia.</p>
+                                </div>
+                            )}
                         </div>
 
                         {/* Explainability Reasons */}
@@ -250,7 +344,16 @@ export default function OutfitShow({ outfit }: Props) {
                         {/* Missing Data Alert */}
                         {outfit.missing_data &&
                             outfit.missing_data.length > 0 && (
-                                <MissingDataAlert items={outfit.missing_data} />
+                                <MissingDataAlert
+                                    items={outfit.missing_data.filter(
+                                        (m): m is Exclude<typeof m, string> =>
+                                            typeof m === 'object' && m !== null,
+                                    )}
+                                    notices={outfit.missing_data.filter(
+                                        (m): m is string =>
+                                            typeof m === 'string',
+                                    )}
+                                />
                             )}
                     </CardContent>
                 </Card>

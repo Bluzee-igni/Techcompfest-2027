@@ -489,4 +489,96 @@ class V2OutfitPersistenceTest extends TestCase
 
         $this->assertSame(0, Outfit::count());
     }
+
+    public function test_end_to_end_v2_planner_page_save_history_detail_and_v0_compatibility(): void
+    {
+        $this->seed([RegionSeeder::class, MaterialSeeder::class, GarmentSeeder::class]);
+        $this->createV2Product('v2_e2e_top', 'top', 'valid_unverified', 'not_ratified', 'cotton');
+        $this->createV2Product('v2_e2e_bot', 'bottom', 'valid_unverified', 'not_ratified', 'linen');
+        $this->createV2Product('v2_e2e_wool', 'top', 'valid_unverified', 'not_ratified', 'wool');
+
+        $user = User::factory()->create();
+
+        // 1. Open V2 Planner Inertia page
+        $this->actingAs($user)
+            ->get('/planner/v2')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('outfits/planner-v2')
+                ->has('regions')
+                ->where('hasComfortProfile', false)
+            );
+
+        // 2. Update comfort profile with avoided_materials
+        $this->actingAs($user)
+            ->put('/profile/comfort', [
+                'trigger_preferences' => ['heat_sensitive'],
+                'fit_preferences' => ['loose'],
+                'avoided_materials' => ['wol'],
+            ])
+            ->assertRedirect();
+
+        $user->refresh();
+
+        // 3. Request V2 recommendations
+        $engineResp = $this->actingAs($user)->postJson('/planner/v2/recommendations', [
+            'region_code' => '33.74.10.1001',
+            'activity' => 'casual_outdoor',
+        ])->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('mode', 'personalized')
+            ->assertJsonPath('avoided_preference_safety', 'guaranteed');
+
+        $rec = $engineResp->json('recommendations.0');
+        $this->assertNotNull($rec);
+        $productIds = array_column($rec['products'], 'product_id');
+        $this->assertNotContains('v2_e2e_wool', $productIds);
+
+        // 4. Save V2 outfit + idempotent duplicate save
+        $payload = $this->mapRecommendationToSavePayload($engineResp->json(), $rec);
+        $saveResp = $this->actingAs($user)
+            ->postJson('/outfits/v2', $payload)
+            ->assertStatus(201)
+            ->assertJsonPath('status', 'created')
+            ->assertJsonPath('catalog_version', 'v2');
+
+        $outfitId = $saveResp->json('outfit_id');
+
+        $this->actingAs($user)
+            ->postJson('/outfits/v2', $payload)
+            ->assertOk()
+            ->assertJsonPath('status', 'existing')
+            ->assertJsonPath('outfit_id', $outfitId);
+
+        // 5. History page reflects V2 outfit
+        $this->actingAs($user)
+            ->get('/outfits')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('outfits/history')
+                ->where('outfits.data.0.id', $outfitId)
+                ->where('outfits.data.0.catalog_version', 'v2')
+            );
+
+        // 6. Detail page renders v2_products consistently on refresh
+        $this->actingAs($user)
+            ->get("/outfits/{$outfitId}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('outfits/show')
+                ->where('outfit.id', $outfitId)
+                ->where('outfit.catalog_version', 'v2')
+                ->has('outfit.v2_products', count($productIds))
+                ->has('outfit.v2_products.0.sections.0.components')
+            );
+
+        // 7. V0 Planner remains compatible
+        $this->actingAs($user)
+            ->get('/planner')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('outfits/recommend')
+                ->has('regions')
+            );
+    }
 }

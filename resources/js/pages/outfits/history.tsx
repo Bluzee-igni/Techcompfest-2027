@@ -12,6 +12,7 @@ import {
     Calendar,
     MapPin,
     AlertCircle,
+    Package,
 } from 'lucide-react';
 
 interface Props {
@@ -158,22 +159,49 @@ export default function OutfitHistory({ outfits }: Props) {
                                             </div>
 
                                             <div className="pt-2">
-                                                <h4 className="text-sm font-semibold text-foreground sm:text-base">
-                                                    {item.garments
-                                                        .map((g) => g.name)
-                                                        .join(' + ')}
-                                                </h4>
-                                                <p className="mt-0.5 text-xs text-muted-foreground">
-                                                    Bahan:{' '}
-                                                    {item.garments
-                                                        .map(
-                                                            (g) =>
-                                                                g.material
-                                                                    ?.name ||
-                                                                'Belum Tercatat',
-                                                        )
-                                                        .join(', ')}
-                                                </p>
+                                                {/* V2 outfit card body */}
+                                                {item.catalog_version === 'v2' ? (
+                                                    <>
+                                                        <div className="flex items-center gap-1.5 mb-1">
+                                                            <Badge variant="outline" className="text-[10px] border-blue-300 text-blue-600">
+                                                                Katalog V2
+                                                            </Badge>
+                                                            {item.v2_context?.outfit_type && (
+                                                                <Badge variant="secondary" className="text-[10px] capitalize">
+                                                                    {item.v2_context.outfit_type.replace(/_/g, ' ')}
+                                                                </Badge>
+                                                            )}
+                                                        </div>
+                                                        <h4 className="text-sm font-semibold text-foreground sm:text-base">
+                                                            {item.selected_v2_product_ids && item.selected_v2_product_ids.length > 0
+                                                                ? `${item.selected_v2_product_ids.length} Produk V2 Tersimpan`
+                                                                : 'Outfit V2'}
+                                                        </h4>
+                                                        <p className="mt-0.5 text-xs text-muted-foreground">
+                                                            Lihat detail untuk informasi produk dan komposisi bahan.
+                                                        </p>
+                                                    </>
+                                                ) : (
+                                                    /* V0 outfit card body */
+                                                    <>
+                                                        <h4 className="text-sm font-semibold text-foreground sm:text-base">
+                                                            {item.garments
+                                                                .map((g) => g.name)
+                                                                .join(' + ')}
+                                                        </h4>
+                                                        <p className="mt-0.5 text-xs text-muted-foreground">
+                                                            Bahan:{' '}
+                                                            {item.garments
+                                                                .map(
+                                                                    (g) =>
+                                                                        g.material
+                                                                            ?.name ||
+                                                                        'Belum Tercatat',
+                                                                )
+                                                                .join(', ')}
+                                                        </p>
+                                                    </>
+                                                )}
                                             </div>
 
                                             {item.has_missing_data && (

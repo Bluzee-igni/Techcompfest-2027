@@ -167,12 +167,19 @@ export default function OutfitRecommend({
                         </p>
                     </div>
 
-                    <Link href="/outfits">
-                        <Button variant="outline" size="sm">
-                            Lihat Riwayat Tersimpan{' '}
-                            <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-                        </Button>
-                    </Link>
+                    <div className="flex items-center gap-2">
+                        <Link href="/planner/v2">
+                            <Button variant="outline" size="sm" className="border-blue-300 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/20">
+                                Coba V2 (AI) <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                            </Button>
+                        </Link>
+                        <Link href="/outfits">
+                            <Button variant="outline" size="sm">
+                                Lihat Riwayat Tersimpan{' '}
+                                <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                            </Button>
+                        </Link>
+                    </div>
                 </div>
 
                 {/* Do-No-Harm Safety Disclaimer */}

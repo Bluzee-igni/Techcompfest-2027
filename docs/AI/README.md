@@ -1104,9 +1104,12 @@ Menindaklanjuti bottleneck importer pada Stage 13.4D (`file_get_contents()` + `j
 - **Roadmap Tahap Lanjutan & Ketergantungan:**
   1. **Tahap 14: Runtime Text Normalization — `COMPLETED & FROZEN` (Commit: `7714450`)** *(Fondasi agar input teks pengguna/preferensi selaras dengan canonical taxonomy V2 sebelum disimpan atau dievaluasi).*
   2. **Tahap 15: V2 Outfit Persistence — `COMPLETED & FROZEN` (Commit: `7714450`)** *(Menyimpan kombinasi produk V2 pada `outfits` secara aditif, idempoten, fail-closed via `V2EligibilityGate` dan pemeriksaan `avoided_materials`, serta terhubung dengan history & feedback tanpa merusak V0).*
-  3. **Tahap 16: Adaptive Preference Weighting — `PLANNED`** *(Bergantung pada Tahap 14 & 15; membaca feedback atas outfit V2 yang tersimpan dengan batas bobot/clamping aman).*
-  4. **Tahap 17: Catalog API/UI — `PLANNED`** *(Bergantung pada Tahap 14 & 15; endpoint & antarmuka katalog V2).*
-  5. **Tahap 18: Final Integration & Evaluation — `PLANNED`** *(Bergantung pada Tahap 14–17; uji integrasi menyeluruh sebelum PR ke `main`).*
+  3. **Tahap 16: API Contract Audit & Integration Preparation — `COMPLETED`** *(Audit read-only seluruh endpoint, kontrak API, 13 kesenjangan integrasi frontend–backend V2. Lihat [docs/AI/stage-16/](stage-16/))*
+  4. **Tahap 17: Frontend V2 Integration — `COMPLETED WITH LIMITATIONS`** *(Bergantung pada Tahap 14, 15, & 16; implementasi halaman `/planner/v2`, simpan V2 `POST /outfits/v2`, rendering V2 pada `history.tsx` & `show.tsx`, input `avoided_materials` di `comfort-profile/edit.tsx`, serta peringatan `unresolved_material_terms`. Lihat [docs/AI/stage-17/STAGE_17_IMPLEMENTATION_REPORT.md](stage-17/STAGE_17_IMPLEMENTATION_REPORT.md))*
+  5. **Tahap 17.1: Integration Hardening — `COMPLETED`** *(Penyelarasan kontrak tipe `formal_verification_status`, null-safety cuaca, penerusan `missing_data_notices`, adopsi Wayfinder helper pada `planner-v2.tsx`, dan uji integrasi E2E Inertia/API; `137/137` PHPUnit PASS. Lihat [docs/AI/stage-17.1/INTEGRATION_HARDENING_REPORT.md](stage-17.1/INTEGRATION_HARDENING_REPORT.md))*
+  6. **Tahap 18: Final Integration & Evaluation — `READY WITH LIMITATIONS`** *(Browser E2E via Chrome CDP 7/7 flows PASS, 137/137 PHPUnit PASS, `npm run build` PASS, audit keamanan/integritas & evaluasi kualitas selesai. Lihat [docs/AI/stage-18/FINAL_INTEGRATION_EVALUATION_REPORT.md](stage-18/FINAL_INTEGRATION_EVALUATION_REPORT.md))*
+  7. **Tahap 19: Final Code Review & TypeScript Cleanup — `COMPLETED`** *(Perbaikan `MissingDataItem` pada `types/skin-aware.ts`, `npm run types:check` `0` error, audit diff & keamanan menyeluruh; siap memasuki release preparation. Lihat [docs/AI/stage-19/FINAL_CODE_REVIEW_REPORT.md](stage-19/FINAL_CODE_REVIEW_REPORT.md))*
+  8. **Tahap 20: Release Preparation & Pre-PR Audit — `READY FOR PR WITH LIMITATIONS`** *(Audit secret `bandit14.key` non-proyek wajib dikecualikan, rencana selective staging, draft PR, dan validasi penuh `137/137` PHPUnit, `0` TS errors, `npm run build` PASS. Lihat [docs/AI/stage-20/RELEASE_PREPARATION_REPORT.md](stage-20/RELEASE_PREPARATION_REPORT.md) & [PULL_REQUEST_DRAFT.md](stage-20/PULL_REQUEST_DRAFT.md))*
 
 ### Tahap 14 — Runtime Text Normalization (`COMPLETED & FROZEN` — Commit `7714450`)
 
@@ -1156,7 +1159,112 @@ Menindaklanjuti bottleneck importer pada Stage 13.4D (`file_get_contents()` + `j
    - Metadata konteks tertentu (`mode`, `weather_source_type`, `weather_tag`) masih diterima dari payload client dan belum diverifikasi ulang oleh server.
    - Material produk pada katalog V2 masih berstatus hasil ekstraksi otomatis vendor, bukan hasil verifikasi laboratorium (kecuali bila `formal_verification_status = ratified`).
 
-### Rencana Teknis Tahap Berikutnya — Integrasi Frontend–Backend V2 (Tahap 16–18)
+### Tahap 16 — API Contract Audit & Integration Preparation (`COMPLETED` — Commit `c202ff9`)
+
+Audit read-only teknis menyeluruh terhadap seluruh lapisan integrasi backend V2 dan frontend. Tidak ada perubahan kode pada tahap ini — hanya dokumentasi dan analisis.
+
+1. **Lingkup Audit:**
+   - Seluruh endpoint: `POST /planner/v2/recommendations`, `POST /outfits/v2`, `GET /outfits`, `GET /outfits/{id}`, `POST /feedback`, `PUT /profile/comfort`, dan V0 endpoints.
+   - Frontend: `recommend.tsx`, `history.tsx`, `show.tsx`, `comfort-profile/edit.tsx`, `types/skin-aware.ts`, Wayfinder routes.
+   - Backend: `V2RecommendationService`, `V2OutfitPersistenceService`, `V2EligibilityGate`, `V2MaterialMatcher`, `MaterialTextNormalizer`, semua controllers, request classes, dan models.
+
+2. **Temuan Kritis (13 kesenjangan teridentifikasi):**
+   - 🔴 **GAP-01** (CRITICAL): `recommend.tsx::handleSaveOutfit()` memanggil `POST /outfits` (V0) alih-alih `POST /outfits/v2`. Rekomendasi V2 tidak dapat disimpan dari UI.
+   - 🔴 **GAP-02** (CRITICAL): `RecommendationItem` TypeScript type tidak memiliki field V2 (`products[]`, `outfit_type`, `score`, `recommendation_reasons`).
+   - 🟠 **GAP-03** (HIGH): Wayfinder belum menghasilkan route type untuk `POST /outfits/v2`.
+   - 🟠 **GAP-04** (HIGH): `history.tsx` merender `item.garments[]` saja — outfit V2 tampil kosong.
+   - 🟠 **GAP-05** (HIGH): `show.tsx` merender `outfit.garments[]` saja — `outfit.v2_products` tidak dirender meski ada di response.
+   - 🟡 **GAP-06** (MEDIUM): `comfort-profile/edit.tsx` tidak memiliki input untuk `preferred_materials`/`avoided_materials`.
+   - 🟡 **GAP-07** (MEDIUM): Tidak ada tampilan peringatan `unresolved_material_terms` di UI.
+   - 🟡 **GAP-08** (MEDIUM): `FeedbackController` tidak memperbarui `ComfortProfile` (known limitation).
+   - Lihat detail lengkap: [`docs/AI/stage-16/INTEGRATION_GAP_ANALYSIS.md`](stage-16/INTEGRATION_GAP_ANALYSIS.md)
+
+3. **Status Backend (READY):**
+   - Semua endpoint V2 backend sudah siap: recommendation, persistence, history, detail, feedback, comfort profile.
+   - Keamanan: auth, throttle, ownership gate, eligibility re-validation, avoided_materials fail-closed — semua VERIFIED.
+   - Baseline: **136 tests, 979 assertions PASS**.
+
+4. **Deliverables Tahap 16:**
+   - [`docs/AI/stage-16/API_CONTRACT_AUDIT.md`](stage-16/API_CONTRACT_AUDIT.md) — Tabel kontrak lengkap seluruh endpoint.
+   - [`docs/AI/stage-16/DATA_FLOW_MAPPING.md`](stage-16/DATA_FLOW_MAPPING.md) — Diagram alur data end-to-end (Mermaid).
+   - [`docs/AI/stage-16/INTEGRATION_GAP_ANALYSIS.md`](stage-16/INTEGRATION_GAP_ANALYSIS.md) — 13 kesenjangan dengan klasifikasi dan prioritas perbaikan.
+   - [`docs/AI/stage-16/INTEGRATION_TEST_PLAN.md`](stage-16/INTEGRATION_TEST_PLAN.md) — Rencana pengujian integrasi menyeluruh (60+ test cases).
+
+### Tahap 17 — Frontend V2 Integration (`COMPLETED WITH LIMITATIONS`)
+
+Implementasi integrasi frontend React/TypeScript dengan backend AI Recommendation Engine V2 dan persistence V2 (Tahap 14–16), tanpa mengubah alur V0 maupun skema database yang sudah ada.
+
+1. **Perubahan Utama:**
+   - **Tipe TypeScript ([skin-aware.ts](../../resources/js/types/skin-aware.ts)):** Penambahan tipe V2 (`V2RecommendationResponse`, `V2RecommendationItem`, `V2ProductSummary`, `V2ProductDetail`, `V2MaterialSection`, `V2MaterialComponent`, `V2SaveOutfitPayload`, `V2SaveOutfitResponse`, `V2OutfitContext`, `UnresolvedMaterialTerm`, `SavedOutfitDetail`) serta perluasan aditif pada `ComfortProfile` dan `SavedOutfitItem`.
+   - **Halaman Perencana V2 ([planner-v2.tsx](../../resources/js/pages/outfits/planner-v2.tsx) & route `GET /planner/v2`):** Menggunakan `fetch` ke `POST /planner/v2/recommendations`, menampilkan `WeatherWidget`, peringatan `unsafe_unresolved_avoided_terms` (`unresolved_material_terms[]`), `verification_notice`, `reasons[]`, `warnings[]`, `missing_data_notices[]`, disclaimer Do-No-Harm non-lab, serta tombol simpan ke `POST /outfits/v2` dengan penanganan `201 Created` (`created`), `200 OK` (`existing`), `422`, `429`, dan `401/403`.
+   - **Navigasi V0 $\leftrightarrow$ V2 ([recommend.tsx](../../resources/js/pages/outfits/recommend.tsx)):** Penambahan tautan menuju `/planner/v2` tanpa mengubah alur rekomendasi/simpan V0.
+   - **Riwayat & Detail V2 ([history.tsx](../../resources/js/pages/outfits/history.tsx), [show.tsx](../../resources/js/pages/outfits/show.tsx)):** Rendering kondisional berdasarkan `catalog_version === 'v2'` untuk menampilkan badge `Katalog V2`, `outfit_type`, daftar `v2_products`, harga, status verifikasi formal, dan rincian `sections[].components[]` beserta disclaimer ekstraksi vendor, sementara record V0 tetap menggunakan `GarmentCard` dan form `POST /feedback` tetap seragam.
+   - **Profil Bahan yang Dihindari ([comfort-profile/edit.tsx](../../resources/js/pages/comfort-profile/edit.tsx)):** Penambahan input tag `avoided_materials` (serta `preferred_materials` pada state `useForm`) yang dikirim ke `PUT /profile/comfort` dengan peringatan eksplisit mengenai istilah `unresolved`.
+2. **Hasil Verifikasi:**
+   - **PHPUnit Full Suite:** `136/136 tests PASS` (`979` assertions).
+   - **Vite Production Build (`npm run build`):** `PASS` (`built in 2.89s`, termasuk bundle `planner-v2`).
+   - **TypeScript Check (`npm run types:check`):** `0` error baru pada file Tahap 17 (hanya 1 error pre-existing pada `recommend.tsx:117` di jalur simpan V0).
+   - **`git diff --check`:** `PASS`.
+3. **Keterbatasan Tahap 17:**
+   - Wayfinder route helper `outfits.v2.store` belum di-generate ulang (`planner-v2.tsx` memanggil `'/outfits/v2'` langsung).
+   - Input UI `preferred_materials` terpisah belum ditambahkan di `comfort-profile/edit.tsx` (fokus keselamatan pada `avoided_materials`).
+   - Uji interaktif browser end-to-end (Playwright/manual) dijadwalkan pada Tahap 18.
+   - Lihat laporan lengkap: [`docs/AI/stage-17/STAGE_17_IMPLEMENTATION_REPORT.md`](stage-17/STAGE_17_IMPLEMENTATION_REPORT.md).
+
+### Tahap 17.1 — Integration Hardening (`COMPLETED`)
+
+Audit kontrak dan perbaikan terarah untuk menyelaraskan integrasi frontend V2 dengan kontrak aktual backend sebelum memasuki Stage 18:
+
+1. **Perbaikan Kontrak & Keamanan UI:**
+   - **Status Verifikasi Formal ([skin-aware.ts](../../resources/js/types/skin-aware.ts), [planner-v2.tsx](../../resources/js/pages/outfits/planner-v2.tsx), [show.tsx](../../resources/js/pages/outfits/show.tsx)):** Menyelaraskan `V2FormalVerificationStatus` ke `'ratified' | 'not_ratified'` (sesuai `V2EligibilityGate.php`) agar badge tidak merender teks mentah `'not_ratified'`.
+   - **Null-Safety Cuaca & Sinkronisasi Aktivitas ([planner-v2.tsx](../../resources/js/pages/outfits/planner-v2.tsx)):** Menambahkan null guard pada `weather.temperature`/`humidity`/`weather_desc`, menggunakan `v2Data?.activity ?? activity` saat simpan, dan meneruskan `missing_data: rec.missing_data_notices ?? []`.
+   - **Dukungan Notice V2 pada Detail ([show.tsx](../../resources/js/pages/outfits/show.tsx)):** Memisahkan `items` (objek V0) dan `notices` (string V2) pada `MissingDataAlert`.
+   - **Wayfinder Helper ([planner-v2.tsx](../../resources/js/pages/outfits/planner-v2.tsx)):** Menggunakan `generate.url()` dan `store.url()` dari `@/routes/outfits/v2`.
+2. **Hasil Verifikasi:**
+   - **PHPUnit Full Suite:** `137/137 tests PASS` (`1.039` assertions), termasuk `test_end_to_end_v2_planner_page_save_history_detail_and_v0_compatibility` pada [V2OutfitPersistenceTest.php](../../tests/Feature/V2OutfitPersistenceTest.php).
+   - **Vite Production Build (`npm run build`):** `PASS` (`built in 3.05s`).
+   - **TypeScript (`npm run types:check`):** `0` error baru (`1` error pre-existing pada `recommend.tsx:117` V0 dipertahankan).
+   - **Pengujian Browser Interaktif:** Belum dijalankan (dijadwalkan di Stage 18).
+   - Lihat laporan lengkap: [`docs/AI/stage-17.1/INTEGRATION_HARDENING_REPORT.md`](stage-17.1/INTEGRATION_HARDENING_REPORT.md).
+
+### Tahap 18 — Final Integration & Evaluation (`READY WITH LIMITATIONS`)
+
+Integrasi akhir, pengujian browser end-to-end nyata, regression testing, audit keamanan/integritas, dan evaluasi kualitas sistem sebelum PR/rilis:
+
+1. **Browser E2E Testing (`Chrome/153.0.8010.47` via CDP pada server Laravel terisolasi):**
+   - **7/7 alur PASS** (`login`, `/profile/comfort`, `/planner/v2`, simpan V2 + idempotensi `Tersimpan!` / `Sudah tersimpan`, `/planner` V0 + simpan V0, `/outfits` history V2+V0, `/outfits/{id}` detail V2 + refresh) dengan `0` console error dan `0` HTTP 4xx/5xx error.
+2. **Regression Testing:**
+   - **PHPUnit Full Suite:** `137/137 tests PASS` (`1.039` assertions).
+   - **Vite Production Build (`npm run build`):** `PASS` (`built in 3.10s`).
+   - **TypeScript (`npm run types:check`):** `0` error pada file Stage 17/17.1; `1` error *pre-existing* pada jalur V0 (`recommend.tsx:117`, terkonfirmasi sudah ada pada `c202ff9`).
+   - **`git diff --check`:** `PASS`.
+3. **Keterbatasan & Status Rilis:**
+   - Status: **`READY WITH LIMITATIONS`** (error TS pre-existing di `recommend.tsx:117`, seluruh produk V2 berstatus `valid_unverified` dengan `0` `verified_eligible`, serta belum ada dataset ground-truth klinis untuk `precision@K`).
+   - Lihat laporan lengkap: [`docs/AI/stage-18/FINAL_INTEGRATION_EVALUATION_REPORT.md`](stage-18/FINAL_INTEGRATION_EVALUATION_REPORT.md).
+
+### Tahap 19 — Final Code Review & TypeScript Cleanup (`COMPLETED`)
+
+1. **Perbaikan TypeScript (`0` Error):**
+   - Mengatasi error pre-existing `TS2322` di [recommend.tsx](../../resources/js/pages/outfits/recommend.tsx#L117) dengan menyelaraskan index signature `MissingDataItem` pada [skin-aware.ts](../../resources/js/types/skin-aware.ts#L162-L169) (`string | number | boolean | string[] | null | undefined`) agar kompatibel dengan `FormDataConvertible` tanpa `any` dan tanpa mengubah perilaku V0.
+2. **Audit Diff, Keamanan & Integritas:**
+   - Seluruh perubahan lokal Stage 16–19 terverifikasi bersih tanpa kebocoran secret atau kontaminasi V0/V2. File untracked non-proyek `bandit14.key` di root dicatat untuk dikecualikan saat staging/commit.
+3. **Hasil Validasi Akhir:**
+   - **PHPUnit:** `137/137 PASS` (`1.039` assertions) | **`npm run types:check`:** `0` errors | **`npm run build`:** `PASS` (`5.30s`) | **`git diff --check`:** `PASS`.
+   - Lihat laporan lengkap: [`docs/AI/stage-19/FINAL_CODE_REVIEW_REPORT.md`](stage-19/FINAL_CODE_REVIEW_REPORT.md).
+
+### Tahap 20 — Release Preparation & Pre-PR Audit (`READY FOR PR WITH LIMITATIONS`)
+
+1. **Audit Secret & Working Tree:**
+   - `bandit14.key` terkonfirmasi untracked, tidak pernah masuk riwayat Git, dan merupakan file lokal non-proyek (wajib dikecualikan via selective staging; `.env` ter-gitignore, `0` file kunci/sertifikat ter-track).
+2. **Validasi Final:**
+   - **PHPUnit:** `137/137 PASS` (`1.039` assertions) | **`npm run types:check`:** `0` errors | **`npm run build`:** `PASS` (`5.19s`) | **`git diff --check`:** `PASS`.
+3. **Deliverables & Keputusan:**
+   - Status: **`READY FOR PR WITH LIMITATIONS`** (belum di-stage/commit/push, menunggu persetujuan pengguna).
+   - Laporan & Draft PR: [`docs/AI/stage-20/RELEASE_PREPARATION_REPORT.md`](stage-20/RELEASE_PREPARATION_REPORT.md) dan [`docs/AI/stage-20/PULL_REQUEST_DRAFT.md`](stage-20/PULL_REQUEST_DRAFT.md).
+
+---
+
+### Rencana Teknis Tahap Berikutnya — Integrasi Frontend–Backend V2 (Tahap 17–18)
 
 Dokumen rencana kerja ini disusun sebagai acuan eksekusi tahap berikutnya tanpa mengubah kode backend/frontend pada tahap dokumentasi ini:
 

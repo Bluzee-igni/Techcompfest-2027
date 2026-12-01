@@ -53,6 +53,24 @@ class OutfitRecommendationController extends Controller
     }
 
     /**
+     * Show V2 recommendation workspace page (AJAX-driven planner).
+     */
+    public function plannerV2(Request $request): Response
+    {
+        $user = $request->user();
+        $regions = Region::orderBy('province_name')->orderBy('city_name')->get();
+        $regionCode = (string) $request->input('region_code', '33.74.10.1001');
+        $activity = (string) $request->input('activity', 'casual_outdoor');
+
+        return Inertia::render('outfits/planner-v2', [
+            'regions' => $regions,
+            'selectedRegionCode' => $regionCode,
+            'selectedActivity' => $activity,
+            'hasComfortProfile' => $user->comfortProfile !== null,
+        ]);
+    }
+
+    /**
      * JSON API endpoint for generating recommendations dynamically.
      */
     public function recommend(RecommendationRequest $request): JsonResponse
