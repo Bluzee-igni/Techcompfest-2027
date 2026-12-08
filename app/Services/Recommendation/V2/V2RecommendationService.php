@@ -5,16 +5,26 @@ namespace App\Services\Recommendation\V2;
 use App\Models\ComfortProfile;
 use App\Models\User;
 use App\Models\V2Product;
+use App\Services\Catalog\CatalogAttributeNormalizer;
 use App\Services\Normalization\MaterialTextNormalizer;
+use App\Services\Recommendation\OutfitHarmonyEvaluator;
+use App\Services\Recommendation\PreferenceAdaptationService;
 use App\Services\Weather\BmkgWeatherService;
 
 class V2RecommendationService
 {
+    public const EVALUATION_MODE_COMPLETE = 'complete';
+
+    public const EVALUATION_MODE_BASELINE = 'baseline_weather_activity';
+
     public function __construct(
         protected BmkgWeatherService $weatherService,
         protected V2EligibilityGate $eligibilityGate,
         protected V2MaterialMatcher $materialMatcher,
-        protected MaterialTextNormalizer $textNormalizer
+        protected MaterialTextNormalizer $textNormalizer,
+        protected CatalogAttributeNormalizer $catalogNormalizer,
+        protected OutfitHarmonyEvaluator $harmonyEvaluator,
+        protected PreferenceAdaptationService $adaptationService
     ) {}
 
     /**
@@ -26,7 +36,9 @@ class V2RecommendationService
      *     strict_price_filter?: ?bool,
      *     preferred_colors?: array<int, string>,
      *     preferred_materials?: array<int, string>,
-     *     avoided_materials?: array<int, string>
+     *     avoided_materials?: array<int, string>,
+     *     exclude_product_ids?: array<int, string>,
+     *     evaluation_mode?: 'complete'|'baseline_weather_activity'
      * }  $overrides
      * @return array<string, mixed>
      */
@@ -38,6 +50,14 @@ class V2RecommendationService
     ): array {
         $profile = $user?->comfortProfile;
         $chosenActivity = $activity ?: 'casual_outdoor';
+        $evaluationMode = ($overrides['evaluation_mode'] ?? self::EVALUATION_MODE_COMPLETE) === self::EVALUATION_MODE_BASELINE
+            ? self::EVALUATION_MODE_BASELINE
+            : self::EVALUATION_MODE_COMPLETE;
+        $isBaseline = $evaluationMode === self::EVALUATION_MODE_BASELINE;
+        $excludeProductIds = array_values(array_unique(array_filter(
+            $overrides['exclude_product_ids'] ?? [],
+            static fn ($id): bool => is_string($id) && trim($id) !== ''
+        )));
         $requestedCategory = $overrides['category'] ?? null;
         if (is_string($requestedCategory)) {
             $normCat = strtolower(trim($requestedCategory));
@@ -45,7 +65,8 @@ class V2RecommendationService
         }
 
         // 1. Determine mode: 'personalized' vs 'browse' (with runtime material text normalization)
-        $rawPreferredMaterials = $overrides['preferred_materials'] ?? ($profile?->preferred_materials ?? []);
+        // Baseline mode NEVER disables safety validations or mandatory hard filters (avoided_materials, avoided_fits, strict_price_filter).
+        $rawPreferredMaterials = $isBaseline ? [] : ($overrides['preferred_materials'] ?? ($profile?->preferred_materials ?? []));
         $rawAvoidedMaterials = $overrides['avoided_materials'] ?? ($profile?->avoided_materials ?? []);
         $prefNorm = $this->textNormalizer->normalizeList($rawPreferredMaterials);
         $avoidNorm = $this->textNormalizer->normalizeList($rawAvoidedMaterials);
@@ -64,9 +85,11 @@ class V2RecommendationService
         $avoidedPreferenceSafety = ! empty($avoidUnresolved)
             ? 'unsafe_unresolved_avoided_terms'
             : 'guaranteed';
-        $preferredColors = $overrides['preferred_colors'] ?? ($profile?->preferred_colors ?? []);
-        $fitPreferences = $profile?->fit_preferences ?? [];
-        $triggerPreferences = $profile?->trigger_preferences ?? [];
+        $preferredColors = $isBaseline ? [] : ($overrides['preferred_colors'] ?? ($profile?->preferred_colors ?? []));
+        $fitPreferences = $isBaseline ? [] : ($profile?->fit_preferences ?? []);
+        $avoidedFits = array_values(array_unique(array_map('strtolower', $profile?->avoided_fits ?? [])));
+        $breathabilityPreference = $isBaseline ? null : $profile?->breathability_preference;
+        $triggerPreferences = $isBaseline ? [] : ($profile?->trigger_preferences ?? []);
         $maxPrice = array_key_exists('max_price', $overrides)
             ? $overrides['max_price']
             : $profile?->max_price;
@@ -75,29 +98,38 @@ class V2RecommendationService
             : (bool) ($profile?->strict_price_filter ?? false);
         $strictExcludeAllLayers = (bool) ($profile?->strict_exclude_all_layers ?? false);
 
-        $hasAnyPersonalization = ! empty($preferredMaterials)
+        // Preload adaptive weights once per request (0 queries in baseline mode)
+        $adaptiveWeightMap = $isBaseline ? [] : $this->adaptationService->loadUserWeightMap($user);
+
+        $hasAnyPersonalization = ! $isBaseline && (
+            ! empty($preferredMaterials)
             || ! empty($avoidedMaterials)
             || ! empty($preferredColors)
             || ! empty($fitPreferences)
+            || ! empty($avoidedFits)
+            || $breathabilityPreference !== null
             || ! empty($triggerPreferences)
-            || $maxPrice !== null;
+            || ! empty($adaptiveWeightMap)
+            || $maxPrice !== null
+        );
 
         $mode = $hasAnyPersonalization ? 'personalized' : 'browse';
 
         // 2. Weather context (distinguish actual weather observation vs fallback mild)
         $weatherInfo = $this->resolveWeatherContext($adm4Code);
 
-        // 3. Guard unsupported categories (hijab = 0, shoes = 3 in V2)
+        // 3. Guard unsupported categories (hijab excluded from MVP active recommendations; shoes = 3 in V2)
         if ($requestedCategory !== null && ! in_array($requestedCategory, config('recommendation.supported_outfit_categories', ['top', 'bottom', 'outer', 'one_piece']), true)) {
             return [
                 'status' => 'empty',
                 'mode' => $mode,
+                'evaluation_mode' => $evaluationMode,
                 'weather' => $weatherInfo['weather'],
                 'weather_tag' => $weatherInfo['weather_tag'],
                 'weather_source_type' => $weatherInfo['weather_source_type'],
                 'activity' => $chosenActivity,
                 'limiting_factors' => [
-                    "Kategori '{$requestedCategory}' belum didukung secara memadai pada katalog V2 saat ini (hijab: 0 produk, shoes: 3 produk).",
+                    "Kategori '{$requestedCategory}' tidak termasuk kategori rekomendasi aktif pada katalog V2 MVP saat ini (hijab di luar scope rekomendasi aktif MVP; shoes hanya 3 produk).",
                 ],
                 'recommendations' => [],
             ];
@@ -116,11 +148,14 @@ class V2RecommendationService
                 'product_id',
                 'product_name',
                 'category',
+                'subcategory',
                 'brand',
                 'price_amount',
                 'price_currency',
                 'color_families',
                 'fit_type',
+                'pattern',
+                'style_tags',
                 'material_eligibility',
                 'formal_verification_status',
                 'source_url',
@@ -156,6 +191,10 @@ class V2RecommendationService
             ])
             ->whereIn('category', $supportedCats);
 
+        if (! empty($excludeProductIds)) {
+            $eligibleQuery->whereNotIn('product_id', $excludeProductIds);
+        }
+
         // Strict price hard filter vs soft price preference
         if ($strictPriceFilter && $maxPrice !== null) {
             $eligibleQuery->whereNotNull('price_amount')
@@ -167,6 +206,8 @@ class V2RecommendationService
             $poolsByCategory[$cat] = [];
         }
 
+        $weatherTag = $weatherInfo['weather_tag'];
+
         // Stream through candidates in bounded chunks to avoid loading all 28k+ records at once
         $eligibleQuery->chunkById($chunkSize, function ($products) use (
             &$poolsByCategory,
@@ -177,12 +218,27 @@ class V2RecommendationService
             $maxPrice,
             $strictPriceFilter,
             $fitPreferences,
+            $avoidedFits,
+            $triggerPreferences,
+            $breathabilityPreference,
+            $profile,
+            $adaptiveWeightMap,
+            $weatherTag,
+            $isBaseline,
             $candidateLimit
         ): void {
             foreach ($products as $product) {
                 $gate = $this->eligibilityGate->evaluate($product);
                 if (! $gate['eligible']) {
                     continue;
+                }
+
+                // Mandatory fit hard filter (never bypassed in baseline mode; never guesses when fit_type is null)
+                if (! empty($avoidedFits) && is_string($product->fit_type)) {
+                    $normFit = strtolower(trim($product->fit_type));
+                    if ($normFit !== '' && in_array($normFit, $avoidedFits, true)) {
+                        continue;
+                    }
                 }
 
                 $matEval = $this->materialMatcher->evaluate(
@@ -195,14 +251,25 @@ class V2RecommendationService
                     continue;
                 }
 
+                $catalogNorm = (! $isBaseline && ! empty($adaptiveWeightMap))
+                    ? $this->catalogNormalizer->normalizeV2Product($product, $weatherTag)
+                    : null;
+                $adaptiveEval = ($catalogNorm !== null)
+                    ? $this->adaptationService->scoreProduct($catalogNorm['attributes'], $profile, $adaptiveWeightMap)
+                    : ['score' => 0.0, 'signals' => []];
+
                 $itemScore = $this->scoreSingleProduct(
                     $product,
                     $gate,
                     $matEval,
                     $preferredColors,
-                    $maxPrice,
+                    $isBaseline ? null : $maxPrice,
                     $strictPriceFilter,
-                    $fitPreferences
+                    $fitPreferences,
+                    $triggerPreferences,
+                    $breathabilityPreference,
+                    $weatherTag,
+                    $adaptiveEval
                 );
 
                 $cat = (string) $product->category;
@@ -211,26 +278,38 @@ class V2RecommendationService
                         'product' => $product,
                         'gate' => $gate,
                         'mat_eval' => $matEval,
+                        'catalog_norm' => $catalogNorm,
+                        'adaptive_eval' => $adaptiveEval,
                         'score_data' => $itemScore,
                     ], $candidateLimit);
                 }
             }
         }, 'id');
 
+        // Normalize full 12-attribute AI-3 contract for pool survivors (<= 60 products) if not yet computed
+        foreach ($poolsByCategory as $catKey => $poolItems) {
+            foreach ($poolItems as $idx => $entry) {
+                if ($entry['catalog_norm'] === null) {
+                    $poolsByCategory[$catKey][$idx]['catalog_norm'] = $this->catalogNormalizer->normalizeV2Product($entry['product'], $weatherTag);
+                }
+            }
+        }
+
         // 5. Outfit Assembly (with strict anti-duplication)
         $candidates = $this->assembleOutfits(
             $poolsByCategory,
             $requestedCategory,
             $chosenActivity,
-            $weatherInfo['weather_tag']
+            $weatherTag
         );
 
         if (empty($candidates)) {
             return [
                 'status' => 'empty',
                 'mode' => $mode,
+                'evaluation_mode' => $evaluationMode,
                 'weather' => $weatherInfo['weather'],
-                'weather_tag' => $weatherInfo['weather_tag'],
+                'weather_tag' => $weatherTag,
                 'weather_source_type' => $weatherInfo['weather_source_type'],
                 'activity' => $chosenActivity,
                 'avoided_preference_safety' => $avoidedPreferenceSafety,
@@ -242,24 +321,25 @@ class V2RecommendationService
             ];
         }
 
-        // 6. Deterministic Outfit Ranking
-        $rankedOutfits = $this->rankOutfits($candidates, $chosenActivity, $weatherInfo['weather_tag']);
+        // 6. Deterministic Outfit Ranking (harmony disabled in baseline mode)
+        $rankedOutfits = $this->rankOutfits($candidates, $chosenActivity, $weatherTag, $isBaseline);
         $maxResults = max(1, (int) config('recommendation.max_outfit_results', 3));
         $topOutfits = array_slice($rankedOutfits, 0, $maxResults);
 
         // 7. Build Explainable Response (no internal score exposed as %)
         $recommendations = array_map(
-            fn (array $outfit) => $this->buildOutfitExplanation($outfit, $mode, $chosenActivity, $weatherInfo, $triggerPreferences, $unresolvedMaterialTerms, $avoidedPreferenceSafety),
+            fn (array $outfit) => $this->buildOutfitExplanation($outfit, $mode, $evaluationMode, $chosenActivity, $weatherInfo, $triggerPreferences, $unresolvedMaterialTerms, $avoidedPreferenceSafety),
             $topOutfits
         );
 
         return [
             'status' => 'success',
             'mode' => $mode,
+            'evaluation_mode' => $evaluationMode,
             'candidate_limit_m' => $candidateLimit,
             'region_code' => $adm4Code,
             'weather' => $weatherInfo['weather'],
-            'weather_tag' => $weatherInfo['weather_tag'],
+            'weather_tag' => $weatherTag,
             'weather_source_type' => $weatherInfo['weather_source_type'],
             'activity' => $chosenActivity,
             'avoided_preference_safety' => $avoidedPreferenceSafety,
@@ -314,6 +394,8 @@ class V2RecommendationService
      * @param  array<string, mixed>  $matEval
      * @param  array<int, string>  $preferredColors
      * @param  array<int, string>  $fitPreferences
+     * @param  array<int, string>  $triggerPreferences
+     * @param  array{score: float, signals: list<array{attribute_type: string, attribute_value: string, weight: float}>}  $adaptiveEval
      * @return array{score: float, reasons: array<int, string>, warnings: array<int, string>, missing_data_notices: array<int, string>}
      */
     protected function scoreSingleProduct(
@@ -323,17 +405,26 @@ class V2RecommendationService
         array $preferredColors,
         ?float $maxPrice,
         bool $strictPriceFilter,
-        array $fitPreferences
+        array $fitPreferences,
+        array $triggerPreferences = [],
+        ?string $breathabilityPreference = null,
+        string $weatherTag = 'mild',
+        array $adaptiveEval = ['score' => 0.0, 'signals' => []]
     ): array {
         $weights = config('recommendation.experimental_weights', []);
         $score = (float) $gate['tier_bonus']
             + (float) $matEval['material_score']
             + (float) $matEval['unknown_contact_penalty']
-            + (float) $matEval['unlikely_avoided_penalty'];
+            + (float) $matEval['unlikely_avoided_penalty']
+            + (float) ($adaptiveEval['score'] ?? 0.0);
 
         $reasons = $matEval['reasons'];
         $warnings = $matEval['warnings'];
         $missingNotices = [];
+
+        if (! empty($adaptiveEval['signals'])) {
+            $reasons[] = 'Peringkat mempertimbangkan penyesuaian bobot adaptif terbatas dari riwayat interaksi Anda.';
+        }
 
         // Color preference (soft)
         if (! empty($preferredColors)) {
@@ -368,6 +459,17 @@ class V2RecommendationService
                 $score += (float) ($weights['fit_match_bonus'] ?? 2.0);
                 $reasons[] = "Potongan {$product->fit_type} selaras dengan preferensi potongan Anda.";
             }
+        }
+
+        // Connect trigger_preferences & breathability_preference to V2 guidance without guessing fabric physics
+        $heatAware = in_array('heat_sensitive', $triggerPreferences, true) || $breathabilityPreference === 'high';
+        if ($heatAware && $weatherTag === 'hot_humid' && strtolower((string) $product->category) === 'outer') {
+            $score -= 2.0;
+            $warnings[] = "Lapisan luar ({$product->product_name}) kurang diutamakan saat cuaca panas lembap untuk preferensi anti-gerah.";
+        }
+        if (in_array('friction_sensitive', $triggerPreferences, true) && strtolower((string) ($product->fit_type ?? '')) === 'fitted') {
+            $score -= 2.0;
+            $warnings[] = "Potongan fitted pada {$product->product_name} berpotensi meningkatkan gesekan bagi kulit sensitif gesekan.";
         }
 
         return [
@@ -510,7 +612,7 @@ class V2RecommendationService
      * @param  array<int, array{type: string, items: array<int, array<string, mixed>>}>  $candidates
      * @return array<int, array<string, mixed>>
      */
-    protected function rankOutfits(array $candidates, string $activity, string $weatherTag): array
+    protected function rankOutfits(array $candidates, string $activity, string $weatherTag, bool $isBaseline = false): array
     {
         $layerBonus = (float) config('recommendation.experimental_weights.context_layering_bonus', 5.0);
         $suggestOuter = in_array($weatherTag, ['cool_windy', 'rainy'], true) || $activity === 'indoor_ac';
@@ -529,13 +631,20 @@ class V2RecommendationService
                 $contextBonus = $layerBonus;
             }
 
+            $harmonyEval = $isBaseline
+                ? ['harmony_score' => 0.0, 'reasons' => [], 'warnings' => []]
+                : $this->harmonyEvaluator->evaluate(
+                    array_map(fn (array $it): array => $it['catalog_norm']['attributes'] ?? [], $items)
+                );
+
             $productIds = array_map(fn (array $it) => $it['product']->product_id, $items);
             sort($productIds);
 
             $ranked[] = [
                 'type' => $cand['type'],
                 'items' => $items,
-                'internal_score' => $avgScore + $contextBonus,
+                'harmony_eval' => $harmonyEval,
+                'internal_score' => $avgScore + $contextBonus + (float) $harmonyEval['harmony_score'],
                 'sort_key' => implode('-', $productIds),
             ];
         }
@@ -561,6 +670,7 @@ class V2RecommendationService
     protected function buildOutfitExplanation(
         array $outfit,
         string $mode,
+        string $evaluationMode,
         string $activity,
         array $weatherInfo,
         array $triggerPreferences,
@@ -570,9 +680,20 @@ class V2RecommendationService
         $reasons = [];
         $warnings = [];
         $missingNotices = [];
+        $missingData = [];
+        $adaptiveSignalsUsed = [];
         $evidence = [];
         $productsPayload = [];
         $allVerified = true;
+
+        $harmonyEval = $outfit['harmony_eval'] ?? ['reasons' => [], 'warnings' => []];
+        $harmonyReasons = $harmonyEval['reasons'] ?? [];
+        foreach ($harmonyReasons as $hr) {
+            $reasons[] = $hr;
+        }
+        foreach ($harmonyEval['warnings'] ?? [] as $hw) {
+            $warnings[] = $hw;
+        }
 
         foreach ($unresolvedMaterialTerms as $unres) {
             if (($unres['source_field'] ?? '') === 'avoided_materials') {
@@ -582,7 +703,9 @@ class V2RecommendationService
             }
         }
 
-        if ($mode === 'browse') {
+        if ($evaluationMode === self::EVALUATION_MODE_BASELINE) {
+            $reasons[] = 'Mode pembanding baseline (cuaca dan aktivitas saja; preferensi lunak & adaptif dinonaktifkan, hard filter keamanan tetap aktif).';
+        } elseif ($mode === 'browse') {
             $reasons[] = 'Ditampilkan dalam mode jelajah umum (tanpa personalisasi profil).';
         }
 
@@ -616,6 +739,12 @@ class V2RecommendationService
             foreach ($item['mat_eval']['evidence'] as $ev) {
                 $evidence[] = $ev;
             }
+            foreach ($item['catalog_norm']['missing_data'] ?? [] as $md) {
+                $missingData[] = $md;
+            }
+            foreach ($item['adaptive_eval']['signals'] ?? [] as $sig) {
+                $adaptiveSignalsUsed[] = array_merge(['product_id' => $p->product_id], $sig);
+            }
 
             // Always include primary section evidence if no preferred/avoided evidence was collected
             if (empty($item['mat_eval']['evidence'])) {
@@ -637,6 +766,8 @@ class V2RecommendationService
                 'formal_verification_status' => $p->formal_verification_status,
                 'source_url' => $p->source_url,
                 'image_urls' => $p->image_urls,
+                'normalized_attributes' => $item['catalog_norm']['attributes'] ?? null,
+                'attribute_sources' => $item['catalog_norm']['attribute_sources'] ?? null,
             ];
         }
 
@@ -654,13 +785,17 @@ class V2RecommendationService
 
         return [
             'outfit_type' => $outfit['type'],
+            'evaluation_mode' => $evaluationMode,
             'products' => $productsPayload,
             'headline' => $mode === 'browse'
                 ? "Pilihan katalog umum untuk aktivitas {$activity}"
                 : "Rekomendasi terkurasi untuk aktivitas {$activity}",
             'reasons' => array_values(array_unique($reasons)),
+            'harmony_reasons' => array_values(array_unique($harmonyReasons)),
             'warnings' => array_values(array_unique($warnings)),
+            'missing_data' => $missingData,
             'missing_data_notices' => array_values(array_unique($missingNotices)),
+            'adaptive_signals_used' => $adaptiveSignalsUsed,
             'avoided_preference_safety' => $avoidedPreferenceSafety,
             'verification_notice' => $verificationNotice,
             'evidence' => $evidence,

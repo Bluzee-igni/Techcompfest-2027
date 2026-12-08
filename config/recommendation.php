@@ -71,4 +71,42 @@ return [
         'soft_price_over_penalty' => -5.0,
         'fit_match_bonus' => 2.0,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | AI-1 Outfit Color & Pattern Harmony Weights (Subordinate to Explicit Rules)
+    |--------------------------------------------------------------------------
+    |
+    | Bounded strictly below explicit material/context weights and applied
+    | strictly AFTER V2EligibilityGate and all hard filters.
+    |
+    */
+    'harmony_weights' => [
+        'color_harmony_bonus' => 1.5,
+        'color_clash_penalty' => -1.5,
+        'pattern_harmony_bonus' => 1.0,
+        'pattern_clash_penalty' => -1.5,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | AI-2 Bounded Adaptive Preference Weighting (No Retraining, Never Hard Filter)
+    |--------------------------------------------------------------------------
+    */
+    'adaptive_weights' => [
+        'min_weight' => -3.0,
+        'max_weight' => 3.0,
+        'min_product_contribution' => -3.0,
+        'max_product_contribution' => 3.0,
+        'repeated_negative_threshold' => 3,
+        'repeated_negative_step' => -1.0,
+        'deltas' => [
+            'selected' => 0.50,
+            'liked' => 0.75,
+            'replaced_source' => -0.50,
+            'replaced_target' => 0.50,
+            'rejected' => -0.50,
+            'disliked' => -0.75,
+        ],
+    ],
 ];

@@ -216,11 +216,13 @@ export default function PlannerV2({
 
     const formatPrice = (amount: number | null, currency: string | null): string => {
         if (amount == null) return 'Harga tidak tersedia';
-        const curr = currency ?? 'IDR';
+        if (!currency) {
+            return `${amount.toLocaleString('id-ID')} (mata uang sumber tidak tercatat)`;
+        }
         try {
-            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: curr, maximumFractionDigits: 0 }).format(amount);
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
         } catch {
-            return `${curr} ${amount.toLocaleString('id-ID')}`;
+            return `${currency} ${amount.toLocaleString('id-ID')}`;
         }
     };
 

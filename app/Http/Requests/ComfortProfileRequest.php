@@ -42,6 +42,20 @@ class ComfortProfileRequest extends FormRequest
                     'minimal_seams',
                 ]),
             ],
+            'avoided_fits' => ['nullable', 'array'],
+            'avoided_fits.*' => [
+                'string',
+                Rule::in([
+                    'fitted',
+                    'regular',
+                    'loose',
+                ]),
+            ],
+            'breathability_preference' => [
+                'nullable',
+                'string',
+                Rule::in(['high', 'standard']),
+            ],
             'preferred_materials' => ['nullable', 'array'],
             'preferred_materials.*' => ['string', 'max:64'],
             'avoided_materials' => ['nullable', 'array'],

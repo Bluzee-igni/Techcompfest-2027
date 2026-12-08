@@ -109,6 +109,12 @@ class OutfitRecommendationController extends Controller
             'preferred_materials.*' => ['string', 'max:64'],
             'avoided_materials' => ['nullable', 'array'],
             'avoided_materials.*' => ['string', 'max:64'],
+            'exclude_product_ids' => ['nullable', 'array'],
+            'exclude_product_ids.*' => ['string', 'max:128'],
+            'evaluation_mode' => ['nullable', 'string', Rule::in([
+                V2RecommendationService::EVALUATION_MODE_COMPLETE,
+                V2RecommendationService::EVALUATION_MODE_BASELINE,
+            ])],
         ]);
 
         $overrides = array_filter([
@@ -118,6 +124,8 @@ class OutfitRecommendationController extends Controller
             'preferred_colors' => $validated['preferred_colors'] ?? null,
             'preferred_materials' => $validated['preferred_materials'] ?? null,
             'avoided_materials' => $validated['avoided_materials'] ?? null,
+            'exclude_product_ids' => $validated['exclude_product_ids'] ?? null,
+            'evaluation_mode' => $validated['evaluation_mode'] ?? null,
         ], static fn ($v) => $v !== null);
 
         $data = $v2Service->getRecommendations(

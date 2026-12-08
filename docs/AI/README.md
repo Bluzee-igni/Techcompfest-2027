@@ -5,6 +5,13 @@
 Dokumen ini menjadi referensi teknis terpadu tim AI untuk proyek **Skin-Aware Fashion Assistant**, mencakup arsitektur sistem AI, sumber dataset, pipeline preprocessing, Unified Product Catalog Schema, aturan normalisasi & filtering, validasi kualitas data, hasil audit Tahap 5 beserta perbaikannya, metode rekomendasi, protokol evaluasi, serta referensi teknis.
 
 > **Batasan Ruang Lingkup:** Dokumen ini berfokus pada tanggung jawab tim AI (kurasi data, pipeline normalisasi, kualitas data, logika rekomendasi *mix-and-match*, personalisasi, normalisasi teks, eksperimen pengenalan gambar pakaian, dan evaluasi). Dokumentasi umum backend Laravel, autentikasi, UI React, dan deployment infrastruktur berada di luar cakupan dokumen ini.
+>
+> **Keputusan Ruang Lingkup Kategori Hijab (MVP):**
+> - Hijab **tidak termasuk kategori rekomendasi aktif dalam MVP**.
+> - Alasannya: katalog V0 dan V2 belum memiliki data produk hijab yang memadai; rekomendasi hijab berpotensi membutuhkan atribut tambahan seperti gaya pemakaian, karakteristik rambut, dan bentuk wajah.
+> - Aspek kenyamanan hijab memang dapat berhubungan dengan kulit, tetapi pengembangan rekomendasinya membutuhkan domain data tersendiri.
+> - Tim **tidak membuat produk sintetis** atau menambahkan kategori hijab hanya untuk memenuhi kelengkapan katalog.
+> - Pengembangan hijab dapat dipertimbangkan sebagai perluasan produk setelah tersedia dataset dan atribut yang dapat dipertanggungjawabkan.
 
 ---
 
@@ -25,7 +32,7 @@ Dokumen ini menjadi referensi teknis terpadu tim AI untuk proyek **Skin-Aware Fa
 | **Audit Kualitas Komposisi Material (`data-pipeline/analysis/material_composition_audit.ipynb`)** | **Terimplementasi (Tahap 9)** | Audit integritas persentase **29.097** record (`28.812` tepat `100%`, `162` parsial `<100%`, `121` tanpa `%`, `18` `elastane >= 50%`, `2` tanpa material); `0` mutasi data/schema; **24/24** `unittest` lulus |
 | **Remediasi Data Material Berbasis Bukti (`data-pipeline/{mappings,extractors,validate,integrate}.py`)** | **Terimplementasi (Tahap 10)** | Penambahan `3` kanonis & `10` alias terverifikasi, pemulihan selektif `9` WFC dari `supplier_description` (`12` WFC + `63` ASOS diperbarui); komposisi tepat `100%` **28.812 → 28.885 (`+73`)**, parsial **162 → 90 (`-72`)**, antrean manual `material_review_queue.json` (**26** item), **27/27** `unittest` lulus |
 | **Implementasi & Stabilisasi Pipeline Material Schema V2 (`data-pipeline/material_v2_parser.py`, `schemas/material_schema_v2.schema.json`, `validate_schema_v2.py`, `test_schema_v2.py` — Tahap 12.2–12.7)** | **Terimplementasi & Stabil (Dataset V2 Tervalidasi; Siap Integrasi Backend)** | Parser deterministik & resolver kontekstual memproses **29.097/29.097** produk (`0` gagal, `35.102` section, `52.772` komponen) menjadi `result_unified_data_v2.json` terpisah (`29.097/29.097` lulus Draft 2020-12 & validator 4-kategori; `28.746` `valid_unverified`, `95` `quarantined_unresolved`, `240` `insufficient_material_data`, `9` `requires_schema_support`, `7` `source_error_blocked`, **`0`** `verified_eligible` pra-ratifikasi); **`41/41`** `unittest` OK tanpa mengubah dataset/pipeline V1 |
-| **P0: Rule-Based Mix & Match, Personalisasi Swipe, Pemetaan `material_id`, Normalisasi Teks** | **Direncanakan (P0)** | Menunggu pemetaan material terverifikasi, kurasi atribut kenyamanan, & ekstensi API/DB |
+| **P0: AI-1 s.d. AI-4 (Rule-Based Mix & Match, Personalisasi Adaptif, Atribut Katalog & `unknown`/`missing_data`, Normalisasi Teks 50 Kalimat)** | **Terimplementasi & Lulus Uji Teknis (P0)** | Monolith Laravel rule-based (`CatalogAttributeNormalizer`, `WarmthWeatherCalculator`, `OutfitHarmonyEvaluator`, `PreferenceAdaptationService`, `IndonesianTextPreprocessor`, `PreferenceInterpretationService`); `162/162` PHPUnit PASS, `50/50` benchmark kalimat AI-4 PASS; evaluasi pengguna PRD Section 7 & anotasi manusia (`0/169`) belum dilaksanakan (lihat Bagian 14) |
 | **P1: Eksperimen Clothing Image Recognition** | **Eksperimen (P1)** | Bandingkan *browser inference*, *Python service*, dan *vision API* + wajib koreksi pengguna; bukan dependensi MVP |
 | **P2: Estimasi Skin Tone & Deteksi Bentuk Wajah Otomatis** | **Di Luar MVP (P2)** | Bukan bagian dari MVP dan belum diimplementasikan |
 
@@ -1327,3 +1334,67 @@ Repositori berikut merupakan **referensi pembelajaran dan inspirasi teknis** sem
 | **CLOSETMIX** | Struktur atribut pakaian | https://github.com/prashith-shetty/closetmix |
 | **VAESTA** | Pertimbangan cuaca & kenyamanan dalam rekomendasi | https://github.com/paperniuk/Business-Intelligence-Project |
 | **wardrobe-ai** | Deterministic scoring & recommendation explanation | https://github.com/Huilin-Feng/wardrobe-ai |
+
+---
+
+## 14. Implementasi & Evaluasi Menyeluruh P0 PRD AI v1.1 (AI-1 s.d. AI-4)
+
+Seluruh kebutuhan teknis **P0** dari `docs/AI/PRD_AI.md` (Versi 1.1, Status: Draft) diimplementasikan di dalam **monolith Laravel** secara modular dan *rule-based*, tanpa LLM, tanpa deep learning, tanpa microservice Python, tanpa P1/P2, serta tanpa menjadikan `Hybrid 70:30` sebagai arsitektur produksi.
+
+### 14.1 Ringkasan Implementasi AI-1 sampai AI-4
+
+1. **Perbaikan Guardrail & Integritas Data (Prasyarat):**
+   - `ComfortProfileController::update()` mempertahankan nilai kolom opsional lama (`strict_exclude_all_layers`, `strict_price_filter`, `max_price`, `preferred_colors`, `avoided_fits`, `breathability_preference`, `notes`) apabila tidak dikirim pada partial update, mencegah penghapusan diam-diam flag keselamatan hard filter.
+   - `resources/js/pages/outfits/planner-v2.tsx` (`formatPrice`) tidak lagi memformat `price_currency = null` (ASOS) menjadi `IDR`, melainkan menampilkan nominal disertai keterangan `(mata uang sumber tidak tercatat)`.
+   - `notebooks/evaluate_human_annotations.py` diperbaiki agar penyebut `Precision@3` selalu tetap `k = 3`, pembulatan `--tie-rule mean_round` memakai `ROUND_HALF_UP` deterministik, direktori `--out-dir` dibuat otomatis, serta kolom/duplikasi file adjudikasi & cakupan kunci template divalidasi.
+2. **AI-3 — Katalog & Atribut Pakaian (`CatalogAttributeNormalizer`, `WarmthWeatherCalculator`):**
+   - Memetakan seluruh **12 atribut PRD AI-3** ke kontrak data aktual secara eksplisit dan konsisten pada V2 maupun V0:
+     - **Tersedia dari katalog (`catalog`):** `category`, `color_family` (`color_families` V2), `pattern` (WFC; ASOS `unknown`), `fit_type` (WFC/V0; ASOS `unknown`), `material` (V2 `sections[].components[]` / V0 `material.composition`), serta `texture`, `weight_class`, `breathability` (khusus V0 terverifikasi).
+     - **Dihitung deterministik (`computed`):** `formality` (token terstruktur eksplisit tanpa tebakan; selain itu `unknown`), `warmth` (enum konsisten strictly `light | moderate | warm | unknown`), dan `weather_suitability` (enum strictly `suitable | caution | unsuitable | unknown`).
+     - **Tidak diketahui (`unknown` + tercatat di `missing_data[]`):** `color` mentah pada tabel `v2_products`, `texture`/`weight_class`/`breathability`/`warmth`/`weather_suitability` pada V2 (karena katalog e-commerce tidak memiliki data fisik GSM/tenunan), `fit_type`/`pattern`/`price_currency` yang `null` pada ASOS. Tidak ada atribut kenyamanan yang disimpulkan dari foto maupun nama serat.
+3. **AI-1 — Rule-Based Mix & Match (`OutfitHarmonyEvaluator`, `V2RecommendationService`):**
+   - Evaluasi kombinasi **warna & pola antar-item** pada outfit multi-potong dengan bobot konfigurasi di `config/recommendation.php` (`harmony_weights`: total rentang `[-3.0, +2.5]`), selalu berada di bawah bobot eksplisit (`material_match_scale = 20.0`, `context_layering_bonus = 5.0`) dan dijalankan setelah seluruh hard filter. Atribut `unknown` bersifat netral (`0` penalti).
+   - Dukungan tolak/ganti item pada V2 melalui parameter `exclude_product_ids[]`, hard filter eksplisit `avoided_fits` (memblokir `fitted` tanpa menebak item `fit_type = null`), serta keterhubungan `trigger_preferences` & `breathability_preference` pada cuaca `hot_humid` dan gesekan.
+   - Mode pembanding evaluasi PRD Section 7 (`evaluation_mode = 'baseline_weather_activity'` vs `'complete'`): mode baseline menonaktifkan sinyal preferensi lunak (preferred material/color/fit, harmoni, bobot adaptif), **tetapi tetap menegakkan `V2EligibilityGate` serta seluruh hard filter wajib** (`avoided_materials`, `avoided_fits`, `strict_price_filter`, `exclude_product_ids`).
+4. **AI-2 — Personalisasi Preferensi Adaptif (`PreferenceAdaptationService`, `RecommendationInteractionController`):**
+   - Menyatukan kontrak **5 jenis interaksi** di skema DB, API, layanan, dan pengujian: `selected`, `replaced`, `rejected`, `liked`, `disliked`.
+   - Event `replaced` menyimpan relasi eksplisit item asal (`item_identifier`, `attribute_snapshot`) dan item pengganti (`replacement_item_identifier`, `replacement_attribute_snapshot`), memberi delta negatif pada item asal dan delta positif pada item pengganti.
+   - Algoritma pembaruan bobot konsisten tanpa retraining: delta dasar (`selected: +0.50`, `liked: +0.75`, `replaced_source: -0.50`, `replaced_target: +0.50`, `rejected: -0.50`, `disliked: -0.75`); penolakan tunggal bersifat ringan (`-0.50`, bukan blokir permanen); penolakan beruntun (`consecutive_negative_count >= 3`) menerapkan langkah `-1.00`; interaksi positif langsung me-reset `consecutive_negative_count = 0` dan memulihkan bobot secara bertahap.
+   - Seluruh bobot di-clamp pada `[-3.00, +3.00]` per atribut dan per produk, **tidak pernah mengubah `comfort_profiles` atau hard filter**, dan preferensi eksplisit pengguna selalu mengalahkan bobot adaptif negatif yang bertentangan. Pengguna dapat melihat & me-reset bobot adaptif kapan saja.
+5. **AI-4 — Normalisasi Teks Preferensi (`IndonesianTextPreprocessor`, `PreferenceInterpretationService`, `config/preference_lexicon.php`):**
+   - Terpisah dari `MaterialTextNormalizer` agar keselamatan lookup bahan tetap fail-closed.
+   - Menangani 6 ragam bahasa PRD (formal, informal, singkatan, salah ketik terkendali non-material, ungkapan sehari-hari, ungkapan Jawa) dengan pendelegasian token serat ke `MaterialTextNormalizer`, deteksi negasi berbasis klausa, deteksi kontradiksi/ambiguitas (`needs_confirmation = true`), dan tanpa menebak typo pada istilah bahan kritis (mis. `polyestr` → wajib konfirmasi).
+   - Alur stateless pra-simpan (`POST /profile/comfort/interpret`) → pengguna meninjau/mengoreksi → simpan melalui `PUT /profile/comfort`.
+
+### 14.2 Perubahan Database & API
+
+- **Migrasi Additive Baru (3):**
+  1. `2026_12_09_000001_add_p0_comfort_attributes_to_comfort_profiles_table.php` (`avoided_fits`, `breathability_preference`).
+  2. `2026_12_09_000002_create_recommendation_interactions_table.php` (indeks `(user_id, interaction_type, created_at)` & `(user_id, item_identifier)`).
+  3. `2026_12_09_000003_create_user_adaptive_weights_table.php` (indeks unik `(user_id, attribute_type, attribute_value)` + `consecutive_negative_count`).
+- **Endpoint Baru & Ekstensi Additive (tersinkron di `public/openapi.yaml`):**
+  - `POST /profile/comfort/interpret` (`throttle:30,1`) — interpretasi teks AI-4 stateless.
+  - `GET /profile/comfort/adaptive-weights` (`throttle:60,1`) & `DELETE /profile/comfort/adaptive-weights` (`throttle:20,1`) — inspeksi & reset manual bobot AI-2.
+  - `POST /recommendations/interactions` (`throttle:60,1`) — pencatatan 5 jenis interaksi AI-2 & pembaruan bobot adaptif atomik.
+  - `POST /planner/v2/recommendations` — penambahan opsional `exclude_product_ids[]`, `evaluation_mode`, serta field response additive (`evaluation_mode`, `normalized_attributes`, `attribute_sources`, `missing_data[]`, `harmony_reasons[]`, `adaptive_signals_used[]`).
+
+### 14.3 Hasil Pengujian Aktual & Benchmark
+
+| Pengujian / Evaluasi | Perintah / Lingkup | Hasil Aktual |
+|---|---|---|
+| **PHPUnit Full Suite (V0 + V2 + P0)** | `php artisan test --no-ansi` | **PASS — `162/162` tests (`1.311` assertions, `5,00 s`)** |
+| **Python Data Pipeline Suite** | `python3 -m unittest discover -s data-pipeline -p "test_*.py"` | **PASS — `41/41` tests (`5,41 s`)** |
+| **Verifikasi Perbaikan `evaluate_human_annotations.py`** | Uji unit sintetis `P@3` (`k=3`), `ROUND_HALF_UP(2.5)=3`, auto-`mkdir` | **PASS** |
+| **TypeScript & Vite Production Build** | `npm run types:check` & `npm run build` | **PASS — `0` TS errors; built in `3,65 s`** |
+| **Benchmark 50 Kalimat AI-4** | `tests/Fixtures/preference_normalization_50.json` (`10×` run = `500` panggilan) | **50/50 PASS (`100%`)**: formal `8/8`, informal `9/9`, singkatan `8/8`, typo `8/8`, sehari-hari `8/8`, Jawa `9/9`; exact match kalimat jelas `45/45` (`100%`), konfirmasi kasus ambigu `5/5` (`100%`), *intent inversion* `0%`; latency **`p50 = 0,077 ms`**, **`p95 = 0,109 ms`**, `max = 0,607 ms` |
+| **Determinisme, Hard Filter & Personalisasi** | `V2P0IntegrationTest`, `PreferenceAdaptationServiceTest`, + 10× repeat run pada `1.000` produk V2 nyata | **`0` pelanggaran hard filter/gate**, **`100%` output deterministik (10/10 identik)**, bobot adaptif terjaga `[-3,0, +3,0]` pada stress test 20+ penolakan, pemulihan positif terverifikasi, `0` mutasi `comfort_profiles` |
+| **Benchmark Performa Runtime (SQLite temp, `1.000` produk V2 nyata / `989` eligible)** | `catalog:import-v2 --limit=1000` (`145,9 ms`) + `V2RecommendationService` & `PreferenceAdaptationService` | - AI-2 `recordInteraction` (`20×`): **`p50 = 1,02 ms`**, **`p95 = 1,51 ms`**<br>- V2 `complete` tanpa bobot adaptif (`10×`): **`p50 = 150,51 ms`**, **`p95 = 152,06 ms`**<br>- V2 `complete` dengan bobot adaptif aktif (`10×`): **`p50 = 220,91 ms`**, **`p95 = 230,58 ms`**<br>- V2 `baseline_weather_activity` (`5×`): **`p50 = 147,83 ms`**, **`p95 = 148,26 ms`** |
+
+### 14.4 Rancangan Evaluasi Pengguna PRD Section 7 & Keterbatasan
+
+- **Desain pengujian siap pakai:** *Within-subject randomized crossover* (`complete` vs `baseline_weather_activity`, urutan diacak 50:50, label tersamar) pada **$N = 10\text{–}20$ responden** untuk 6 parameter PRD (`Expected Comfort 1–5`, `Relevance 1–5`, `Explanation Clarity 1–5`, `Selection Time`, `Replacement Rate`, `Rejection Rate`), dianalisis dengan Wilcoxon signed-rank test + 95% paired bootstrap CI + *rank-biserial effect size* tanpa mengklaim generalisasi populasi.
+- **Pemisahan Status Transparan:**
+  - **Sudah diimplementasikan:** Seluruh komponen backend/AI P0 (AI-1, AI-2, AI-3, AI-4), 3 migrasi additive, 4 endpoint API baru + ekstensi V2, perbaikan guardrail profil & mata uang, dan perbaikan metrik `evaluate_human_annotations.py`.
+  - **Sudah diuji dan lulus:** `162/162` PHPUnit, `41/41` Python unittest, `50/50` benchmark kalimat AI-4, TypeScript check (`0` error), production build Vite, verifikasi perbaikan skrip evaluasi Python, dan benchmark `1.000` produk V2 nyata pada SQLite sementara.
+  - **Belum diuji:** Benchmark latency pada **MySQL 8.4 penuh berisi seluruh `28.746` produk V2** (pada `1.000` produk dengan bobot adaptif aktif latency sudah `~221 ms`, sehingga pada 28k produk akan membutuhkan optimasi query SQL pushdown sebelum trafik produksi tinggi); browser E2E ulang untuk alur UI V2 pasca-perubahan `formatPrice`.
+  - **Belum terbukti melalui evaluasi pengguna:** Evaluasi komparatif PRD Section 7 pada `10–20` responden (`Expected Comfort`, `Relevance`, `Explanation Clarity`, `Selection Time`, `Replacement Rate`, `Rejection Rate`) **belum dilaksanakan**, dan anotasi relevansi manusia di `notebooks/results/` masih **`0 / 169` terisi** (`Precision@3` & `NDCG@3` belum tersedia). Selain itu, dataset V2 tetap memiliki `verified_eligible = 0`, tidak memiliki data fisik GSM/tenunan, dan `hijab` berada di luar scope rekomendasi aktif MVP.

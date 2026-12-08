@@ -5,6 +5,7 @@ use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\OutfitHistoryController;
 use App\Http\Controllers\OutfitRecommendationController;
+use App\Http\Controllers\RecommendationInteractionController;
 use App\Http\Controllers\WeatherController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,15 @@ Route::middleware(['auth'])->group(function () {
 
     // F1: Comfort Profile (/profile/comfort)
     Route::get('/profile/comfort', [ComfortProfileController::class, 'edit'])->name('comfort-profile.edit');
+    Route::post('/profile/comfort/interpret', [ComfortProfileController::class, 'interpret'])
+        ->middleware('throttle:30,1')
+        ->name('comfort-profile.interpret');
+    Route::get('/profile/comfort/adaptive-weights', [ComfortProfileController::class, 'adaptiveWeights'])
+        ->middleware('throttle:60,1')
+        ->name('comfort-profile.adaptive-weights.index');
+    Route::delete('/profile/comfort/adaptive-weights', [ComfortProfileController::class, 'resetAdaptiveWeights'])
+        ->middleware('throttle:20,1')
+        ->name('comfort-profile.adaptive-weights.destroy');
     Route::put('/profile/comfort', [ComfortProfileController::class, 'update'])->name('comfort-profile.update');
     Route::delete('/profile/comfort', [ComfortProfileController::class, 'destroy'])->name('comfort-profile.destroy');
     // Backward compatibility alias
@@ -81,7 +91,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/outfits/{outfit}', [OutfitHistoryController::class, 'show'])->name('outfits.show');
     Route::delete('/outfits/{outfit}', [OutfitHistoryController::class, 'destroy'])->name('outfits.destroy');
 
-    // F5: Comfort Check-in Feedback (/feedback)
+    // F5: Comfort Check-in Feedback (/feedback) & AI-2 Recommendation Interactions
+    Route::post('/recommendations/interactions', [RecommendationInteractionController::class, 'store'])
+        ->middleware('throttle:60,1')
+        ->name('recommendations.interactions.store');
     Route::post('/feedback', [FeedbackController::class, 'store'])
         ->middleware('throttle:20,1')
         ->name('feedback.store');

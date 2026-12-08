@@ -3,8 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ComfortProfileRequest;
+use App\Http\Requests\InterpretPreferenceRequest;
 use App\Models\ComfortProfile;
+use App\Models\UserAdaptiveWeight;
 use App\Services\Normalization\MaterialTextNormalizer;
+use App\Services\Normalization\PreferenceInterpretationService;
+use App\Services\Recommendation\PreferenceAdaptationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,6 +31,8 @@ class ComfortProfileController extends Controller
                 'trigger_preferences' => $profile->trigger_preferences ?? [],
                 'other_trigger_note' => $profile->other_trigger_note,
                 'fit_preferences' => $profile->fit_preferences ?? [],
+                'avoided_fits' => $profile->avoided_fits ?? [],
+                'breathability_preference' => $profile->breathability_preference,
                 'preferred_materials' => $profile->preferred_materials ?? [],
                 'avoided_materials' => $profile->avoided_materials ?? [],
                 'preferred_colors' => $profile->preferred_colors ?? [],
@@ -44,27 +51,122 @@ class ComfortProfileController extends Controller
     {
         $user = $request->user();
         $validated = $request->validated();
+        $existing = ComfortProfile::where('user_id', $user->id)->first();
 
-        $prefNorm = $normalizer->normalizeList($validated['preferred_materials'] ?? []);
-        $avoidNorm = $normalizer->normalizeList($validated['avoided_materials'] ?? []);
+        $preferredMaterials = array_key_exists('preferred_materials', $validated)
+            ? $normalizer->normalizeList($validated['preferred_materials'] ?? [])['effective_terms']
+            : ($existing?->preferred_materials ?? []);
+
+        $avoidedMaterials = array_key_exists('avoided_materials', $validated)
+            ? $normalizer->normalizeList($validated['avoided_materials'] ?? [])['effective_terms']
+            : ($existing?->avoided_materials ?? []);
+
+        $avoidedFits = array_key_exists('avoided_fits', $validated)
+            ? array_values(array_unique($validated['avoided_fits'] ?? []))
+            : ($existing?->avoided_fits ?? []);
+
+        $breathabilityPreference = array_key_exists('breathability_preference', $validated)
+            ? $validated['breathability_preference']
+            : $existing?->breathability_preference;
+
+        $preferredColors = array_key_exists('preferred_colors', $validated)
+            ? array_values(array_unique(array_map('strtolower', $validated['preferred_colors'] ?? [])))
+            : ($existing?->preferred_colors ?? []);
+
+        $maxPrice = array_key_exists('max_price', $validated)
+            ? $validated['max_price']
+            : $existing?->max_price;
+
+        $strictPriceFilter = array_key_exists('strict_price_filter', $validated)
+            ? (bool) $validated['strict_price_filter']
+            : (bool) ($existing?->strict_price_filter ?? false);
+
+        $strictExcludeAllLayers = array_key_exists('strict_exclude_all_layers', $validated)
+            ? (bool) $validated['strict_exclude_all_layers']
+            : (bool) ($existing?->strict_exclude_all_layers ?? false);
+
+        $otherTriggerNote = array_key_exists('other_trigger_note', $validated)
+            ? $validated['other_trigger_note']
+            : $existing?->other_trigger_note;
+
+        $notes = array_key_exists('notes', $validated)
+            ? $validated['notes']
+            : $existing?->notes;
 
         ComfortProfile::updateOrCreate(
             ['user_id' => $user->id],
             [
                 'trigger_preferences' => $validated['trigger_preferences'] ?? [],
-                'other_trigger_note' => $validated['other_trigger_note'] ?? null,
+                'other_trigger_note' => $otherTriggerNote,
                 'fit_preferences' => $validated['fit_preferences'] ?? [],
-                'preferred_materials' => $prefNorm['effective_terms'],
-                'avoided_materials' => $avoidNorm['effective_terms'],
-                'preferred_colors' => array_values(array_unique(array_map('strtolower', $validated['preferred_colors'] ?? []))),
-                'max_price' => $validated['max_price'] ?? null,
-                'strict_price_filter' => (bool) ($validated['strict_price_filter'] ?? false),
-                'strict_exclude_all_layers' => (bool) ($validated['strict_exclude_all_layers'] ?? false),
-                'notes' => $validated['notes'] ?? null,
+                'avoided_fits' => $avoidedFits,
+                'breathability_preference' => $breathabilityPreference,
+                'preferred_materials' => $preferredMaterials,
+                'avoided_materials' => $avoidedMaterials,
+                'preferred_colors' => $preferredColors,
+                'max_price' => $maxPrice,
+                'strict_price_filter' => $strictPriceFilter,
+                'strict_exclude_all_layers' => $strictExcludeAllLayers,
+                'notes' => $notes,
             ]
         );
 
         return back()->with('status', 'Profil preferensi kenyamanan berhasil diperbarui.');
+    }
+
+    /**
+     * Stateless AI-4 interpretation endpoint: returns structured candidate attributes
+     * for user confirmation/correction without persisting to database.
+     */
+    public function interpret(
+        InterpretPreferenceRequest $request,
+        PreferenceInterpretationService $interpreter
+    ): JsonResponse {
+        $result = $interpreter->interpret((string) $request->validated()['text']);
+
+        return response()->json($result);
+    }
+
+    /**
+     * Inspect current bounded adaptive preference weights for user transparency (AI-2).
+     */
+    public function adaptiveWeights(Request $request): JsonResponse
+    {
+        $weights = UserAdaptiveWeight::where('user_id', $request->user()->id)
+            ->orderBy('attribute_type')
+            ->orderBy('attribute_value')
+            ->get([
+                'attribute_type',
+                'attribute_value',
+                'weight',
+                'positive_count',
+                'negative_count',
+                'consecutive_negative_count',
+                'last_interacted_at',
+            ]);
+
+        return response()->json([
+            'weights' => $weights,
+            'bounds' => [
+                'min_weight' => (float) config('recommendation.adaptive_weights.min_weight', -3.0),
+                'max_weight' => (float) config('recommendation.adaptive_weights.max_weight', 3.0),
+            ],
+        ]);
+    }
+
+    /**
+     * Reset all adaptive preference weights manually without touching explicit ComfortProfile (AI-2).
+     */
+    public function resetAdaptiveWeights(
+        Request $request,
+        PreferenceAdaptationService $adaptationService
+    ): JsonResponse {
+        $deleted = $adaptationService->resetUserWeights($request->user());
+
+        return response()->json([
+            'status' => 'reset',
+            'deleted_count' => $deleted,
+        ]);
     }
 
     /**
