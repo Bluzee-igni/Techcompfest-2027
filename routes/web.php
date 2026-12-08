@@ -35,13 +35,13 @@ Route::middleware(['auth'])->group(function () {
     // F1: Comfort Profile (/profile/comfort)
     Route::get('/profile/comfort', [ComfortProfileController::class, 'edit'])->name('comfort-profile.edit');
     Route::post('/profile/comfort/interpret', [ComfortProfileController::class, 'interpret'])
-        ->middleware('throttle:30,1')
+        ->middleware('throttle:30,1,comfort_interpret')
         ->name('comfort-profile.interpret');
     Route::get('/profile/comfort/adaptive-weights', [ComfortProfileController::class, 'adaptiveWeights'])
-        ->middleware('throttle:60,1')
+        ->middleware('throttle:60,1,adaptive_weights_read')
         ->name('comfort-profile.adaptive-weights.index');
     Route::delete('/profile/comfort/adaptive-weights', [ComfortProfileController::class, 'resetAdaptiveWeights'])
-        ->middleware('throttle:20,1')
+        ->middleware('throttle:20,1,adaptive_weights_reset')
         ->name('comfort-profile.adaptive-weights.destroy');
     Route::put('/profile/comfort', [ComfortProfileController::class, 'update'])->name('comfort-profile.update');
     Route::delete('/profile/comfort', [ComfortProfileController::class, 'destroy'])->name('comfort-profile.destroy');
@@ -74,7 +74,7 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('throttle:30,1')
         ->name('outfits.generate');
     Route::post('/planner/v2/recommendations', [OutfitRecommendationController::class, 'recommendV2'])
-        ->middleware('throttle:30,1')
+        ->middleware('throttle:30,1,planner_v2_rec')
         ->name('outfits.v2.generate');
     Route::post('/outfits/recommend', [OutfitRecommendationController::class, 'recommend'])
         ->middleware('throttle:30,1');
@@ -93,7 +93,7 @@ Route::middleware(['auth'])->group(function () {
 
     // F5: Comfort Check-in Feedback (/feedback) & AI-2 Recommendation Interactions
     Route::post('/recommendations/interactions', [RecommendationInteractionController::class, 'store'])
-        ->middleware('throttle:60,1')
+        ->middleware('throttle:60,1,rec_interactions')
         ->name('recommendations.interactions.store');
     Route::post('/feedback', [FeedbackController::class, 'store'])
         ->middleware('throttle:20,1')
