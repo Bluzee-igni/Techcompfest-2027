@@ -31,7 +31,7 @@ Di luar scope (catat sebagai limitation): stage baru, F-01 human evaluation, bro
 - Tidak ada stage/dokumen baru; rencana hanya di bagian 5.
 - Fallback V2 wajib ada.
 - B-2 contact likelihood tetap eksperimental, tidak diubah.
-- Python repo di-commit dan di-push ke `origin/main` (T2). Submission = opsi copy folder: di T5 salin `skinfit-ai` menjadi `ai-service/` di repo Laravel dan compose memakai `AI_BUILD_CONTEXT=./ai-service`; `PythonContractHarnessTest.php` disesuaikan saat itu.
+- Python repo di-commit dan di-push ke `origin/main` (T2). Submission final (T5) = `ai-service/` di repo Laravel, salinan `git archive` dari skinfit-ai HEAD `21609cb`; sumber kerja AI tetap skinfit-ai — salin ulang dengan satu perintah `git archive` bila ada perubahan. Compose default `AI_BUILD_CONTEXT=../ai-service` (relatif folder `infra/`).
 - `docker-compose.prod.yml` TIDAK diubah sampai hosting ditentukan.
 - Port Python eksplisit `8001`.
 - F-07 = CLOSED (T4). Keputusan: sumber kebenaran mapping = Python (`skinfit-ai/src/skinfit_ai/etl/mappings.py`).
@@ -39,17 +39,17 @@ Di luar scope (catat sebagai limitation): stage baru, F-01 human evaluation, bro
 - Timeout rank final: pertahankan `SKINFIT_AI_RANK_TIMEOUT_SECONDS=2` (live lokal 20 panggilan: min 1 ms, median 1 ms, p95 3 ms, max 3 ms; panggilan pertama 18 ms).
 
 ## 4. Status repo (update tiap tugas)
-- Python: branch `main`, HEAD `b90bf5a` (238 file tracked, pushed ke `origin/main`); `Dockerfile`/`.dockerignore` sudah ter-commit di T2b. tests terakhir `481 passed, 18 skipped, 1 warning` (`pytest -q`, tanpa env live, 2026-12-13 22:55 WIB); T3 tidak mengubah kode Python. Docker build/run container: belum diverifikasi (permission denied ke daemon).
-- Laravel: branch `feat/data-normalization`, HEAD `3ef5047`, perubahan uncommitted 68 (24 deleted, 12 modified, 32 untracked); tidak di-commit/push. T4 hanya menambah `PythonRankLiveSmokeTest.php` dan komentar sumber di `config/material_aliases.php`. Live smoke (env on): 4 passed. Full tanpa live (post-T4): `270 passed, 14 skipped` (10 skipped lama MySQL + 4 live skipped; tanpa failure baru).
-- Baseline terakhir yang diketahui otak: Python 481 passed/18 skipped (tanpa env), 497 passed/2 skipped (live); Laravel full 262 passed/10 skipped (pre-T3), 270 passed/10 skipped (post-T3, live off), 270 passed/14 skipped (post-T4, live off); NV-02 closed; F-07 CLOSED; F-01 dilepas.
+- Python: branch `main`, HEAD `21609cb` (README T5; + commit HANDOFF ini), pushed ke `origin/main`. tests terakhir `481 passed, 18 skipped, 1 warning` (`pytest -q`, tanpa env live, 2026-12-13 22:55 WIB). Docker build/run container (termasuk dari `ai-service/`): belum diverifikasi (permission denied ke daemon).
+- Laravel: branch `feat/data-normalization`, HEAD `3ef5047`, perubahan uncommitted 69 (24 deleted, 12 modified, 33 untracked entries); tidak di-commit/push. T5 menambah `ai-service/` (2.2 MB, 123 file, dari HEAD `21609cb`, tanpa HANDOFF/docs/notebooks) dan mengubah path `PythonContractHarnessTest.php` ke `base_path('ai-service/...')` + default compose `../ai-service`. Full tanpa live: `270 passed, 14 skipped` (tetap). Live smoke dari folder `ai-service`: 4 passed.
+- Baseline terakhir yang diketahui otak: Python 481 passed/18 skipped (tanpa env), 497 passed/2 skipped (live); Laravel full 262 passed/10 skipped (pre-T3), 270 passed/10 skipped (post-T3, live off), 270 passed/14 skipped (post-T4/T5, live off); NV-02 closed; F-07 CLOSED; F-01 dilepas.
 
 ## 5. Rencana tugas
 - T1 Audit wiring & deploy (read-only) — DONE (2026-12-13)
 - T2 Containerize Python service (image slim, healthcheck, env) — BLOCKED (Dockerfile/compose dibuat dan ter-commit; build/run container belum diverifikasi: permission denied ke `/var/run/docker.sock`)
 - T3 Wiring Laravel→Python + flag + fallback — DONE (flag default false; fallback V2; full test 270 passed/10 skipped)
 - T4 Smoke test live Laravel↔Python + tutup F-07 — DONE (live 4 passed; latency p95 3 ms; F-07 CLOSED)
-- T5 Cek jalur demo + README AI singkat — TODO
-- T6 Handoff ke UI (kontrak respons untuk UI) — TODO
+- T5 Cek jalur demo + README AI singkat — DONE (README + checklist demo; copy `ai-service/`; live dari `ai-service` 4 passed)
+- T6 Handoff ke UI (kontrak respons untuk UI) — DONE (kontrak `ranking_source`/`ranking_latency_ms` di README)
 
 ## 6. Isu terbuka
 - Bukti pembersihan: 24 file `data-pipeline` + `docs/AI` terhapus sebagai perubahan working tree (`.D`, belum di-commit). HEAD masih berisi file; commit terakhir mapping `57cfbb5` (2026-11-25), `docs/AI/README.md` `3ef5047` (2026-12-08, nathavielathalitaaa). Reflog tidak mencatat commit penghapusan; aktor/waktu hapus unstaged tidak bisa dibuktikan dari git. Identitas git lokal = nathavielathalitaaa. Dokumen stage-16..20 memang dihapus di commit `3ef5047` (commit kita).
@@ -59,10 +59,13 @@ Di luar scope (catat sebagai limitation): stage baru, F-01 human evaluation, bro
 - Deploy: `infra/compose.yml` sudah punya service `ai` (internal `8001`, healthcheck `/ready`, tanpa `depends_on` dari app). `docker-compose.prod.yml` sengaja tidak diubah sampai hosting ditentukan (masih maps `${APP_PORT:-80}:80` ke container `:8080`). `docker compose -f infra/compose.yml config` di repo gagal karena `infra/env/app.env`/`mysql.env` belum ada; syntax terverifikasi OK pada salinan temp di `/tmp/opencode`.
 - Docker verification blocker: `docker build -t skinfit-ai:test .` gagal `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`; user bukan anggota grup `docker`, `sudo -n` butuh autentikasi interaktif. Curl/container test = belum diverifikasi.
 - `.env` Laravel berisi nilai rahasia: jangan di-commit/dibagikan.
-- Test `tests/Unit/PythonContractHarnessTest.php` memakai path relatif `../skinfit-ai/...`; akan putus jika folder Python disalin ke dalam repo Laravel tanpa penyesuaian.
+- Laravel belum di-commit: seluruh integrasi AI (`app/Services/Python/`, `config/skinfit_python.php`, `ai-service/`, test) masih untracked/uncommitted; perlu koordinasi dengan teammate backend sebelum submit.
+- Path harness selesai di T5: `PythonContractHarnessTest.php` kini membaca `base_path('ai-service/tests/fixtures/contract/golden_contract_cases.json')`.
 
 ## 7. Log (terbaru di atas, maks 8 baris/entri)
 Format: [tanggal jam] Tn — hasil — file diubah — test (passed/failed/skipped) — commit — next/blocker
+
+[2026-12-13 23:21] T5+T6 — README AI + kontrak UI + checklist demo (commit 21609cb); copy ai-service/ 2.2MB/123 file dari HEAD 21609cb; harness path ke ai-service; compose default ../ai-service ter-resolve benar; live dari ai-service 4 passed — README.md, ai-service/, PythonContractHarnessTest.php, infra/compose.yml, HANDOFF.md — full 270 passed/14 skipped; live 4 passed; Docker belum diverifikasi — Python 21609cb (+docs ini); Laravel tidak di-commit — blocker: Docker daemon + commit Laravel oleh teammate
 
 [2026-12-13 23:08] T4 — smoke LIVE lulus tanpa Docker; urutan Python berbeda nyata (V2 rank_a,rank_b,rank_c vs Python rank_b,rank_c,rank_a); latency 20x min1/med1/p95 3/max3 ms; F-07 CLOSED (mapping sha256 2c58f4ad identik, grep data-pipeline hanya komentar) — PythonRankLiveSmokeTest.php, config/material_aliases.php (komentar), HANDOFF.md — live 4 passed; full 270 passed/14 skipped (live off) — docs commit Python; Laravel tidak di-commit — next T5 demo path + README
 
