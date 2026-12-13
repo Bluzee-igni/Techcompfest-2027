@@ -1,0 +1,5 @@
+Method,Elig_Viol,Hard_Viol,Valid_Unverified_Slots,Soft_Color_Miss,Soft_Price_Miss,Ctx_Outer_Miss,Unique_Products,Catalog_Cov_Pct,ASOS_Pct,WFC_Pct,TieBreak_Dep_Pct,Determinism_Pct,Query_Latency_ms,Cold_Index_s,Top3_Overlap_vs_Base,Spearman_vs_Base,Precision_at_K,NDCG_at_K
+1_RuleBaseline,0,0,84,0,0,0,43,0.1496,78.6,21.4,100.0,100.0,61.1,0.0,1.0,1.0,N/A (No Ground Truth),N/A (No Ground Truth)
+2_ContentBased,0,0,78,0,0,0,54,0.1879,79.5,20.5,83.3,100.0,63.1,0.0,0.213,0.796,N/A (No Ground Truth),N/A (No Ground Truth)
+3_SemanticLSA,0,0,68,4,2,0,52,0.1809,86.8,13.2,0.0,100.0,63.3,6.14,0.0,0.617,N/A (No Ground Truth),N/A (No Ground Truth)
+4_Hybrid_70_30,0,0,69,0,0,0,53,0.1844,84.1,15.9,0.0,100.0,65.7,6.14,0.026,0.724,N/A (No Ground Truth),N/A (No Ground Truth)

@@ -1,0 +1,482 @@
+{
+  "info": {
+    "_postman_id": "skinfit-ai-api-001",
+    "name": "SkinFit AI API",
+    "description": "Operational Postman collection for the SkinFit Python AI service (Stage 3 contract + Stage 4 rule-based engine). The ranking engine IS available: a valid authenticated POST /api/v1/rank returns 200 with ranked[]. Fields marked PROPOSED in request descriptions await Laravel/product confirmation (preferences, material taxonomy fields). Interactive docs (/docs, /openapi.json) are disabled when SKINFIT_AI_APP_ENV=production.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Liveness probe (unauthenticated). Returns {status, service, version, environment}. Does NOT verify taxonomy."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[transport] status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[shape] health payload fields', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql('ok');",
+                  "  pm.expect(b.service).to.be.a('string');",
+                  "  pm.expect(b.version).to.be.a('string');",
+                  "  pm.expect(b.environment).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Readiness",
+      "item": [
+        {
+          "name": "GET /ready",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/ready",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ready"
+              ]
+            },
+            "description": "Readiness probe (unauthenticated). 200 only when the checksummed taxonomy loads; otherwise 503 taxonomy_unavailable in the structured error shape."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[transport] status is 200 when taxonomy is intact', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[shape] ready payload fields', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql('ready');",
+                  "  pm.expect(b.taxonomy_version).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Ranking",
+      "item": [
+        {
+          "name": "POST /api/v1/rank - Valid Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Service-Token",
+                "value": "{{service_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request_id\": \"{{request_id}}\",\n  \"allowed_product_ids\": [\"synthetic-prod-b\", \"synthetic-prod-a\", \"synthetic-prod-c\"],\n  \"inline_candidates\": [\n    {\"product_id\": \"synthetic-prod-b\", \"category\": \"top\", \"materials\": [{\"raw_label\": \"Cotton\", \"canonical_material\": \"cotton\", \"material_class\": \"fiber\"}]},\n    {\"product_id\": \"synthetic-prod-a\", \"category\": \"top\", \"materials\": [{\"raw_label\": \"Katun\", \"canonical_material\": \"cotton\", \"material_class\": \"fiber\"}]}\n  ],\n  \"preferences\": {\"preferred_materials\": [\"cotton\"], \"avoided_materials\": [\"wool\"]},\n  \"expected_taxonomy_version\": \"{{expected_taxonomy_version}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/rank",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rank"
+              ]
+            },
+            "description": "Transport-level valid request (engine available -> 200). preferences is a PROPOSED field pending Laravel confirmation."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[transport] status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[functional] request_id echoed', function () { pm.expect(pm.response.json().request_id).to.be.a('string'); });",
+                  "pm.test('[functional] ranked ids subset of submitted ids', function () {",
+                  "  const submitted = JSON.parse(pm.request.body.raw).inline_candidates.map(function (c) { return c.product_id; });",
+                  "  pm.response.json().ranked.forEach(function (r) { pm.expect(submitted).to.include(r.product_id); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/rank - Missing Authentication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request_id\": \"{{request_id}}\",\n  \"allowed_product_ids\": [\"synthetic-prod-a\"],\n  \"inline_candidates\": [{\"product_id\": \"synthetic-prod-a\", \"category\": \"top\"}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/rank",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rank"
+              ]
+            },
+            "description": "No X-Service-Token header sent at all. Requires the server to be started WITH SKINFIT_AI_SERVICE_TOKEN set (dummy >=32 chars); otherwise auth is bypassed by design in development."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[auth] missing token -> 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('[auth] structured error shape', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.eql('authentication_failed');",
+                  "  pm.expect(b.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/rank - Invalid Authentication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Service-Token",
+                "value": "invalid-token-placeholder-not-the-real-token"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request_id\": \"{{request_id}}\",\n  \"allowed_product_ids\": [\"synthetic-prod-a\"],\n  \"inline_candidates\": [{\"product_id\": \"synthetic-prod-a\", \"category\": \"top\"}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/rank",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rank"
+              ]
+            },
+            "description": "Deliberately wrong dummy token (harmless placeholder, not a secret). Requires server started with a real dummy SKINFIT_AI_SERVICE_TOKEN of >=32 chars."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[auth] invalid token -> 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('[auth] structured error shape', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.eql('authentication_failed');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/rank - Invalid Payload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Service-Token",
+                "value": "{{service_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request_id\": \"{{request_id}}\",\n  \"allowed_product_ids\": [\"synthetic-prod-a\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/rank",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rank"
+              ]
+            },
+            "description": "Missing required inline_candidates -> 422 validation_error. Oversized-body (413) testing is done via curl in the Operating Guide (a >1 MiB body is not embedded in this collection)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[validation] invalid payload -> 422', function () { pm.response.to.have.status(422); });",
+                  "pm.test('[validation] structured error shape', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.eql('validation_error');",
+                  "  pm.expect(b.details.errors).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/rank - Engine Available",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Service-Token",
+                "value": "{{service_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request_id\": \"{{request_id}}\",\n  \"allowed_product_ids\": [\"synthetic-prod-b\", \"synthetic-prod-a\"],\n  \"inline_candidates\": [\n    {\"product_id\": \"synthetic-prod-b\", \"category\": \"top\"},\n    {\"product_id\": \"synthetic-prod-a\", \"category\": \"top\"}\n  ],\n  \"expected_taxonomy_version\": \"{{expected_taxonomy_version}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/rank",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rank"
+              ]
+            },
+            "description": "Fully valid request with valid auth. Engine is implemented (Stage 4): expect 200 with ranked[] (subset of submitted, deterministic order)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[engine] valid request -> 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[engine] ranked non-empty and subset', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.ranked.length).to.be.above(0);",
+                  "  pm.expect(b.algorithm).to.eql('rule-based-v2');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/rank - Functional Ranking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Service-Token",
+                "value": "{{service_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request_id\": \"{{request_id}}\",\n  \"allowed_product_ids\": [\"synthetic-prod-b\", \"synthetic-prod-a\", \"synthetic-prod-c\"],\n  \"inline_candidates\": [\n    {\"product_id\": \"synthetic-prod-b\", \"category\": \"top\", \"materials\": [{\"raw_label\": \"Wool\", \"canonical_material\": \"wool\", \"material_class\": \"fiber\"}]},\n    {\"product_id\": \"synthetic-prod-a\", \"category\": \"top\", \"materials\": [{\"raw_label\": \"Cotton\", \"canonical_material\": \"cotton\", \"material_class\": \"fiber\"}]}\n  ],\n  \"preferences\": {\"preferred_materials\": [\"cotton\"], \"avoided_materials\": []}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/rank",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rank"
+              ]
+            },
+            "description": "Functional ranking check (engine available): preferred cotton must outrank wool and carry reason preferred_material_match. preferences field is PROPOSED pending Laravel confirmation."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[functional] status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[functional] preferred cotton ranked first with reason', function () {",
+                  "  const ranked = pm.response.json().ranked;",
+                  "  pm.expect(ranked[0].product_id).to.eql('synthetic-prod-a');",
+                  "  pm.expect(ranked[0].reason_codes).to.include('preferred_material_match');",
+                  "});",
+                  "pm.test('[functional] scores valid and ranks sequential', function () {",
+                  "  const ranked = pm.response.json().ranked;",
+                  "  ranked.forEach(function (r, i) { pm.expect(r.score).to.be.within(0, 1); pm.expect(r.rank).to.eql(i + 1); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - API Documentation",
+      "item": [
+        {
+          "name": "GET /openapi.json",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/openapi.json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "openapi.json"
+              ]
+            },
+            "description": "OpenAPI schema. Disabled (404) when SKINFIT_AI_APP_ENV=production."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[docs] openapi available in non-production', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[docs] rank path present', function () { pm.expect(pm.response.json().paths).to.have.property('/api/v1/rank'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "GET /docs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/docs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "docs"
+              ]
+            },
+            "description": "Swagger UI. Disabled (404) when SKINFIT_AI_APP_ENV=production."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[docs] swagger ui available in non-production', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}

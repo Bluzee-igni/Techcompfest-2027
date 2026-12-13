@@ -1,0 +1,8 @@
+case,expected,executed_in_this_notebook,reason
+Python timeout,Fallback Laravel penuh,False,Memerlukan integrasi Laravel/Python atau fixture kontrak aktual; notebook ini hanya simulasi offline.
+409 taxonomy mismatch,Tolak respons dan fallback,False,Memerlukan integrasi Laravel/Python atau fixture kontrak aktual; notebook ini hanya simulasi offline.
+Unknown product ID,Tolak seluruh respons,False,Memerlukan integrasi Laravel/Python atau fixture kontrak aktual; notebook ini hanya simulasi offline.
+Duplicate product ID,Tolak seluruh respons,False,Memerlukan integrasi Laravel/Python atau fixture kontrak aktual; notebook ini hanya simulasi offline.
+Absent ID without Laravel-proven avoided exclusion,Tolak respons dan fallback,False,Memerlukan integrasi Laravel/Python atau fixture kontrak aktual; notebook ini hanya simulasi offline.
+Avoided material,Kandidat dikeluarkan sebelum ranking,False,Memerlukan integrasi Laravel/Python atau fixture kontrak aktual; notebook ini hanya simulasi offline.
+No material data,Skor netral hanya jika kontrak memang menetapkannya; beri missing-data reason,False,Memerlukan integrasi Laravel/Python atau fixture kontrak aktual; notebook ini hanya simulasi offline.

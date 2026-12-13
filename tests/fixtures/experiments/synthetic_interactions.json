@@ -1,0 +1,22 @@
+{
+  "metadata": {
+    "synthetic": true,
+    "description": "Hand-written synthetic fixture for pipeline tests ONLY. Not real user behavior, not for training or quality claims.",
+    "catalog_item_ids": ["synthetic-prod-a", "synthetic-prod-b", "synthetic-prod-c"]
+  },
+  "records": [
+    {"user_id": "synthetic-user-1", "item_id": "synthetic-prod-a", "interaction_type": "liked", "timestamp": "2026-01-01T10:00:00+00:00", "event_id": "evt-001", "rating": 5.0},
+    {"user_id": "synthetic-user-1", "item_id": "synthetic-prod-a", "interaction_type": "liked", "timestamp": "2026-01-01T10:00:00+00:00", "event_id": "evt-001", "rating": 5.0},
+    {"user_id": "synthetic-user-2", "item_id": "synthetic-prod-b", "interaction_type": "liked", "timestamp": "2026-01-05T10:00:00+00:00", "event_id": "evt-002"},
+    {"user_id": "synthetic-user-1", "item_id": "synthetic-prod-b", "interaction_type": "disliked", "timestamp": "2026-01-15T10:00:00+00:00", "event_id": "evt-003"},
+    {"user_id": "synthetic-user-1", "item_id": "synthetic-prod-a", "interaction_type": "selected", "timestamp": "2026-01-20T10:00:00+00:00", "event_id": "evt-004"},
+    {"user_id": "synthetic-user-2", "item_id": "synthetic-prod-c", "interaction_type": "rejected", "timestamp": "2026-01-25T10:00:00+00:00", "event_id": "evt-005"},
+    {"user_id": "synthetic-user-2", "item_id": "synthetic-prod-a", "interaction_type": "liked", "timestamp": "2026-02-01T10:00:00+00:00", "event_id": "evt-006"},
+    {"user_id": "synthetic-user-1", "item_id": "synthetic-prod-c", "interaction_type": "liked", "timestamp": "2026-02-10T10:00:00+00:00", "event_id": "evt-007"},
+    {"user_id": "synthetic-user-2", "item_id": "synthetic-prod-a", "interaction_type": "disliked", "timestamp": "2026-02-20T10:00:00+00:00", "event_id": "evt-008"},
+    {"user_id": "synthetic-user-1", "item_id": "synthetic-prod-b", "interaction_type": "liked", "timestamp": "2026-03-01T10:00:00+00:00", "event_id": "evt-009"},
+    {"user_id": "synthetic-user-1", "item_id": "synthetic-prod-c", "interaction_type": "selected", "timestamp": "2026-03-10T10:00:00+00:00", "event_id": "evt-010"},
+    {"user_id": "synthetic-user-2", "item_id": "synthetic-prod-a", "interaction_type": "viewed", "timestamp": "2026-03-15T10:00:00+00:00", "event_id": "evt-011"},
+    {"user_id": "synthetic-user-2", "item_id": "synthetic-prod-b", "interaction_type": "liked", "timestamp": "2026-03-20T10:00:00+00:00"}
+  ]
+}

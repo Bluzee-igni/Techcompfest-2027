@@ -1,0 +1,4 @@
+mode,overlap_pen,total_slots,unique_products,uniqueness_ratio_pct,asos_share_pct,wfc_share_pct,top3_jaccard_vs_NoDiv,mean_cb_score,mean_f_mat,soft_color_miss,soft_price_miss
+CB_NoDiv,0.0,83,45,54.2,72.3,27.7,1.0,0.8792,0.8619,0,0
+CB_Div_Light,0.02,78,54,69.2,79.5,20.5,0.698,0.8736,0.8559,0,0
+CB_Div_Strong,0.1,71,54,76.1,80.3,19.7,0.658,0.877,0.8611,0,0
