@@ -34,27 +34,28 @@ Di luar scope (catat sebagai limitation): stage baru, F-01 human evaluation, bro
 - Python repo di-commit dan di-push ke `origin/main` (T2). Submission = opsi copy folder: di T5 salin `skinfit-ai` menjadi `ai-service/` di repo Laravel dan compose memakai `AI_BUILD_CONTEXT=./ai-service`; `PythonContractHarnessTest.php` disesuaikan saat itu.
 - `docker-compose.prod.yml` TIDAK diubah sampai hosting ditentukan.
 - Port Python eksplisit `8001`.
-- F-07 ditutup di T4 dengan keputusan: sumber kebenaran mapping = Python.
+- F-07 = CLOSED (T4). Keputusan: sumber kebenaran mapping = Python (`skinfit-ai/src/skinfit_ai/etl/mappings.py`).
+- Rank Python lewat flag `SKINFIT_AI_RANK_ENABLED` (default false); diaktifkan untuk demo di T4/T5; meta `ranking_source` tersedia untuk UI.
+- Timeout rank final: pertahankan `SKINFIT_AI_RANK_TIMEOUT_SECONDS=2` (live lokal 20 panggilan: min 1 ms, median 1 ms, p95 3 ms, max 3 ms; panggilan pertama 18 ms).
 
 ## 4. Status repo (update tiap tugas)
-- Python: branch `main`, HEAD `bda46a7` (initial commit, 236 file, pushed ke `origin/main`), pernah commit? ya; `Dockerfile`/`.dockerignore` T2 masih lokal uncommitted (izin commit hanya langkah 1). tests `481 passed, 18 skipped, 1 warning` (`pytest -q`, tanpa env live, 2026-12-13 22:55 WIB). Docker build/run container: belum diverifikasi (permission denied ke daemon).
-- Laravel: branch `feat/data-normalization`, HEAD `3ef5047`, perubahan uncommitted 64 (24 deleted, 10 modified, 30 untracked); T2 hanya mengubah `infra/compose.yml`, `.env.example`, `.env.production.example`; tidak di-commit/push. Tracking `origin/feat/data-normalization`.
-- Baseline terakhir yang diketahui otak: Python 481 passed/18 skipped (tanpa env), 497 passed/2 skipped (live); Laravel full 262 passed/10 skipped; NV-02 closed; F-07 open; F-01 dilepas.
+- Python: branch `main`, HEAD `b90bf5a` (238 file tracked, pushed ke `origin/main`); `Dockerfile`/`.dockerignore` sudah ter-commit di T2b. tests terakhir `481 passed, 18 skipped, 1 warning` (`pytest -q`, tanpa env live, 2026-12-13 22:55 WIB); T3 tidak mengubah kode Python. Docker build/run container: belum diverifikasi (permission denied ke daemon).
+- Laravel: branch `feat/data-normalization`, HEAD `3ef5047`, perubahan uncommitted 68 (24 deleted, 12 modified, 32 untracked); tidak di-commit/push. T4 hanya menambah `PythonRankLiveSmokeTest.php` dan komentar sumber di `config/material_aliases.php`. Live smoke (env on): 4 passed. Full tanpa live (post-T4): `270 passed, 14 skipped` (10 skipped lama MySQL + 4 live skipped; tanpa failure baru).
+- Baseline terakhir yang diketahui otak: Python 481 passed/18 skipped (tanpa env), 497 passed/2 skipped (live); Laravel full 262 passed/10 skipped (pre-T3), 270 passed/10 skipped (post-T3, live off), 270 passed/14 skipped (post-T4, live off); NV-02 closed; F-07 CLOSED; F-01 dilepas.
 
 ## 5. Rencana tugas
 - T1 Audit wiring & deploy (read-only) — DONE (2026-12-13)
-- T2 Containerize Python service (image slim, healthcheck, env) — BLOCKED (Dockerfile/compose dibuat; build/run container belum diverifikasi: permission denied ke `/var/run/docker.sock`)
-- T3 Wiring Laravel→Python + flag + fallback — TODO
-- T4 Smoke test live Laravel↔Python + tutup F-07 — TODO
+- T2 Containerize Python service (image slim, healthcheck, env) — BLOCKED (Dockerfile/compose dibuat dan ter-commit; build/run container belum diverifikasi: permission denied ke `/var/run/docker.sock`)
+- T3 Wiring Laravel→Python + flag + fallback — DONE (flag default false; fallback V2; full test 270 passed/10 skipped)
+- T4 Smoke test live Laravel↔Python + tutup F-07 — DONE (live 4 passed; latency p95 3 ms; F-07 CLOSED)
 - T5 Cek jalur demo + README AI singkat — TODO
 - T6 Handoff ke UI (kontrak respons untuk UI) — TODO
 
 ## 6. Isu terbuka
-- F-07: OPEN, bukti siap ditutup di T4. `src/skinfit_ai/etl/mappings.py` byte-identik dengan `git show HEAD:data-pipeline/mappings.py` (blob `fcc5476229e73db9a1a60dcad3b66aefb84c0f15`; sha256 `2c58f4ad...`). Golden fixtures Python mematok blob itu. Tidak ada kode Laravel yang membaca file tersebut; referensi di `config/material_aliases.php`, test, dan view hanya komentar/docblock.
 - Bukti pembersihan: 24 file `data-pipeline` + `docs/AI` terhapus sebagai perubahan working tree (`.D`, belum di-commit). HEAD masih berisi file; commit terakhir mapping `57cfbb5` (2026-11-25), `docs/AI/README.md` `3ef5047` (2026-12-08, nathavielathalitaaa). Reflog tidak mencatat commit penghapusan; aktor/waktu hapus unstaged tidak bisa dibuktikan dari git. Identitas git lokal = nathavielathalitaaa. Dokumen stage-16..20 memang dihapus di commit `3ef5047` (commit kita).
-- Python initial commit selesai (`bda46a7`, 236 file, pushed). Perubahan T2 (`Dockerfile`, `.dockerignore`, HANDOFF) masih lokal uncommitted karena izin commit hanya langkah 1; perlu keputusan/commit lanjutan dari Lala.
+- Python T2b selesai di-commit (`b90bf5a`: `Dockerfile`, `.dockerignore`, HANDOFF; pushed). Sisa blocker T2 hanya verifikasi build/run container karena Docker daemon tidak bisa diakses user ini.
 - Port: compose sekarang eksplisit `8001` (`http://ai:8001`). Default Laravel `SKINFIT_AI_BASE_URL` tetap `http://127.0.0.1:8000` bila env tidak di-set; deploy wajib set eksplisit.
-- Env contoh Laravel sudah ditambah (`SKINFIT_AI_*`, `SKINFIT_TAXONOMY_VERSION=1.0.0`, `AI_BUILD_CONTEXT`) dengan token kosong; nilai asli tetap harus diset di env deploy. Belum ada feature flag rekomendasi Python; serializer/validator masih harness-only dan `ProfileInferenceClient` hanya untuk `/profile/infer`.
+- Env contoh Laravel sudah ditambah (`SKINFIT_AI_*`, `SKINFIT_TAXONOMY_VERSION=1.0.0`, `AI_BUILD_CONTEXT`, `SKINFIT_AI_RANK_ENABLED=false`, `SKINFIT_AI_RANK_TIMEOUT_SECONDS=2`) dengan token kosong; nilai asli tetap harus diset di env deploy. Wiring rank Python selesai di T3 (flag default false, fallback V2, meta `ranking_source`); smoke live Laravel↔Python selesai di T4 tanpa Docker. `ProfileInferenceClient` tetap hanya untuk `/profile/infer` dan belum ada caller produksi.
 - Deploy: `infra/compose.yml` sudah punya service `ai` (internal `8001`, healthcheck `/ready`, tanpa `depends_on` dari app). `docker-compose.prod.yml` sengaja tidak diubah sampai hosting ditentukan (masih maps `${APP_PORT:-80}:80` ke container `:8080`). `docker compose -f infra/compose.yml config` di repo gagal karena `infra/env/app.env`/`mysql.env` belum ada; syntax terverifikasi OK pada salinan temp di `/tmp/opencode`.
 - Docker verification blocker: `docker build -t skinfit-ai:test .` gagal `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`; user bukan anggota grup `docker`, `sudo -n` butuh autentikasi interaktif. Curl/container test = belum diverifikasi.
 - `.env` Laravel berisi nilai rahasia: jangan di-commit/dibagikan.
@@ -62,6 +63,12 @@ Di luar scope (catat sebagai limitation): stage baru, F-01 human evaluation, bro
 
 ## 7. Log (terbaru di atas, maks 8 baris/entri)
 Format: [tanggal jam] Tn — hasil — file diubah — test (passed/failed/skipped) — commit — next/blocker
+
+[2026-12-13 23:08] T4 — smoke LIVE lulus tanpa Docker; urutan Python berbeda nyata (V2 rank_a,rank_b,rank_c vs Python rank_b,rank_c,rank_a); latency 20x min1/med1/p95 3/max3 ms; F-07 CLOSED (mapping sha256 2c58f4ad identik, grep data-pipeline hanya komentar) — PythonRankLiveSmokeTest.php, config/material_aliases.php (komentar), HANDOFF.md — live 4 passed; full 270 passed/14 skipped (live off) — docs commit Python; Laravel tidak di-commit — next T5 demo path + README
+
+[2026-12-13 23:02] T3 — wiring rank Laravel→Python selesai (flag default false, fallback V2, meta ranking_source); full Laravel 270p/10s post vs 262p/10s pre — PythonRankClient.php, V2RecommendationService.php, config/skinfit_python.php, .env*.example, infra/compose.yml, PythonRankIntegrationTest.php, HANDOFF.md — 270 passed/10 skipped — no Laravel commit; Python b90bf5a — next T4 smoke live + F-07
+
+[2026-12-13 23:02] T2b — docker ps permission denied (container belum diverifikasi); commit Dockerfile/.dockerignore/HANDOFF b90bf5a pushed — Dockerfile, .dockerignore, HANDOFF.md — pytest tidak dijalankan ulang — b90bf5a — blocker: akses Docker daemon
 
 [2026-12-13 22:55] T2 — initial commit+push skinfit-ai bda46a7 (236 file); Dockerfile/compose dibuat; compose syntax OK (temp copy); pytest 481p/18s — .gitignore, Dockerfile, .dockerignore, Laravel infra/compose.yml + .env*.example, HANDOFF.md — 481 passed/18 skipped/1 warning — bda46a7 (Python only) — blocker: docker build permission denied, container belum diverifikasi
 
