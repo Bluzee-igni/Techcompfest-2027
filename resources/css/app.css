@@ -9,9 +9,7 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 
     --font-serif:
         'Playfair Display', Georgia, Cambria, 'Times New Roman', Times, serif;
@@ -19,13 +17,13 @@
         'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui,
         sans-serif;
 
-    --color-navy: #1b2436;
-    --color-navy-hover: #121926;
-    --color-linen: #f4f0e7;
+    --color-navy: #1C2940;
+    --color-navy-hover: #141F31;
+    --color-linen: #F4F0E8;
     --color-linen-deep: #eae3d5;
-    --color-mist: #eaeff4;
+    --color-mist: #E9EDF2;
     --color-ivory: #fffefa;
-    --color-ink: #1b2436;
+    --color-ink: #292D35;
     --color-ink-muted: #5b6577;
     --color-border-warm: #e6e1d6;
     --color-border-cool: #d8dee6;
@@ -107,74 +105,75 @@
 
 :root {
     color-scheme: light;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --background: #F4F0E8;
+    --foreground: #292D35;
+    --card: #FFFFFF;
+    --card-foreground: #292D35;
+    --popover: #FFFFFF;
+    --popover-foreground: #292D35;
+    --primary: #1C2940;
+    --primary-foreground: #FFFFFF;
+    --secondary: #E9EDF2;
+    --secondary-foreground: #1C2940;
+    --muted: #E9EDF2;
+    --muted-foreground: #5C6B80;
+    --accent: #E9EDF2;
+    --accent-foreground: #1C2940;
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
+    --border: #D8D5CE;
+    --input: #D8D5CE;
+    --ring: #1C2940;
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --sidebar: #FFFFFF;
+    --sidebar-foreground: #292D35;
+    --sidebar-primary: #1C2940;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #E9EDF2;
+    --sidebar-accent-foreground: #1C2940;
+    --sidebar-border: #E4E1DA;
+    --sidebar-ring: #1C2940;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    color-scheme: dark;
+    --background: #0F1725;
+    --foreground: #EBF0F7;
+    --card: #162133;
+    --card-foreground: #EBF0F7;
+    --popover: #162133;
+    --popover-foreground: #EBF0F7;
+    --primary: #E8EEF7;
+    --primary-foreground: #141E30;
+    --secondary: #1E2C42;
+    --secondary-foreground: #E2EAF4;
+    --muted: #1B273B;
+    --muted-foreground: #9FB0C7;
+    --accent: #1E2D45;
+    --accent-foreground: #EBF0F7;
+    --destructive: oklch(0.55 0.19 25);
+    --destructive-foreground: #FFE4E6;
+    --border: #273752;
+    --input: #273752;
+    --ring: #8FA8C8;
+    --chart-1: oklch(0.62 0.19 250);
+    --chart-2: oklch(0.7 0.16 162);
+    --chart-3: oklch(0.77 0.18 70);
+    --chart-4: oklch(0.65 0.22 304);
+    --chart-5: oklch(0.65 0.21 16);
+    --sidebar: #131D2E;
+    --sidebar-foreground: #EBF0F7;
+    --sidebar-primary: #2B4166;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #1C2A40;
+    --sidebar-accent-foreground: #EBF0F7;
+    --sidebar-border: #24334D;
+    --sidebar-ring: #8FA8C8;
 }
 
 @layer base {
@@ -238,6 +237,14 @@
     --muted-foreground: #5b6577;
 }
 
+.dark .editorial-surface {
+    color-scheme: dark;
+    --background: #0F1725;
+    --foreground: #EBF0F7;
+    --border: #273752;
+    --muted-foreground: #9FB0C7;
+}
+
 .editorial-surface input:-webkit-autofill,
 .editorial-surface input:-webkit-autofill:hover,
 .editorial-surface input:-webkit-autofill:focus,
@@ -246,6 +253,15 @@
     -webkit-text-fill-color: #1b2436;
     caret-color: #1b2436;
     transition: background-color 5000s ease-in-out 0s;
+}
+
+.dark .editorial-surface input:-webkit-autofill,
+.dark .editorial-surface input:-webkit-autofill:hover,
+.dark .editorial-surface input:-webkit-autofill:focus,
+.dark .editorial-surface input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #162133 inset;
+    -webkit-text-fill-color: #ebf0f7;
+    caret-color: #ebf0f7;
 }
 
 .brand-lockup-vt {

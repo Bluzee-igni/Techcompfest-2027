@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Head, useForm, router } from '@inertiajs/react';
+import { useState } from 'react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,6 +13,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { ShieldCheck, RotateCcw, Save, Sparkles, Info, X, AlertTriangle } from 'lucide-react';
 import {
     ComfortProfile,
@@ -26,6 +34,8 @@ interface Props {
 
 export default function ComfortProfileEdit({ profile }: Props) {
     const [avoidedInput, setAvoidedInput] = useState('');
+    const [showResetDialog, setShowResetDialog] = useState(false);
+    const [isResetting, setIsResetting] = useState(false);
 
     const { data, setData, put, processing, errors, recentlySuccessful } =
         useForm({
@@ -129,13 +139,16 @@ export default function ComfortProfileEdit({ profile }: Props) {
     };
 
     const handleReset = () => {
-        if (
-            confirm(
-                'Apakah Anda yakin ingin mereset seluruh preferensi kenyamanan ini?',
-            )
-        ) {
-            router.delete('/profile/comfort');
-        }
+        if (isResetting) return;
+        setIsResetting(true);
+        router.delete('/profile/comfort', {
+            onSuccess: () => {
+                setShowResetDialog(false);
+            },
+            onFinish: () => {
+                setIsResetting(false);
+            },
+        });
     };
 
     return (
@@ -149,21 +162,24 @@ export default function ComfortProfileEdit({ profile }: Props) {
 
             <div className="mx-auto max-w-4xl space-y-6">
                 <div>
-                    <div className="mb-1 flex items-center gap-2">
+                    <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                         <Badge
                             variant="outline"
                             className="border-primary/30 text-primary"
                         >
-                            F1: Preferensi Kenyamanan Pribadi
+                            Preferensi Kenyamanan Pribadi
                         </Badge>
+                        <Link href="/onboarding">
+                            <Badge variant="secondary" className="cursor-pointer hover:bg-secondary/80">
+                                Isi Ulang via Kuis Cepat (Ya/Tidak) &rarr;
+                            </Badge>
+                        </Link>
                     </div>
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                    <h1 className="font-editorial-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                         Profil Preferensi Kenyamanan
                     </h1>
                     <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                        Atur pemicu kenyamanan dan potongan busana favorit Anda.
-                        Sistem menggunakan data ini secara transparan untuk
-                        menyaring rekomendasi pakaian harian yang paling nyaman.
+                        Atur pemicu ketidaknyamanan dan potongan baju favoritmu agar SkinFit bisa menyaring pilihan yang kurang pas.
                     </p>
                 </div>
 
@@ -186,9 +202,7 @@ export default function ComfortProfileEdit({ profile }: Props) {
                                 Pemicu Kenyamanan Kulit & Kain
                             </CardTitle>
                             <CardDescription>
-                                Pilih kondisi atau karakter bahan pakaian yang
-                                biasanya membuat Anda merasa kurang nyaman saat
-                                beraktivitas:
+                                Pilih hal yang sering bikin kulitmu tidak nyaman saat berpakaian:
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
@@ -268,9 +282,7 @@ export default function ComfortProfileEdit({ profile }: Props) {
                                 Preferensi Potongan & Siluet Busana
                             </CardTitle>
                             <CardDescription>
-                                Tentukan gaya potongan pakaian yang paling
-                                mendukung sirkulasi udara dan kebebasan gerak
-                                Anda:
+                                Pilih potongan pakaian yang paling terasa lega dan bebas bergerak:
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -386,9 +398,8 @@ export default function ComfortProfileEdit({ profile }: Props) {
                             <div className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50/40 p-2.5 text-[11px] text-amber-900 dark:border-amber-800 dark:bg-amber-950/20 dark:text-amber-200">
                                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                                 <span>
-                                    Bahan yang tidak dikenali sistem akan ditandai sebagai <em>unresolved</em> dan
-                                    preferensi penghindaran tidak dapat dijamin sepenuhnya. Gunakan nama bahan umum
-                                    (misalnya: wol, nilon, poliester, akrilik).
+                                    Istilah yang belum ada di kamus bahan mungkin tidak tersaring sempurna.
+                                    Pakai nama bahan umum seperti wol, nilon, poliester, atau akrilik.
                                 </span>
                             </div>
                         </CardContent>
@@ -408,7 +419,7 @@ export default function ComfortProfileEdit({ profile }: Props) {
                                     setData('notes', e.target.value)
                                 }
                                 rows={3}
-                                placeholder="Tuliskan pengalaman atau preferensi kenyamanan tambahan Anda (misalnya lebih menyukai kain katun organik untuk cuaca panas)..."
+                                placeholder="Tulis preferensi tambahanmu di sini, misalnya lebih suka katun tipis untuk cuaca panas..."
                                 className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
                             />
                             {errors.notes && (
@@ -425,7 +436,8 @@ export default function ComfortProfileEdit({ profile }: Props) {
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={handleReset}
+                                onClick={() => setShowResetDialog(true)}
+                                disabled={isResetting}
                                 className="w-full text-muted-foreground hover:text-destructive sm:w-auto"
                             >
                                 <RotateCcw className="mr-2 h-4 w-4" /> Reset
@@ -451,6 +463,25 @@ export default function ComfortProfileEdit({ profile }: Props) {
                     </div>
                 </form>
             </div>
+
+            <Dialog open={showResetDialog} onOpenChange={(open) => { if (!isResetting) setShowResetDialog(open); }}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Reset seluruh profil kenyamanan?</DialogTitle>
+                        <DialogDescription>
+                            Semua preferensi yang kamu simpan — termasuk pemicu kenyamanan, potongan busana, dan bahan yang dihindari — akan dihapus. Kamu bisa mengisinya kembali kapan saja.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="secondary" onClick={() => setShowResetDialog(false)} disabled={isResetting}>
+                            Batal
+                        </Button>
+                        <Button variant="destructive" onClick={handleReset} disabled={isResetting}>
+                            {isResetting ? 'Mereset...' : 'Reset'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }

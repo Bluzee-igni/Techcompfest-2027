@@ -86,6 +86,8 @@ export interface ComfortProfile {
     trigger_preferences: TriggerPreference[];
     other_trigger_note?: string | null;
     fit_preferences: FitPreference[];
+    avoided_fits?: string[];
+    breathability_preference?: 'high' | 'standard' | null;
     preferred_materials?: string[];
     avoided_materials?: string[];
     preferred_colors?: string[];
@@ -93,6 +95,7 @@ export interface ComfortProfile {
     strict_price_filter?: boolean;
     strict_exclude_all_layers?: boolean;
     notes?: string | null;
+    default_region_code?: string | null;
 }
 
 // ============================================================
@@ -298,6 +301,8 @@ export interface V2RecommendationResponse {
     suggestions?: string[];
     // present on status=profile_incomplete
     message?: string;
+    // ranking engine used: 'python' = AI-ranked, 'v2' | 'v2_fallback' = rule-based
+    ranking_source?: 'python' | 'v2' | 'v2_fallback' | string;
 }
 
 // ============================================================

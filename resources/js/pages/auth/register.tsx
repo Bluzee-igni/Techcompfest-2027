@@ -73,13 +73,13 @@ export default function Register({ passwordRules }: Props) {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="name"
-                                        className="text-sm font-medium text-[#1B2436]"
+                                        className="text-sm font-medium text-[#1C2940] dark:text-[#EBF0F7]"
                                     >
                                         Nama Lengkap
                                     </Label>
                                     <div className="relative">
                                         <User
-                                            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#5B6577]"
+                                            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#5C6B80] dark:text-[#9FB0C7]"
                                             aria-hidden="true"
                                         />
                                         <Input
@@ -108,7 +108,7 @@ export default function Register({ passwordRules }: Props) {
                                             autoComplete="name"
                                             placeholder="Nama lengkap kamu"
                                             aria-invalid={Boolean(nameError)}
-                                            className="h-11 rounded-xl border-[#D8DEE6] bg-white pl-10 text-sm text-[#1B2436] placeholder:text-[#5B6577]/70 focus-visible:border-[#1B2436] focus-visible:ring-[#1B2436]/15"
+                                            className="h-11 rounded-xl border-[#D8DEE6] bg-white pl-10 text-sm text-[#1C2940] placeholder:text-[#5C6B80]/70 focus-visible:border-[#1C2940] focus-visible:ring-[#1C2940]/15 dark:border-[#273752] dark:bg-[#162133] dark:text-[#EBF0F7] dark:placeholder:text-[#9FB0C7]/70 dark:focus-visible:border-[#8FA8C8]"
                                         />
                                     </div>
                                     <div className="min-h-[20px]">
@@ -126,13 +126,13 @@ export default function Register({ passwordRules }: Props) {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="email"
-                                        className="text-sm font-medium text-[#1B2436]"
+                                        className="text-sm font-medium text-[#1C2940] dark:text-[#EBF0F7]"
                                     >
                                         Email
                                     </Label>
                                     <div className="relative">
                                         <Mail
-                                            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#5B6577]"
+                                            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#5C6B80] dark:text-[#9FB0C7]"
                                             aria-hidden="true"
                                         />
                                         <Input
@@ -160,7 +160,7 @@ export default function Register({ passwordRules }: Props) {
                                             autoComplete="email"
                                             placeholder="user@email.com"
                                             aria-invalid={Boolean(emailError)}
-                                            className="h-11 rounded-xl border-[#D8DEE6] bg-white pl-10 text-sm text-[#1B2436] placeholder:text-[#5B6577]/70 focus-visible:border-[#1B2436] focus-visible:ring-[#1B2436]/15"
+                                            className="h-11 rounded-xl border-[#D8DEE6] bg-white pl-10 text-sm text-[#1C2940] placeholder:text-[#5C6B80]/70 focus-visible:border-[#1C2940] focus-visible:ring-[#1C2940]/15 dark:border-[#273752] dark:bg-[#162133] dark:text-[#EBF0F7] dark:placeholder:text-[#9FB0C7]/70 dark:focus-visible:border-[#8FA8C8]"
                                         />
                                     </div>
                                     <div className="min-h-[20px]">
@@ -178,13 +178,13 @@ export default function Register({ passwordRules }: Props) {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="password"
-                                        className="text-sm font-medium text-[#1B2436]"
+                                        className="text-sm font-medium text-[#1C2940] dark:text-[#EBF0F7]"
                                     >
                                         Kata Sandi
                                     </Label>
                                     <div className="relative">
                                         <Lock
-                                            className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-[#5B6577]"
+                                            className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-[#5C6B80] dark:text-[#9FB0C7]"
                                             aria-hidden="true"
                                         />
                                         <PasswordInput
@@ -217,7 +217,7 @@ export default function Register({ passwordRules }: Props) {
                                             aria-invalid={Boolean(
                                                 passwordError,
                                             )}
-                                            className="h-11 rounded-xl border-[#D8DEE6] bg-white pl-10 text-sm text-[#1B2436] placeholder:text-[#5B6577]/70 focus-visible:border-[#1B2436] focus-visible:ring-[#1B2436]/15"
+                                            className="h-11 rounded-xl border-[#D8DEE6] bg-white pl-10 text-sm text-[#1C2940] placeholder:text-[#5C6B80]/70 focus-visible:border-[#1C2940] focus-visible:ring-[#1C2940]/15 dark:border-[#273752] dark:bg-[#162133] dark:text-[#EBF0F7] dark:placeholder:text-[#9FB0C7]/70 dark:focus-visible:border-[#8FA8C8]"
                                         />
                                     </div>
                                     <div className="min-h-[20px]">
@@ -235,13 +235,13 @@ export default function Register({ passwordRules }: Props) {
                                 <div className="grid gap-1.5">
                                     <Label
                                         htmlFor="password_confirmation"
-                                        className="text-sm font-medium text-[#1B2436]"
+                                        className="text-sm font-medium text-[#1C2940] dark:text-[#EBF0F7]"
                                     >
                                         Konfirmasi Kata Sandi
                                     </Label>
                                     <div className="relative">
                                         <Lock
-                                            className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-[#5B6577]"
+                                            className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-[#5C6B80] dark:text-[#9FB0C7]"
                                             aria-hidden="true"
                                         />
                                         <PasswordInput
@@ -269,7 +269,7 @@ export default function Register({ passwordRules }: Props) {
                                             placeholder="Ulangi kata sandi"
                                             passwordrules={passwordRules}
                                             aria-invalid={Boolean(confirmError)}
-                                            className="h-11 rounded-xl border-[#D8DEE6] bg-white pl-10 text-sm text-[#1B2436] placeholder:text-[#5B6577]/70 focus-visible:border-[#1B2436] focus-visible:ring-[#1B2436]/15"
+                                            className="h-11 rounded-xl border-[#D8DEE6] bg-white pl-10 text-sm text-[#1C2940] placeholder:text-[#5C6B80]/70 focus-visible:border-[#1C2940] focus-visible:ring-[#1C2940]/15 dark:border-[#273752] dark:bg-[#162133] dark:text-[#EBF0F7] dark:placeholder:text-[#9FB0C7]/70 dark:focus-visible:border-[#8FA8C8]"
                                         />
                                     </div>
                                     <div className="min-h-[20px]">
@@ -297,7 +297,7 @@ export default function Register({ passwordRules }: Props) {
                                 </MorphButton>
                             </div>
 
-                            <div className="pt-2 text-center text-sm text-[#5B6577]">
+                            <div className="pt-2 text-center text-sm text-[#5C6B80] dark:text-[#9FB0C7]">
                                 Sudah punya akun?{' '}
                                 <TextLink
                                     href={login()}
@@ -305,7 +305,7 @@ export default function Register({ passwordRules }: Props) {
                                     preserveScroll
                                     preserveState
                                     tabIndex={6}
-                                    className="font-semibold text-[#1B2436]"
+                                    className="font-semibold text-[#1C2940] dark:text-[#EBF0F7]"
                                 >
                                     Masuk di sini
                                 </TextLink>

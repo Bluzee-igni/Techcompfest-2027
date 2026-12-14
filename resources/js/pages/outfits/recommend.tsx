@@ -136,7 +136,7 @@ export default function OutfitRecommend({
                                 variant="outline"
                                 className="border-primary/30 text-primary"
                             >
-                                Fitur P0: F3 Perencana Busana
+                                Perencana Busana
                             </Badge>
                             {hasComfortProfile ? (
                                 <Badge
@@ -170,7 +170,7 @@ export default function OutfitRecommend({
                     <div className="flex items-center gap-2">
                         <Link href="/planner/v2">
                             <Button variant="outline" size="sm" className="border-blue-300 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/20">
-                                Coba V2 (AI) <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                Coba Versi AI <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                             </Button>
                         </Link>
                         <Link href="/outfits">

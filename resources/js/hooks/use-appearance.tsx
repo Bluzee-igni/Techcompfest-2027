@@ -10,8 +10,7 @@ export type UseAppearanceReturn = {
 };
 
 const listeners = new Set<() => void>();
-let currentAppearance: Appearance = 'system';
-let editorialLightLocks = 0;
+let currentAppearance: Appearance = 'light';
 
 const prefersDark = (): boolean => {
     if (typeof window === 'undefined') {
@@ -32,25 +31,23 @@ const setCookie = (name: string, value: string, days = 365): void => {
 
 const getStoredAppearance = (): Appearance => {
     if (typeof window === 'undefined') {
-        return 'system';
+        return 'light';
     }
 
-    return (localStorage.getItem('appearance') as Appearance) || 'system';
-};
-
-const isDarkMode = (appearance: Appearance): boolean => {
-    return appearance === 'dark' || (appearance === 'system' && prefersDark());
-};
-
-const isEditorialLightForced = (): boolean => {
-    if (editorialLightLocks > 0) {
-        return true;
+    const stored = localStorage.getItem('appearance') as Appearance | null;
+    if (stored === 'dark' || stored === 'light' || stored === 'system') {
+        return stored;
     }
 
-    return (
-        typeof document !== 'undefined' &&
-        document.documentElement.hasAttribute('data-editorial-light')
-    );
+    return 'light';
+};
+
+const resolveMode = (appearance: Appearance): ResolvedAppearance => {
+    if (appearance === 'system') {
+        return prefersDark() ? 'dark' : 'light';
+    }
+
+    return appearance === 'dark' ? 'dark' : 'light';
 };
 
 const applyTheme = (appearance: Appearance): void => {
@@ -58,34 +55,25 @@ const applyTheme = (appearance: Appearance): void => {
         return;
     }
 
-    const isDark = isEditorialLightForced() ? false : isDarkMode(appearance);
+    const resolved = resolveMode(appearance);
+    const isDark = resolved === 'dark';
 
+    document.documentElement.removeAttribute('data-editorial-light');
     document.documentElement.classList.toggle('dark', isDark);
-    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    document.documentElement.style.colorScheme = resolved;
 };
 
+/** Kept for backward compatibility; themes now adapt seamlessly in both light and dark modes. */
 export function acquireEditorialLightChrome(): void {
-    editorialLightLocks += 1;
-
     if (typeof document !== 'undefined') {
-        document.documentElement.setAttribute('data-editorial-light', 'true');
-        document.documentElement.classList.remove('dark');
-        document.documentElement.style.colorScheme = 'light';
+        applyTheme(currentAppearance);
     }
 }
 
 export function releaseEditorialLightChrome(): void {
-    editorialLightLocks = Math.max(0, editorialLightLocks - 1);
-
-    // Defer restoration by a microtask so StrictMode remounts or editorial-to-editorial transitions never flash dark chrome.
-    queueMicrotask(() => {
-        if (editorialLightLocks > 0 || typeof document === 'undefined') {
-            return;
-        }
-
-        document.documentElement.removeAttribute('data-editorial-light');
+    if (typeof document !== 'undefined') {
         applyTheme(currentAppearance);
-    });
+    }
 }
 
 const subscribe = (callback: () => void) => {
@@ -104,7 +92,12 @@ const mediaQuery = (): MediaQueryList | null => {
     return window.matchMedia('(prefers-color-scheme: dark)');
 };
 
-const handleSystemThemeChange = (): void => applyTheme(currentAppearance);
+const handleSystemThemeChange = (): void => {
+    if (currentAppearance === 'system') {
+        applyTheme('system');
+        notify();
+    }
+};
 
 export function initializeTheme(): void {
     if (typeof window === 'undefined') {
@@ -112,14 +105,13 @@ export function initializeTheme(): void {
     }
 
     if (!localStorage.getItem('appearance')) {
-        localStorage.setItem('appearance', 'system');
-        setCookie('appearance', 'system');
+        localStorage.setItem('appearance', 'light');
+        setCookie('appearance', 'light');
     }
 
     currentAppearance = getStoredAppearance();
     applyTheme(currentAppearance);
 
-    // Set up system theme change listener
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
@@ -127,20 +119,15 @@ export function useAppearance(): UseAppearanceReturn {
     const appearance: Appearance = useSyncExternalStore(
         subscribe,
         () => currentAppearance,
-        () => 'system',
+        () => 'light',
     );
 
-    const resolvedAppearance: ResolvedAppearance = isDarkMode(appearance)
-        ? 'dark'
-        : 'light';
+    const resolvedAppearance: ResolvedAppearance = resolveMode(appearance);
 
     const updateAppearance = (mode: Appearance): void => {
         currentAppearance = mode;
 
-        // Store in localStorage for client-side persistence...
         localStorage.setItem('appearance', mode);
-
-        // Store in cookie for SSR...
         setCookie('appearance', mode);
 
         applyTheme(mode);

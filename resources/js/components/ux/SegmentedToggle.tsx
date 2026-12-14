@@ -32,17 +32,17 @@ export function SegmentedToggle({
             role="tablist"
             aria-label={ariaLabel}
             className={cn(
-                'relative inline-flex items-center rounded-xl border border-[#E6E1D6] bg-[#F4F0E7] p-1',
+                'relative inline-flex items-center rounded-xl border border-[#E6E1D6] bg-[#F4F0E8] p-1 dark:border-[#273752] dark:bg-[#131D2E]',
                 className,
             )}
         >
             {options.map((option) => {
                 const isActive = option.value === activeValue;
                 const itemClasses = cn(
-                    'relative z-10 inline-flex min-h-9 min-w-[96px] items-center justify-center rounded-lg px-5 py-1.5 text-center text-sm font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#1B2436] focus-visible:outline-none',
+                    'relative z-10 inline-flex min-h-9 min-w-[96px] items-center justify-center rounded-lg px-5 py-1.5 text-center text-sm font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#1C2940] focus-visible:outline-none dark:focus-visible:ring-[#8FA8C8]',
                     isActive
                         ? 'text-white'
-                        : 'text-[#5B6577] hover:text-[#1B2436]',
+                        : 'text-[#5C6B80] hover:text-[#1C2940] dark:text-[#9FB0C7] dark:hover:text-[#EBF0F7]',
                 );
 
                 const activeBackground = isActive ? (
@@ -57,7 +57,7 @@ export function SegmentedToggle({
                                       damping: 34,
                                   }
                         }
-                        className="absolute inset-0 -z-10 rounded-lg bg-[#1B2436] shadow-xs"
+                        className="absolute inset-0 -z-10 rounded-lg bg-[#1C2940] shadow-xs dark:bg-[#2B4166]"
                         aria-hidden="true"
                     />
                 ) : null;

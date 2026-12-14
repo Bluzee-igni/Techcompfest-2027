@@ -13,7 +13,7 @@ export function HeroVisualSlot({ className }: SlotProps) {
     return (
         <div
             className={cn(
-                'editorial-card-elevation overflow-hidden rounded-3xl border border-[#E6E1D6] bg-white',
+                'editorial-card-elevation overflow-hidden rounded-3xl border border-[#E6E1D6] bg-white dark:border-[#273752] dark:bg-[#162133]',
                 className,
             )}
         >
@@ -22,10 +22,10 @@ export function HeroVisualSlot({ className }: SlotProps) {
                 alt="Pratinjau kombinasi busana katun dan linen lembut"
                 aspectClass="aspect-[5/4] min-h-[340px] sm:min-h-[420px] lg:min-h-[500px] xl:min-h-[540px]"
                 priority
-                className="rounded-3xl bg-white"
+                className="rounded-3xl bg-white dark:bg-[#162133]"
                 fallback={
                     <div
-                        className="flex h-full w-full items-center justify-center bg-[#FFFFFF]"
+                        className="flex h-full w-full items-center justify-center bg-[#FFFFFF] dark:bg-[#162133]"
                         aria-hidden="true"
                     />
                 }
@@ -42,7 +42,7 @@ export function AuthVisualSlot({ className }: SlotProps) {
     return (
         <div
             className={cn(
-                'editorial-card-elevation overflow-hidden rounded-3xl border border-[#E6E1D6] bg-[#FFFEFA]',
+                'editorial-card-elevation overflow-hidden rounded-3xl border border-[#E6E1D6] bg-[#FFFEFA] dark:border-[#273752] dark:bg-[#162133]',
                 className,
             )}
         >
@@ -51,10 +51,10 @@ export function AuthVisualSlot({ className }: SlotProps) {
                 alt="Ilustrasi tekstil lembut dan kombinasi pakaian nyaman"
                 aspectClass="aspect-[4/3]"
                 priority
-                className="rounded-3xl bg-[#FFFEFA]"
+                className="rounded-3xl bg-[#FFFEFA] dark:bg-[#162133]"
                 fallback={
                     <div
-                        className="flex h-full w-full items-center justify-center bg-[#FFFEFA]"
+                        className="flex h-full w-full items-center justify-center bg-[#FFFEFA] dark:bg-[#162133]"
                         aria-hidden="true"
                     />
                 }
@@ -102,12 +102,12 @@ export function RecommendationVisualSlot({
             alt={meta.alt}
             aspectClass="aspect-[4/3]"
             className={cn(
-                'rounded-2xl border border-[#E6E1D6]/70 bg-[#FFFEFA]',
+                'rounded-2xl border border-[#E6E1D6]/70 bg-[#FFFEFA] dark:border-[#273752] dark:bg-[#131D2E]',
                 className,
             )}
             fallback={
                 <div
-                    className="h-full w-full bg-[#FFFEFA]"
+                    className="h-full w-full bg-[#FFFEFA] dark:bg-[#131D2E]"
                     aria-hidden="true"
                 />
             }

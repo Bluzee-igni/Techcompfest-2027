@@ -1,59 +1,43 @@
-@php
-    $componentName = (string) ($page['component'] ?? '');
-    $isEditorialRoute =
-        request()->routeIs('home', 'login', 'register', 'password.*') ||
-        $componentName === 'welcome' ||
-        str_starts_with($componentName, 'auth/') ||
-        str_starts_with($componentName, 'errors/');
-@endphp
 <!DOCTYPE html>
 <html
     lang="{{ str_replace('_', '-', app()->getLocale()) }}"
-    @if ($isEditorialRoute)
-        data-editorial-light="true"
-    @endif
-    @class(['dark' => ! $isEditorialRoute && ($appearance ?? 'system') == 'dark'])
+    @class(['dark' => ($appearance ?? 'light') == 'dark'])
 >
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        {{-- Prevent flash of dark chrome on editorial routes while preserving appearance detection elsewhere --}}
+        {{-- Sync initial dark/light appearance before hydration to avoid flash --}}
         <script>
             (function() {
-                if (document.documentElement.hasAttribute('data-editorial-light')) {
-                    document.documentElement.classList.remove('dark');
-                    document.documentElement.style.colorScheme = 'light';
-                    return;
-                }
+                let stored = null;
+                try {
+                    stored = localStorage.getItem('appearance');
+                } catch (e) {}
 
-                const appearance = '{{ $appearance ?? "system" }}';
+                const appearance = stored || '{{ $appearance ?? "light" }}';
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const isDark = appearance === 'dark' || (appearance === 'system' && prefersDark);
 
-                if (appearance === 'system') {
-                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-                    if (prefersDark) {
-                        document.documentElement.classList.add('dark');
-                        document.documentElement.style.colorScheme = 'dark';
-                    }
-                }
+                document.documentElement.classList.toggle('dark', isDark);
+                document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
             })();
         </script>
 
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: oklch(1 0 0);
+                background-color: #F4F0E8;
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: #0F1725;
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png" sizes="192x192">
+        <link rel="apple-touch-icon" href="/favicon.png?v=3">
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,7 +48,7 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Skin-Aware Fashion Assistant') }}</title>
+            <title>{{ config('app.name', 'SkinFit') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

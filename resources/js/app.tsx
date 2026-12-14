@@ -1,5 +1,6 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { MotionConfig } from 'motion/react';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { ToasterProvider } from '@/components/ux/ToasterProvider';
 import { BRAND_CONFIG } from '@/config/brand';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -20,15 +21,18 @@ void createInertiaApp({
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
             default:
-                return AppLayout;
+                // Pages outside settings/ wrap themselves with AppLayout explicitly
+                return null;
         }
     },
     strictMode: true,
     withApp(app) {
         return (
             <MotionConfig reducedMotion="user">
-                {app}
-                <ToasterProvider />
+                <TooltipProvider delayDuration={0}>
+                    {app}
+                    <ToasterProvider />
+                </TooltipProvider>
             </MotionConfig>
         );
     },

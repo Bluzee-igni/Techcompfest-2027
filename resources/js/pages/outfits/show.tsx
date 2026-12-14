@@ -10,6 +10,14 @@ import {
     CardDescription,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { GarmentCard } from '@/components/skin-aware/garment-card';
 import { MissingDataAlert } from '@/components/skin-aware/missing-data-alert';
 import {
@@ -81,15 +89,21 @@ export default function OutfitShow({ outfit }: Props) {
 
     const [isEditingFeedback, setIsEditingFeedback] =
         useState(!existingFeedback);
+    const [showDeleteOutfitDialog, setShowDeleteOutfitDialog] = useState(false);
+    const [showDeleteFeedbackDialog, setShowDeleteFeedbackDialog] = useState(false);
 
     const handleDeleteOutfit = () => {
-        if (
-            confirm(
-                'Apakah Anda yakin ingin menghapus pakaian ini dari riwayat?',
-            )
-        ) {
-            router.delete(`/outfits/${outfit.id}`);
-        }
+        router.delete(`/outfits/${outfit.id}`);
+    };
+
+    const handleDeleteFeedback = () => {
+        if (!existingFeedback) return;
+        router.delete(`/feedback/${existingFeedback.id}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setIsEditingFeedback(true);
+            },
+        });
     };
 
     const handleToggleReason = (tag: FeedbackReasonTag) => {
@@ -111,18 +125,6 @@ export default function OutfitShow({ outfit }: Props) {
                 setIsEditingFeedback(false);
             },
         });
-    };
-
-    const handleDeleteFeedback = () => {
-        if (!existingFeedback) return;
-        if (confirm('Hapus catatan check-in ini?')) {
-            router.delete(`/feedback/${existingFeedback.id}`, {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setIsEditingFeedback(true);
-                },
-            });
-        }
     };
 
     return (
@@ -151,7 +153,7 @@ export default function OutfitShow({ outfit }: Props) {
                     <Button
                         variant="outline"
                         size="sm"
-                        onClick={handleDeleteOutfit}
+                        onClick={() => setShowDeleteOutfitDialog(true)}
                         className="text-muted-foreground hover:border-destructive/40 hover:text-destructive"
                     >
                         <Trash2 className="mr-1.5 h-4 w-4" /> Hapus Busana
@@ -220,7 +222,7 @@ export default function OutfitShow({ outfit }: Props) {
                                     {outfit.v2_context?.outfit_type && (
                                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                             <Badge variant="outline" className="border-blue-300 text-blue-600 text-[10px]">
-                                                Katalog V2
+                                                Berbasis Katalog Produk
                                             </Badge>
                                             <span className="capitalize">{outfit.v2_context.outfit_type.replace(/_/g, ' ')}</span>
                                         </div>
@@ -250,7 +252,7 @@ export default function OutfitShow({ outfit }: Props) {
                                                         <Badge variant="outline" className="text-[10px] capitalize">{product.category}</Badge>
                                                         {product.formal_verification_status === 'ratified'
                                                             ? <Badge variant="default" className="text-[10px]">Terverifikasi</Badge>
-                                                            : <Badge variant="secondary" className="text-[10px]">Belum diverifikasi formal</Badge>
+                                                            : <Badge variant="secondary" className="text-[10px]">Komposisi dari klaim vendor</Badge>
                                                         }
                                                     </div>
                                                     {product.price_amount != null && (
@@ -310,7 +312,7 @@ export default function OutfitShow({ outfit }: Props) {
                                 /* V2 outfit but product detail not available */
                                 <div className="rounded-xl border border-dashed border-border/60 p-6 text-center text-xs text-muted-foreground">
                                     <Package className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
-                                    <p>Informasi produk V2 tidak tersedia.</p>
+                                    <p>Informasi produk tidak tersedia.</p>
                                 </div>
                             )}
                         </div>
@@ -431,8 +433,7 @@ export default function OutfitShow({ outfit }: Props) {
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={handleDeleteFeedback}
-                                        className="h-7 text-xs text-muted-foreground hover:text-destructive"
+                                        onClick={() => setShowDeleteFeedbackDialog(true)}                                        className="h-7 text-xs text-muted-foreground hover:text-destructive"
                                     >
                                         <Trash2 className="mr-1 h-3 w-3" />{' '}
                                         Hapus Check-in
@@ -673,6 +674,46 @@ export default function OutfitShow({ outfit }: Props) {
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Dialog: hapus outfit */}
+            <Dialog open={showDeleteOutfitDialog} onOpenChange={setShowDeleteOutfitDialog}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Hapus outfit ini dari riwayat?</DialogTitle>
+                        <DialogDescription>
+                            Catatan outfit ini beserta data cuaca dan komposisi bahan yang tersimpan akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="secondary" onClick={() => setShowDeleteOutfitDialog(false)}>
+                            Batal
+                        </Button>
+                        <Button variant="destructive" onClick={handleDeleteOutfit}>
+                            Hapus
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Dialog: hapus catatan kenyamanan */}
+            <Dialog open={showDeleteFeedbackDialog} onOpenChange={setShowDeleteFeedbackDialog}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Hapus catatan kenyamanan ini?</DialogTitle>
+                        <DialogDescription>
+                            Catatan kenyamanan yang kamu isi untuk outfit ini akan dihapus. Kamu bisa mengisinya kembali kapan saja.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="secondary" onClick={() => setShowDeleteFeedbackDialog(false)}>
+                            Batal
+                        </Button>
+                        <Button variant="destructive" onClick={() => { handleDeleteFeedback(); setShowDeleteFeedbackDialog(false); }}>
+                            Hapus
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }

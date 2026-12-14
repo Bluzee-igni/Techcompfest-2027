@@ -33,44 +33,44 @@ const EXAMPLES: RecommendationExample[] = [
         id: 'linen-relaxed',
         variant: 'linen',
         status: 'Cocok',
-        title: 'Linen Relaxed Set',
-        combination: 'Kemeja Linen Alami • Celana Katun Potongan Relaxed',
+        title: 'Kemeja Linen Longgar',
+        combination: 'Kemeja Linen Alami · Celana Katun Longgar',
         reasonPrefix:
-            'Serat linen berongga membantu pelepasan panas tubuh di kelembapan ',
+            'Tenunan linen lebih renggang sehingga hawa panas cepat keluar saat udara lembap ',
         humidityPct: 68,
-        reasonSuffix: ', sementara potongan longgar mengurangi gesekan.',
-        attributes: '100% Linen • Ringan • Relaxed fit',
+        reasonSuffix: ', dan potongannya yang longgar mengurangi gesekan.',
+        attributes: '100% Linen · Ringan · Relaxed fit',
         breathability:
-            'Tinggi — serat flax berongga mempercepat pelepasan uap lembap.',
+            'Tinggi, kain tidak cepat pengap saat dipakai lama.',
         friction:
-            'Rendah — siluet relaxed mengurangi tempelan kain saat berkeringat.',
+            'Rendah karena siluet longgar memberi ruang di bahu dan pinggang.',
     },
     {
         id: 'poplin-breeze',
         variant: 'poplin',
         status: 'Cocok',
-        title: 'Poplin Breeze Dress',
-        combination: 'Gaun Kemeja Katun Poplin Organik • Lengan Longgar',
+        title: 'Gaun Kemeja Katun Poplin',
+        combination: 'Gaun Poplin Katun Organik · Lengan Longgar',
         reasonPrefix:
-            'Tenunan katun poplin terasa halus di kulit dan tidak kaku saat bergerak sepanjang aktivitas kerja atau kampus.',
-        attributes: 'Katun Organik • Halus • Loose fit',
+            'Anyaman katun poplin terasa halus di kulit dan tetap leluasa dipakai bergerak seharian.',
+        attributes: 'Katun Organik · Halus · Loose fit',
         breathability:
-            'Baik — anyaman tipis menjaga suhu permukaan kulit tetap sejuk.',
-        friction: 'Minimal — benang sisir halus meminimalkan gesekan berulang.',
+            'Cukup sejuk untuk aktivitas luar maupun dalam ruangan.',
+        friction: 'Minimal karena permukaan benang sisirnya halus dan rata.',
     },
     {
         id: 'tencel-fluid',
         variant: 'tencel',
         status: 'Sebagian Cocok',
-        title: 'Tencel Fluid Layers',
-        combination: 'Atasan Rajut Tencel Lyocell • Celana Lebar Katun',
+        title: 'Atasan Rajut Tencel',
+        combination: 'Atasan Tencel Lyocell · Celana Lebar Katun',
         reasonPrefix:
-            'Permukaan serat sangat licin dan lembut, namun ketebalan rajut lebih cocok untuk ruangan ber-AC dibanding luar ruangan terik.',
-        attributes: 'Tencel Lyocell • Sedang • Relaxed fit',
+            'Permukaan kain terasa licin dan sejuk, tetapi rajutnya lebih nyaman untuk ruangan ber-AC ketimbang terik matahari.',
+        attributes: 'Tencel Lyocell · Sedang · Relaxed fit',
         breathability:
-            'Tinggi pada lapisan dasar; sedang bila dipakai di terik luar ruang.',
+            'Adem di dalam ruangan, terasa sedikit hangat di luar ruang yang terik.',
         friction:
-            'Sangat rendah — permukaan lyocell licin dan ramah lipatan kulit.',
+            'Permukaan lyocell licin sehingga minim gesekan di kulit.',
     },
 ];
 
@@ -110,27 +110,26 @@ export default function RecommendationShowcase() {
     return (
         <section
             id="fitur"
-            className="flex min-h-[85svh] scroll-mt-24 items-center border-t border-[#E6E1D6] bg-[#F4F0E7] py-24 lg:py-32"
+            className="flex min-h-[85svh] scroll-mt-24 items-center border-t border-[#E6E1D6] bg-[#F4F0E8] py-24 lg:py-32 dark:border-[#273752] dark:bg-[#131D2E]"
         >
             <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-10 lg:px-14 xl:px-20">
                 <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
                     <div className="max-w-3xl">
-                        <h2 className="font-editorial-serif text-[clamp(2rem,2.75vw,2.85rem)] leading-[1.12] font-semibold tracking-tight text-balance text-[#1B2436]">
-                            Contoh Rekomendasi yang Dapat Dijelaskan
+                        <h2 className="font-editorial-serif text-[clamp(2rem,2.75vw,2.85rem)] leading-[1.12] font-semibold tracking-tight text-balance text-[#1C2940] dark:text-[#EBF0F7]">
+                            Contoh Pilihan Outfit di SkinFit
                         </h2>
-                        <p className="mt-4 text-base leading-relaxed text-[#5B6577] lg:text-lg">
-                            Lihat bagaimana kami memadukan preferensi kenyamanan
-                            dengan kondisi cuaca Jakarta Selatan (
-                            <span className="font-semibold text-[#1B2436]">
+                        <p className="mt-4 text-base leading-relaxed text-[#5C6B80] lg:text-lg dark:text-[#9FB0C7]">
+                            Simulasi padu padan untuk cuaca Jakarta Selatan (
+                            <span className="font-semibold text-[#1C2940] dark:text-[#EBF0F7]">
                                 <OdometerNumber value={29} suffix="°C" />
                             </span>
                             , Cerah Berawan).
                         </p>
                     </div>
 
-                    <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E6E1D6] bg-white px-4 py-2 text-xs font-medium text-[#1B2436] shadow-xs">
+                    <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E6E1D6] bg-white px-4 py-2 text-xs font-medium text-[#1C2940] shadow-xs dark:border-[#273752] dark:bg-[#162133] dark:text-[#EBF0F7]">
                         <CloudSun
-                            className="size-3.5 text-[#5B6577]"
+                            className="size-3.5 text-[#5C6B80] dark:text-[#9FB0C7]"
                             aria-hidden="true"
                         />
                         <span>{BRAND_CONFIG.attributionText}</span>
@@ -153,7 +152,7 @@ export default function RecommendationShowcase() {
                             <motion.article
                                 key={item.id}
                                 variants={itemVariants}
-                                className="editorial-card-elevation editorial-card-elevation-hover flex w-[84vw] max-w-[360px] shrink-0 snap-start flex-col justify-between rounded-3xl border border-[#E6E1D6] bg-white p-6 transition-shadow duration-300 md:w-auto md:max-w-none lg:p-7"
+                                className="editorial-card-elevation editorial-card-elevation-hover flex w-[84vw] max-w-[360px] shrink-0 snap-start flex-col justify-between rounded-3xl border border-[#E6E1D6] bg-white p-6 transition-shadow duration-300 md:w-auto md:max-w-none lg:p-7 dark:border-[#273752] dark:bg-[#162133]"
                             >
                                 <div>
                                     <ViewportRevealSlot
@@ -170,8 +169,8 @@ export default function RecommendationShowcase() {
                                             className={cn(
                                                 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold',
                                                 isCompatible
-                                                    ? 'border-[#CBE5D4] bg-[#ECF6EF] text-[#1E5B3A]'
-                                                    : 'border-[#EED8AE] bg-[#FDF5E6] text-[#7A5114]',
+                                                    ? 'border-[#CBE5D4] bg-[#ECF6EF] text-[#1E5B3A] dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                                    : 'border-[#EED8AE] bg-[#FDF5E6] text-[#7A5114] dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300',
                                             )}
                                         >
                                             {isCompatible ? (
@@ -189,17 +188,17 @@ export default function RecommendationShowcase() {
                                         </span>
                                     </div>
 
-                                    <h3 className="font-editorial-serif mt-3.5 text-xl font-semibold text-[#1B2436] lg:text-2xl">
+                                    <h3 className="font-editorial-serif mt-3.5 text-xl font-semibold text-[#1C2940] lg:text-2xl dark:text-[#EBF0F7]">
                                         {item.title}
                                     </h3>
-                                    <p className="mt-1 text-xs font-medium text-[#5B6577]">
+                                    <p className="mt-1 text-xs font-medium text-[#5C6B80] dark:text-[#9FB0C7]">
                                         {item.combination}
                                     </p>
 
-                                    <p className="mt-3.5 text-sm leading-relaxed text-[#5B6577]">
+                                    <p className="mt-3.5 text-sm leading-relaxed text-[#5C6B80] dark:text-[#9FB0C7]">
                                         {item.reasonPrefix}
                                         {item.humidityPct !== undefined && (
-                                            <span className="font-semibold text-[#1B2436]">
+                                            <span className="font-semibold text-[#1C2940] dark:text-[#EBF0F7]">
                                                 <OdometerNumber
                                                     value={item.humidityPct}
                                                     suffix="%"
@@ -210,9 +209,9 @@ export default function RecommendationShowcase() {
                                     </p>
                                 </div>
 
-                                <div className="mt-6 border-t border-[#E6E1D6] pt-4">
-                                    <p className="text-xs leading-relaxed text-[#5B6577]">
-                                        <span className="font-semibold text-[#1B2436]">
+                                <div className="mt-6 border-t border-[#E6E1D6] pt-4 dark:border-[#273752]">
+                                    <p className="text-xs leading-relaxed text-[#5C6B80] dark:text-[#9FB0C7]">
+                                        <span className="font-semibold text-[#1C2940] dark:text-[#EBF0F7]">
                                             Atribut:
                                         </span>{' '}
                                         {item.attributes}
@@ -222,7 +221,7 @@ export default function RecommendationShowcase() {
                                         type="button"
                                         aria-expanded={isExpanded}
                                         onClick={() => toggleDetails(item.id)}
-                                        className="mt-3 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[#1B2436] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[#1B2436] focus-visible:outline-none"
+                                        className="mt-3 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[#1C2940] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[#1C2940] focus-visible:outline-none dark:text-[#EBF0F7] dark:focus-visible:ring-[#8FA8C8]"
                                     >
                                         <span>
                                             {isExpanded
@@ -258,14 +257,14 @@ export default function RecommendationShowcase() {
                                                 }}
                                                 className="overflow-hidden"
                                             >
-                                                <div className="mt-3 space-y-2 rounded-2xl border border-[#E6E1D6] bg-[#FFFEFA] p-3.5 text-xs leading-relaxed text-[#5B6577]">
+                                                <div className="mt-3 space-y-2 rounded-2xl border border-[#E6E1D6] bg-[#FFFEFA] p-3.5 text-xs leading-relaxed text-[#5C6B80] dark:border-[#273752] dark:bg-[#131D2E] dark:text-[#9FB0C7]">
                                                     <p className="flex items-start gap-2">
                                                         <Wind
-                                                            className="mt-0.5 size-3.5 shrink-0 text-[#1E5B3A]"
+                                                            className="mt-0.5 size-3.5 shrink-0 text-[#1E5B3A] dark:text-emerald-400"
                                                             aria-hidden="true"
                                                         />
                                                         <span>
-                                                            <strong className="text-[#1B2436]">
+                                                            <strong className="text-[#1C2940] dark:text-[#EBF0F7]">
                                                                 Sirkulasi udara:
                                                             </strong>{' '}
                                                             {item.breathability}
@@ -273,11 +272,11 @@ export default function RecommendationShowcase() {
                                                     </p>
                                                     <p className="flex items-start gap-2">
                                                         <Info
-                                                            className="mt-0.5 size-3.5 shrink-0 text-[#244B73]"
+                                                            className="mt-0.5 size-3.5 shrink-0 text-[#244B73] dark:text-sky-400"
                                                             aria-hidden="true"
                                                         />
                                                         <span>
-                                                            <strong className="text-[#1B2436]">
+                                                            <strong className="text-[#1C2940] dark:text-[#EBF0F7]">
                                                                 Potensi gesekan:
                                                             </strong>{' '}
                                                             {item.friction}

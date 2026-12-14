@@ -10,20 +10,16 @@ import {
     CardDescription,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { WeatherWidget } from '@/components/skin-aware/weather-widget';
 import {
     Sparkles,
     BookmarkPlus,
     ArrowRight,
-    ShieldCheck,
     MapPin,
     Briefcase,
     AlertCircle,
     AlertTriangle,
     CheckCircle,
     Loader2,
-    Info,
-    Package,
 } from 'lucide-react';
 import {
     Region,
@@ -226,10 +222,12 @@ export default function PlannerV2({
         }
     };
 
-    const getVerificationLabel = (status: string): { label: string; variant: 'outline' | 'secondary' | 'default' } => {
-        if (status === 'ratified') return { label: 'Terverifikasi', variant: 'default' };
-        if (status === 'not_ratified' || status === 'valid_unverified') return { label: 'Belum diverifikasi formal', variant: 'secondary' };
-        return { label: status, variant: 'outline' };
+    const categoryLabel = (cat: string): string => {
+        if (cat === 'top') return 'Atasan';
+        if (cat === 'bottom') return 'Bawahan';
+        if (cat === 'outer') return 'Luaran';
+        if (cat === 'one_piece') return 'Terusan';
+        return cat;
     };
 
     const isAvoidedUnsafe =
@@ -243,61 +241,41 @@ export default function PlannerV2({
         <AppLayout
             breadcrumbs={[
                 { title: 'Dashboard', href: '/dashboard' },
-                { title: 'Perencana Busana V2', href: '/planner/v2' },
+                { title: 'Perencana Busana', href: '/planner/v2' },
             ]}
         >
-            <Head title="Perencana Busana V2 — Skin-Aware" />
+            <Head title="Rencana Outfit — SkinFit" />
 
             <div className="mx-auto max-w-5xl space-y-6">
                 {/* Header */}
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <div className="mb-1 flex items-center gap-2 flex-wrap">
-                            <Badge variant="outline" className="border-primary/30 text-primary">
-                                Fitur P0: F3 Perencana Busana V2
-                            </Badge>
-                            {hasComfortProfile ? (
-                                <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400">
-                                    <ShieldCheck className="mr-1 h-3 w-3" /> Profil Terhubung
-                                </Badge>
-                            ) : (
-                                <Link href="/profile/comfort">
-                                    <Badge variant="outline" className="border-amber-300 text-amber-600 hover:bg-amber-50">
-                                        Isi Profil Kenyamanan &rarr;
-                                    </Badge>
-                                </Link>
-                            )}
-                            <Badge variant="outline" className="border-blue-300 text-blue-600">
-                                Katalog V2 (AI-scored)
-                            </Badge>
-                        </div>
-                        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                            Asisten Busana Peka Kulit — V2
+                        <h1 className="font-editorial-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                            Rencana Outfit Hari Ini
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Rekomendasi berbasis katalog produk V2 dengan evaluasi material otomatis dan skor preferensi.
+                            Pilih kota dan agendamu, SkinFit pilihkan bahan yang paling nyaman dipakai seharian.
                         </p>
+                        {!hasComfortProfile && (
+                            <Link
+                                href="/onboarding"
+                                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                            >
+                                Atur preferensi kenyamananmu lewat kuis singkat &rarr;
+                            </Link>
+                        )}
                     </div>
                     <div className="flex items-center gap-2">
                         <Link href="/planner">
                             <Button variant="ghost" size="sm" className="text-muted-foreground">
-                                ← Planner V0
+                                Versi Klasik
                             </Button>
                         </Link>
                         <Link href="/outfits">
-                            <Button variant="outline" size="sm">
-                                Lihat Riwayat <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                            <Button variant="outline" size="sm" className="rounded-xl">
+                                Riwayat Outfit <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                             </Button>
                         </Link>
-                    </div>
-                </div>
-
-                {/* Do-No-Harm Disclaimer */}
-                <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50/60 p-4 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950/20 dark:text-sky-200">
-                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
-                    <div>
-                        <span className="mb-0.5 block font-semibold">Prinsip Keselamatan &amp; Transparansi (Do-No-Harm):</span>
-                        Bukan alat medis. Komposisi bahan diekstrak otomatis dari sumber vendor dan <strong>belum diverifikasi secara formal atau laboratorium</strong> (kecuali dinyatakan sebaliknya). Saran berbasis preferensi kenyamanan yang kamu pilih.
                     </div>
                 </div>
 
@@ -324,13 +302,13 @@ export default function PlannerV2({
                 {/* Configuration Panel */}
                 <div className="grid gap-4 md:grid-cols-3">
                     {/* Region Selector */}
-                    <Card className="md:col-span-1">
+                    <Card className="rounded-2xl md:col-span-1">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-1.5 text-sm font-semibold">
-                                <MapPin className="h-4 w-4 text-primary" /> 1. Wilayah Pantauan (BMKG)
+                                <MapPin className="h-4 w-4 text-primary" /> 1. Lokasi &amp; Cuaca
                             </CardTitle>
                             <CardDescription className="text-xs">
-                                15 wilayah BMKG terverifikasi:
+                                Otomatis memakai wilayah default profilmu, bisa diganti kapan saja:
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
@@ -368,13 +346,13 @@ export default function PlannerV2({
                     </Card>
 
                     {/* Activity Selector */}
-                    <Card className="md:col-span-2">
+                    <Card className="rounded-2xl md:col-span-2">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-1.5 text-sm font-semibold">
-                                <Briefcase className="h-4 w-4 text-primary" /> 2. Rencana Aktivitas Harian
+                                <Briefcase className="h-4 w-4 text-primary" /> 2. Aktivitasmu Hari Ini
                             </CardTitle>
                             <CardDescription className="text-xs">
-                                Pilih agenda Anda untuk mencocokkan siluet dan material:
+                                Pilih agenda utama agar potongan dan bahan lebih sesuai:
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -408,12 +386,12 @@ export default function PlannerV2({
                                     {isLoading ? (
                                         <>
                                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                            Memuat Rekomendasi...
+                                            Menyiapkan Outfit...
                                         </>
                                     ) : (
                                         <>
                                             <Sparkles className="mr-2 h-4 w-4" />
-                                            Dapatkan Rekomendasi V2
+                                            Carikan Outfit
                                         </>
                                     )}
                                 </Button>
@@ -447,9 +425,9 @@ export default function PlannerV2({
                                         {v2Data.message ?? 'Sistem membutuhkan preferensi kenyamanan dasar sebelum dapat menghasilkan kurasi busana yang tepat.'}
                                     </p>
                                     <div className="mt-3">
-                                        <Link href="/profile/comfort">
+                                        <Link href="/onboarding">
                                             <Button size="sm" className="bg-amber-600 text-xs text-white hover:bg-amber-700">
-                                                Lengkapi Profil Sekarang <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                                Mulai Kuis Cepat Sekarang <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                                             </Button>
                                         </Link>
                                     </div>
@@ -461,7 +439,7 @@ export default function PlannerV2({
 
                 {/* Empty State */}
                 {v2Data?.status === 'empty' && (
-                    <Card className="border-amber-300 bg-amber-50/50">
+                    <Card className="border-amber-300 bg-amber-50/50 dark:border-amber-800/60 dark:bg-amber-950/20">
                         <CardContent className="space-y-2 p-6 text-center">
                             <h4 className="text-sm font-semibold text-foreground">
                                 Tidak Ada Kombinasi Busana yang Lolos Kriteria
@@ -482,21 +460,20 @@ export default function PlannerV2({
 
                 {/* Recommendations List */}
                 {v2Data?.status === 'success' && v2Data.recommendations.length > 0 && (
-                    <div className="space-y-4 pt-2">
-                        <div className="flex items-center justify-between">
-                            <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
-                                <Sparkles className="h-5 w-5 text-primary" />
-                                Kombinasi Rekomendasi V2
+                    <div className="space-y-5 pt-2">
+                        <div className="flex items-baseline justify-between gap-2">
+                            <h2 className="font-editorial-serif text-2xl font-semibold text-foreground">
+                                Pilihan Outfit untukmu
                             </h2>
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs text-muted-foreground">
-                                    {v2Data.recommendations.length} Opsi Busana
-                                </span>
-                                {v2Data.mode === 'personalized' && (
-                                    <Badge variant="secondary" className="text-[11px]">Personalisasi</Badge>
-                                )}
-                            </div>
+                            <span className="text-xs text-muted-foreground">
+                                {v2Data.recommendations.length} kombinasi siap dipilih
+                            </span>
                         </div>
+                        {v2Data.ranking_source === 'python' && (
+                            <p className="text-xs text-muted-foreground">
+                                Urutan rekomendasi disesuaikan oleh mesin personalisasi SkinFit.
+                            </p>
+                        )}
 
                         <div className="space-y-6">
                             {v2Data.recommendations.map((rec, index) => {
@@ -506,19 +483,16 @@ export default function PlannerV2({
                                 const otherSaving = saveState.status === 'saving' && saveState.outfitIndex !== index;
 
                                 return (
-                                    <Card key={index} className="overflow-hidden border border-border/90 shadow-sm">
+                                    <Card key={index} className="overflow-hidden rounded-2xl border border-border/90 shadow-xs">
                                         {/* Card Header */}
-                                        <div className="flex flex-col gap-2 border-b border-border/60 bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3.5">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <Badge variant="default" className="text-xs">
-                                                    Pilihan #{index + 1}
-                                                </Badge>
-                                                <Badge variant="outline" className="text-xs capitalize">
-                                                    {rec.outfit_type.replace(/_/g, ' ')}
-                                                </Badge>
-                                                <span className="text-sm font-semibold text-foreground">
-                                                    {rec.headline}
+                                        <div className="flex flex-col gap-2 border-b border-border/60 bg-muted/30 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                                            <div className="flex flex-wrap items-baseline gap-2.5">
+                                                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                                    Opsi {index + 1}
                                                 </span>
+                                                <h3 className="font-editorial-serif text-lg font-semibold text-foreground">
+                                                    {rec.headline}
+                                                </h3>
                                             </div>
 
                                             <div className="flex items-center gap-2">
@@ -559,129 +533,139 @@ export default function PlannerV2({
 
                                         {/* Save Error */}
                                         {isErrorThis && (
-                                            <div className="flex items-start gap-2 border-b border-destructive/20 bg-destructive/5 px-4 py-2.5 text-xs text-destructive">
-                                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                                                <span>{saveState.message}</span>
+                                            <div className="flex items-center justify-between gap-3 border-b border-destructive/20 bg-destructive/5 px-4 py-2.5">
+                                                <div className="flex items-start gap-2 text-xs text-destructive">
+                                                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                                    <span>{saveState.message}</span>
+                                                </div>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-7 shrink-0 text-xs"
+                                                    disabled={isSavingThis}
+                                                    onClick={() => handleSaveV2Outfit(rec, index)}
+                                                >
+                                                    {isSavingThis ? (
+                                                        <>
+                                                            <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                                            Menyimpan...
+                                                        </>
+                                                    ) : (
+                                                        'Coba Lagi'
+                                                    )}
+                                                </Button>
                                             </div>
                                         )}
 
                                         <CardContent className="space-y-4 p-4 sm:p-6">
                                             {/* Products Grid */}
-                                            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+                                            <div className="grid gap-3.5 sm:grid-cols-2 md:grid-cols-3">
                                                 {rec.products.map((product) => {
-                                                    const verif = getVerificationLabel(product.formal_verification_status);
                                                     return (
                                                         <div
                                                             key={product.product_id}
-                                                            className="rounded-xl border border-border/70 bg-card p-3 space-y-2"
+                                                            className="flex flex-col justify-between space-y-2.5 rounded-xl border border-border/70 bg-card p-3"
                                                         >
-                                                            {/* Product image */}
-                                                            {product.image_urls && product.image_urls.length > 0 ? (
-                                                                <div className="relative h-32 w-full overflow-hidden rounded-lg bg-muted/30">
-                                                                    <img
-                                                                        src={product.image_urls[0]}
-                                                                        alt={product.product_name}
-                                                                        className="h-full w-full object-cover"
-                                                                        loading="lazy"
-                                                                        onError={(e) => {
-                                                                            (e.target as HTMLImageElement).style.display = 'none';
-                                                                        }}
-                                                                    />
+                                                            <div className="space-y-2.5">
+                                                                {/* Product image with clean open-source swatch fallback */}
+                                                                <div className="relative h-36 w-full overflow-hidden rounded-lg bg-muted/40">
+                                                                    {product.image_urls && product.image_urls.length > 0 ? (
+                                                                        <img
+                                                                            src={product.image_urls[0]}
+                                                                            alt={product.product_name}
+                                                                            className="h-full w-full object-cover"
+                                                                            loading="lazy"
+                                                                            onError={(e) => {
+                                                                                const target = e.currentTarget;
+                                                                                const fallbackMap: Record<string, string> = {
+                                                                                    top: '/images/materials/cotton-combed.webp',
+                                                                                    bottom: '/images/materials/linen.webp',
+                                                                                    outer: '/images/materials/denim.webp',
+                                                                                    one_piece: '/images/materials/cotton-poplin.webp',
+                                                                                };
+                                                                                if (!target.dataset.fallbackApplied) {
+                                                                                    target.dataset.fallbackApplied = '1';
+                                                                                    target.src = fallbackMap[product.category] ?? '/images/materials/cotton-combed.webp';
+                                                                                }
+                                                                            }}
+                                                                        />
+                                                                    ) : (
+                                                                        <img
+                                                                            src={
+                                                                                product.category === 'bottom'
+                                                                                    ? '/images/materials/linen.webp'
+                                                                                    : product.category === 'outer'
+                                                                                      ? '/images/materials/denim.webp'
+                                                                                      : product.category === 'one_piece'
+                                                                                        ? '/images/materials/cotton-poplin.webp'
+                                                                                        : '/images/materials/cotton-combed.webp'
+                                                                            }
+                                                                            alt={`Tekstur kategori ${product.category}`}
+                                                                            className="h-full w-full object-cover opacity-85"
+                                                                            loading="lazy"
+                                                                        />
+                                                                    )}
                                                                 </div>
-                                                            ) : (
-                                                                <div className="flex h-20 items-center justify-center rounded-lg bg-muted/30">
-                                                                    <Package className="h-8 w-8 text-muted-foreground/40" />
-                                                                </div>
-                                                            )}
 
-                                                            <div className="space-y-1">
-                                                                <div className="flex items-start justify-between gap-1">
-                                                                    <span className="text-xs font-semibold text-foreground leading-tight line-clamp-2">
+                                                                <div className="space-y-1">
+                                                                    <span className="block text-[11px] font-medium text-muted-foreground">
+                                                                        {categoryLabel(product.category)}{product.brand ? ` · ${product.brand}` : ''}
+                                                                    </span>
+                                                                    <span className="line-clamp-2 block text-sm font-semibold leading-snug text-foreground">
                                                                         {product.product_name}
                                                                     </span>
+                                                                    <div className="text-xs font-medium text-foreground">
+                                                                        {formatPrice(product.price_amount, product.price_currency)}
+                                                                    </div>
                                                                 </div>
-                                                                {product.brand && (
-                                                                    <span className="text-[11px] text-muted-foreground">{product.brand}</span>
-                                                                )}
-                                                                <div className="flex items-center gap-1.5 flex-wrap">
-                                                                    <Badge variant="outline" className="text-[10px] capitalize">
-                                                                        {product.category}
-                                                                    </Badge>
-                                                                    <Badge variant={verif.variant} className="text-[10px]">
-                                                                        {verif.label}
-                                                                    </Badge>
-                                                                </div>
-                                                                <div className="text-xs font-medium text-foreground">
-                                                                    {formatPrice(product.price_amount, product.price_currency)}
-                                                                </div>
-                                                                {product.source_url && (
-                                                                    <a
-                                                                        href={product.source_url}
-                                                                        target="_blank"
-                                                                        rel="noopener noreferrer"
-                                                                        className="text-[11px] text-primary underline-offset-2 hover:underline"
-                                                                    >
-                                                                        Lihat Produk ↗
-                                                                    </a>
-                                                                )}
                                                             </div>
+
+                                                            {product.source_url && (
+                                                                <a
+                                                                    href={product.source_url}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="inline-block text-[11px] font-medium text-primary underline-offset-2 hover:underline"
+                                                                >
+                                                                    Lihat produk &rarr;
+                                                                </a>
+                                                            )}
                                                         </div>
                                                     );
                                                 })}
                                             </div>
 
-                                            {/* Reasons */}
-                                            {rec.reasons.length > 0 && (
-                                                <div className="space-y-2 rounded-xl border border-border/50 bg-muted/40 p-3.5 text-xs">
-                                                    <h5 className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                                                        <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                                                        Alasan Rekomendasi Transparan:
-                                                    </h5>
-                                                    <ul className="space-y-1 text-muted-foreground">
-                                                        {rec.reasons.map((reason, rIdx) => (
-                                                            <li key={rIdx} className="flex items-start gap-1.5 leading-relaxed">
-                                                                <span className="font-bold text-primary">&bull;</span>
-                                                                <span>{reason}</span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
+                                            {/* Calm Single Explanation Block */}
+                                            {(rec.reasons.length > 0 || rec.warnings.length > 0 || rec.missing_data_notices.length > 0) && (
+                                                <div className="space-y-2 rounded-xl bg-secondary/75 p-4 text-xs">
+                                                    {rec.reasons.length > 0 && (
+                                                        <div>
+                                                            <span className="mb-1.5 block font-semibold text-foreground">
+                                                                Kenapa outfit ini pas untukmu:
+                                                            </span>
+                                                            <ul className="space-y-1 text-muted-foreground">
+                                                                {rec.reasons.map((reason, rIdx) => (
+                                                                    <li key={rIdx} className="leading-relaxed">
+                                                                        &bull; {reason}
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </div>
+                                                    )}
+
+                                                    {rec.warnings.length > 0 && (
+                                                        <p className="border-t border-border/50 pt-2 text-[11px] text-amber-800 dark:text-amber-300">
+                                                            Catatan: {rec.warnings.join(' · ')}
+                                                        </p>
+                                                    )}
+
+                                                    {rec.missing_data_notices.length > 0 && (
+                                                        <p className="text-[11px] italic text-muted-foreground">
+                                                            Info bahan belum lengkap: {rec.missing_data_notices.join(' · ')}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             )}
-
-                                            {/* Warnings */}
-                                            {rec.warnings.length > 0 && (
-                                                <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 text-xs dark:border-amber-800 dark:bg-amber-950/20">
-                                                    <h5 className="flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-200">
-                                                        <AlertTriangle className="h-4 w-4 text-amber-600" />
-                                                        Catatan Transparansi:
-                                                    </h5>
-                                                    <ul className="space-y-1 text-amber-700 dark:text-amber-300">
-                                                        {rec.warnings.map((w, wIdx) => (
-                                                            <li key={wIdx} className="flex items-start gap-1.5">
-                                                                <span>&bull;</span><span>{w}</span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                </div>
-                                            )}
-
-                                            {/* Missing data notices */}
-                                            {rec.missing_data_notices.length > 0 && (
-                                                <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50/50 p-3 text-xs text-sky-800 dark:border-sky-800 dark:bg-sky-950/20 dark:text-sky-200">
-                                                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-500" />
-                                                    <ul className="space-y-0.5">
-                                                        {rec.missing_data_notices.map((n, nIdx) => (
-                                                            <li key={nIdx}>{n}</li>
-                                                        ))}
-                                                    </ul>
-                                                </div>
-                                            )}
-
-                                            {/* Verification notice */}
-                                            <div className="flex items-start gap-2 rounded-lg border border-border/40 bg-muted/20 p-2.5 text-[11px] text-muted-foreground">
-                                                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                                                <span>{rec.verification_notice.message}</span>
-                                            </div>
                                         </CardContent>
                                     </Card>
                                 );
@@ -689,6 +673,10 @@ export default function PlannerV2({
                         </div>
                     </div>
                 )}
+
+                <p className="text-xs text-muted-foreground">
+                    Rekomendasi disusun dari data bahan, cuaca BMKG, dan preferensi yang kamu atur sendiri.
+                </p>
             </div>
         </AppLayout>
     );

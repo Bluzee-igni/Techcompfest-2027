@@ -154,7 +154,9 @@ export function WeatherWidget({
                         <Wind className="h-4 w-4 text-emerald-500" />
                         <div>
                             <span className="block text-sm font-semibold text-foreground">
-                                {weather.wind_speed ?? 10} km/j
+                                {weather.wind_speed != null
+                                    ? `${weather.wind_speed} km/j`
+                                    : '—'}
                             </span>
                             <span>Kecepatan Angin</span>
                         </div>

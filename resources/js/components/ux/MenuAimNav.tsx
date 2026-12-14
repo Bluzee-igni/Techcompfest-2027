@@ -76,10 +76,10 @@ export function MenuAimNav({
                             >
                                 <NavigationMenu.Trigger
                                     className={cn(
-                                        'group inline-flex min-h-11 items-center gap-1 px-1 py-2 text-[15px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#1B2436] focus-visible:outline-none',
+                                        'group inline-flex min-h-11 items-center gap-1 px-1 py-2 text-[15px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#1C2940] focus-visible:outline-none dark:focus-visible:ring-[#8FA8C8]',
                                         isItemActive
-                                            ? 'text-[#1B2436]'
-                                            : 'text-[#5B6577] hover:text-[#1B2436]',
+                                            ? 'text-[#1C2940] dark:text-[#EBF0F7]'
+                                            : 'text-[#5C6B80] hover:text-[#1C2940] dark:text-[#9FB0C7] dark:hover:text-[#EBF0F7]',
                                     )}
                                 >
                                     <span>{item.label}</span>
@@ -91,7 +91,7 @@ export function MenuAimNav({
                                 <NavigationMenu.Content
                                     onPointerEnter={cancelPendingClose}
                                     onPointerLeave={scheduleClose}
-                                    className="editorial-float-elevation absolute top-full left-0 mt-2 w-72 rounded-2xl border border-[#E6E1D6] bg-white p-2"
+                                    className="editorial-float-elevation absolute top-full left-0 mt-2 w-72 rounded-2xl border border-[#E6E1D6] bg-white p-2 dark:border-[#273752] dark:bg-[#162133]"
                                 >
                                     <ul className="space-y-1">
                                         {item.children.map((sub) => (
@@ -102,12 +102,12 @@ export function MenuAimNav({
                                                         setOpenValue('');
                                                         onNavigate?.(sub.href);
                                                     }}
-                                                    className="block rounded-xl px-3.5 py-2.5 transition-colors hover:bg-[#F4F0E7] focus-visible:ring-2 focus-visible:ring-[#1B2436] focus-visible:outline-none"
+                                                    className="block rounded-xl px-3.5 py-2.5 transition-colors hover:bg-[#F4F0E8] focus-visible:ring-2 focus-visible:ring-[#1C2940] focus-visible:outline-none dark:hover:bg-[#1E2C42]"
                                                 >
-                                                    <div className="text-sm font-semibold text-[#1B2436]">
+                                                    <div className="text-sm font-semibold text-[#1C2940] dark:text-[#EBF0F7]">
                                                         {sub.label}
                                                     </div>
-                                                    <div className="mt-0.5 text-xs leading-relaxed text-[#5B6577]">
+                                                    <div className="mt-0.5 text-xs leading-relaxed text-[#5C6B80] dark:text-[#9FB0C7]">
                                                         {sub.description}
                                                     </div>
                                                 </NavigationMenu.Link>
@@ -132,10 +132,10 @@ export function MenuAimNav({
                                     onNavigate?.(item.href);
                                 }}
                                 className={cn(
-                                    'relative inline-flex min-h-11 items-center px-1 py-2 text-[15px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#1B2436] focus-visible:outline-none',
+                                    'relative inline-flex min-h-11 items-center px-1 py-2 text-[15px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#1C2940] focus-visible:outline-none dark:focus-visible:ring-[#8FA8C8]',
                                     isItemActive
-                                        ? 'font-semibold text-[#1B2436]'
-                                        : 'text-[#5B6577] hover:text-[#1B2436]',
+                                        ? 'font-semibold text-[#1C2940] dark:text-[#EBF0F7]'
+                                        : 'text-[#5C6B80] hover:text-[#1C2940] dark:text-[#9FB0C7] dark:hover:text-[#EBF0F7]',
                                 )}
                             >
                                 <span>{item.label}</span>
@@ -155,7 +155,7 @@ export function MenuAimNav({
                                                       damping: 32,
                                                   }
                                         }
-                                        className="absolute right-1 bottom-1.5 left-1 h-[2px] rounded-full bg-[#1B2436]"
+                                        className="absolute right-1 bottom-1.5 left-1 h-[2px] rounded-full bg-[#1C2940] dark:bg-[#EBF0F7]"
                                         aria-hidden="true"
                                     />
                                 )}

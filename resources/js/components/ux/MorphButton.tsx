@@ -29,8 +29,8 @@ export function MorphButton({
 
     const variantStyles =
         variant === 'primary'
-            ? 'bg-[#1B2436] text-white hover:bg-[#121926] border border-[#1B2436]'
-            : 'bg-white text-[#1B2436] hover:bg-[#F4F0E7] border border-[#D8DEE6]';
+            ? 'bg-[#1C2940] text-white hover:bg-[#141F31] border border-[#1C2940] dark:bg-[#E8EEF7] dark:text-[#141E30] dark:border-[#E8EEF7] dark:hover:bg-white'
+            : 'bg-white text-[#1C2940] hover:bg-[#F4F0E8] border border-[#D8DEE6] dark:bg-[#162133] dark:text-[#EBF0F7] dark:border-[#273752] dark:hover:bg-[#1E2C42]';
 
     const transition = shouldReduceMotion
         ? { duration: 0.05 }

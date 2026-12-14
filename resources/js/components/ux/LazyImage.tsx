@@ -44,7 +44,7 @@ export function LazyImage({
     return (
         <div
             className={cn(
-                'relative w-full overflow-hidden bg-[#F4F0E7]',
+                'relative w-full overflow-hidden bg-[#F4F0E8] dark:bg-[#162133]',
                 aspectClass,
                 className,
             )}

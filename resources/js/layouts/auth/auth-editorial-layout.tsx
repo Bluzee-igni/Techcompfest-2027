@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { createContext, useContext, useMemo, useState } from 'react';
 import { BrandLockup } from '@/components/editorial/brand-lockup';
 import { AuthVisualSlot } from '@/components/editorial/visual-slots';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { SegmentedToggle } from '@/components/ux/SegmentedToggle';
 import { useEditorialLightChrome } from '@/hooks/use-editorial-light-chrome';
 import { login, register } from '@/routes';
@@ -60,17 +61,18 @@ export default function AuthEditorialLayout({
 
     return (
         <AuthEmailContext.Provider value={emailContextValue}>
-            <div className="editorial-surface font-editorial-sans grid min-h-screen w-full grid-cols-1 bg-white text-[#1B2436] lg:grid-cols-2">
+            <div className="editorial-surface font-editorial-sans grid min-h-screen w-full grid-cols-1 bg-white text-[#1C2940] lg:grid-cols-2 dark:bg-[#0F1725] dark:text-[#EBF0F7]">
                 <a
                     href="#auth-main-content"
-                    className="sr-only fixed top-3 left-3 z-50 rounded-xl bg-[#1B2436] px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:ring-2 focus:ring-white focus:outline-none"
+                    className="sr-only fixed top-3 left-3 z-50 rounded-xl bg-[#1C2940] px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:ring-2 focus:ring-white focus:outline-none"
                 >
                     Lewati ke formulir
                 </a>
 
-                <div className="flex flex-col justify-between border-b border-[#D8DEE6] bg-[#EAEFF4] px-6 py-6 sm:px-10 sm:py-8 lg:min-h-screen lg:border-r lg:border-b-0 lg:px-14 lg:py-12 xl:px-20 xl:py-14">
-                    <div className="flex items-center justify-between">
+                <div className="flex flex-col justify-between border-b border-[#D8DEE6] bg-[#EAEFF4] px-6 py-6 sm:px-10 sm:py-8 lg:min-h-screen lg:border-r lg:border-b-0 lg:px-14 lg:py-12 xl:px-20 xl:py-14 dark:border-[#273752] dark:bg-[#131D2E]">
+                    <div className="flex items-center justify-between gap-4">
                         <BrandLockup />
+                        <ThemeToggle />
                     </div>
 
                     <div className="my-8 hidden flex-1 items-center justify-center lg:flex">
@@ -78,10 +80,10 @@ export default function AuthEditorialLayout({
                     </div>
 
                     <div className="mt-5 lg:mt-0">
-                        <blockquote className="font-editorial-serif text-2xl font-semibold tracking-tight text-[#1B2436] sm:text-3xl lg:text-[2.125rem] lg:leading-[1.2]">
+                        <blockquote className="font-editorial-serif text-2xl font-semibold tracking-tight text-[#1C2940] sm:text-3xl lg:text-[2.125rem] lg:leading-[1.2] dark:text-[#EBF0F7]">
                             &ldquo;Berpakaian Lebih Nyaman, Setiap Hari.&rdquo;
                         </blockquote>
-                        <p className="mt-2 text-sm leading-relaxed text-[#5B6577] sm:text-base">
+                        <p className="mt-2 text-sm leading-relaxed text-[#5C6B80] sm:text-base dark:text-[#9FB0C7]">
                             Panduan bahan dan outfit yang menghargai kenyamanan
                             kulitmu.
                         </p>
@@ -91,7 +93,7 @@ export default function AuthEditorialLayout({
                 <main
                     id="auth-main-content"
                     tabIndex={-1}
-                    className="flex flex-col items-center justify-start bg-white px-6 pt-10 pb-12 focus:outline-none sm:px-10 sm:pt-14 lg:min-h-screen lg:px-16 lg:pt-[11vh] xl:px-20 xl:pt-[12vh]"
+                    className="flex flex-col items-center justify-start bg-white px-6 pt-10 pb-12 focus:outline-none sm:px-10 sm:pt-14 lg:min-h-screen lg:px-16 lg:pt-[11vh] xl:px-20 xl:pt-[12vh] dark:bg-[#0F1725]"
                 >
                     <div className="mx-auto w-full max-w-[440px]">
                         {activeAuthMode && (
@@ -135,11 +137,11 @@ export default function AuthEditorialLayout({
                             >
                                 {title && (
                                     <div className="mb-7 space-y-2">
-                                        <h1 className="font-editorial-serif text-[1.875rem] leading-[1.18] font-semibold tracking-tight text-[#1B2436] sm:text-[2.125rem]">
+                                        <h1 className="font-editorial-serif text-[1.875rem] leading-[1.18] font-semibold tracking-tight text-[#1C2940] sm:text-[2.125rem] dark:text-[#EBF0F7]">
                                             {title}
                                         </h1>
                                         {description && (
-                                            <p className="text-[0.9375rem] leading-relaxed text-[#5B6577]">
+                                            <p className="text-[0.9375rem] leading-relaxed text-[#5C6B80] dark:text-[#9FB0C7]">
                                                 {description}
                                             </p>
                                         )}

@@ -3,7 +3,7 @@
  * Update this single file (or VITE_APP_NAME in .env) when locking the final brand name.
  */
 export const BRAND_CONFIG = {
-    shortName: import.meta.env.VITE_BRAND_SHORT_NAME || 'Skin-Aware',
+    shortName: import.meta.env.VITE_BRAND_SHORT_NAME || 'SkinFit',
     subLabel: 'Asisten Busana',
     fullName: import.meta.env.VITE_APP_NAME || 'Skin-Aware Fashion Assistant',
     copyrightYear: 2026,
