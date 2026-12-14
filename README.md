@@ -1,3 +1,12 @@
+---
+title: SkinFit AI
+emoji: 👗
+colorFrom: pink
+colorTo: purple
+sdk: docker
+app_port: 7860
+pinned: false
+---
 # skinfit-ai
 
 Stateless Python AI service for the **Skin-Aware Fashion Assistant (SkinFit)** project.

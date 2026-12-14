@@ -12,7 +12,7 @@ COPY pyproject.toml README.md ./
 COPY src ./src
 
 RUN pip install --no-cache-dir . \
-    && useradd --create-home --uid 10001 appuser \
+    && useradd --create-home --uid 1000 appuser \
     && chown -R appuser:appuser /app
 
 USER appuser

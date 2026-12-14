@@ -31,7 +31,7 @@ Di luar scope (catat sebagai limitation): stage baru, F-01 human evaluation, bro
 - Tidak ada stage/dokumen baru; rencana hanya di bagian 5.
 - Fallback V2 wajib ada.
 - B-2 contact likelihood tetap eksperimental, tidak diubah.
-- AI dideploy mandiri di host terpisah dari Laravel; Laravel hanya menyetel 4 env (`SKINFIT_AI_BASE_URL`, `SKINFIT_AI_SERVICE_TOKEN`, `SKINFIT_TAXONOMY_VERSION`, `SKINFIT_AI_RANK_ENABLED=true` untuk demo) dan fallback V2 wajib bila Python mati/timeout.
+- AI dideploy mandiri di host terpisah dari Laravel; Laravel hanya menyetel 4 env (`SKINFIT_AI_BASE_URL`, `SKINFIT_AI_SERVICE_TOKEN`, `SKINFIT_TAXONOMY_VERSION`, `SKINFIT_AI_RANK_ENABLED=true` untuk demo) dan fallback V2 wajib bila Python mati/timeout. Opsi deploy AI: Hugging Face Space (Docker) dengan `PORT=7860` (Dockerfile diverifikasi via `skinfit-ai:hf`, smoke PASS 4/4, user non-root UID 1000, HEALTHCHECK `/ready` OK).
 - Submission final (T5) = `ai-service/` di repo Laravel, salinan `git archive` dari skinfit-ai HEAD `b386727`; sumber kerja AI tetap skinfit-ai — salin ulang dengan satu perintah `git archive` bila ada perubahan. Compose default `AI_BUILD_CONTEXT=./ai-service` (relatif folder `infra/`).
 - `docker-compose.prod.yml` TIDAK diubah sampai hosting ditentukan.
 - Port Python eksplisit `8001` (Dockerfile sekarang mentaati `${PORT:-8001}`; `EXPOSE 8001` tetap).
@@ -52,6 +52,7 @@ Di luar scope (catat sebagai limitation): stage baru, F-01 human evaluation, bro
 - T5 Cek jalur demo + README AI singkat — DONE (README deploy-mandiri + UI contract + checklist demo; copy `ai-service/`; live dari `ai-service` 4 passed)
 - T6 Handoff ke UI (kontrak respons untuk UI) — DONE (kontrak `ranking_source`/`ranking_latency_ms` di README)
 - T7 UI (consistensi nama SkinFit vs "skinaware" di title/logo/teks/video demo + subdomain) — TODO
+- T8 Siapkan layanan kompatibel Hugging Face Spaces (Docker) — DONE (Dockerfile user UID 1000, README YAML header, build `skinfit-ai:hf` 26s, smoke PASS 4/4 PORT=7860, `id -u`=1000, logs tanpa token)
 
 ## 6. Isu terbuka
 - Bukti pembersihan: 24 file `data-pipeline` + `docs/AI` terhapus sebagai perubahan working tree (`.D`, belum di-commit). HEAD masih berisi file; commit terakhir mapping `57cfbb5` (2026-11-25), `docs/AI/README.md` `3ef5047` (2026-12-08, nathavielathalitaaa). Reflog tidak mencatat commit penghapusan; aktor/waktu hapus unstaged tidak bisa dibuktikan dari git. Identitas git lokal = nathavielathalitaaa. Dokumen stage-16..20 memang dihapus di commit `3ef5047` (commit kita).
@@ -67,6 +68,8 @@ Di luar scope (catat sebagai limitation): stage baru, F-01 human evaluation, bro
 
 ## 7. Log (terbaru di atas, maks 8 baris/entri)
 Format: [tanggal jam] Tn — hasil — file diubah — test (passed/failed/skipped) — commit — next/blocker
+
+[2026-12-14 07:52] T8 — HF Spaces (Docker) kompatibel: Dockerfile user UID/GID 1000 + README header YAML (title/emoji/color/sdk:docker/app_port:7860), build `skinfit-ai:hf` 26s, run PORT=7860 -p 127.0.0.1:17860:7860 healthy check ke-7, smoke PASS 4/4, `id -u`=1000, `docker logs --tail 20` tanpa token, stop+rm — Dockerfile, README.md, HANDOFF.md — smoke PASS — commit+push T8 origin/main — T8 DONE, no blocker
 
 [2026-12-14 07:47] T2c — container diverifikasi: build 45s, image 242MB (fix HEALTHCHECK `CMD-SHELL`→`CMD`, parse error legacy builder), smoke PASS 2 putaran (PORT=9090 -p 127.0.0.1:19090:9090; default 8001) vs scripts/smoke_remote.sh, `id -u`=10001 (non-root), logs --tail 20 tanpa token, pytest 476 passed/18 skipped/14 errors (14 errors setUpClass butuh storage benchmark data tidak ada di clone bersih = limitation pre-T2, bukan Dockerfile) — Dockerfile, HANDOFF.md — 476 passed/18 skipped — commit+push T2c origin/main — T2 DONE, no blocker
 
