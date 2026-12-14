@@ -171,3 +171,23 @@ Saran UI (satu baris): tampilkan lencana **“Dipersonalisasi AI”** hanya bila
 - `ProfileInferenceClient` (`/api/v1/profile/infer`) belum punya caller produksi.
 - Latensi lokal (20 panggilan): min 1 ms, median 1 ms, p95 3 ms, max 3 ms;
   panggilan pertama 18 ms. Pertahankan timeout rank 2 detik.
+
+## Deploy ke Vercel (Python Function, FastAPI/ASGI)
+
+`skinfit-ai` bisa di-deploy ke Vercel sebagai Python Function tanpa Docker:
+`api/index.py` mengekspos ASGI variabel `app` dari `skinfit_ai.api.app:create_app`,
+`vercel.json` mengarahkan semua path ke `/api/index`, dan `requirements.txt`
+berisi hanya dependensi runtime (`fastapi`, `pydantic`, `pydantic-settings`).
+
+### Langkah
+1. Import repo GitHub ke Vercel, pilih preset **Other** (Framework Preset: Other).
+2. Set Environment Variables wajib (Produksi):
+   - `SKINFIT_AI_APP_ENV=production`
+   - `SKINFIT_AI_SERVICE_TOKEN` (≥32 karakter, sama dengan yang di Laravel)
+3. Deploy. URL hasil (contoh `https://skinfit-ai.vercel.app`) dipakai Laravel sebagai
+   `SKINFIT_AI_BASE_URL` (tanpa slash akhir).
+4. Verifikasi: `SKINFIT_AI_SERVICE_TOKEN=<token> ./scripts/smoke_remote.sh
+   <VERCEL_URL>` harus PASS 4/4 (termasuk `GET /ready` dengan `taxonomy_version`).
+5. Catatan: cold start pada Function; sarankan Laravel
+   `SKINFIT_AI_RANK_TIMEOUT_SECONDS=5` dan pinger periodik ke `/health` agar tetap
+   hangat. Fallback V2 otomatis tetap aktif bila Python timeout/error.

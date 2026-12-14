@@ -31,7 +31,7 @@ Di luar scope (catat sebagai limitation): stage baru, F-01 human evaluation, bro
 - Tidak ada stage/dokumen baru; rencana hanya di bagian 5.
 - Fallback V2 wajib ada.
 - B-2 contact likelihood tetap eksperimental, tidak diubah.
-- AI dideploy mandiri di host terpisah dari Laravel; Laravel hanya menyetel 4 env (`SKINFIT_AI_BASE_URL`, `SKINFIT_AI_SERVICE_TOKEN`, `SKINFIT_TAXONOMY_VERSION`, `SKINFIT_AI_RANK_ENABLED=true` untuk demo) dan fallback V2 wajib bila Python mati/timeout. Opsi deploy AI: Hugging Face Space (Docker) dengan `PORT=7860` (Dockerfile diverifikasi via `skinfit-ai:hf`, smoke PASS 4/4, user non-root UID 1000, HEALTHCHECK `/ready` OK).
+- AI dideploy mandiri di host terpisah dari Laravel; Laravel hanya menyetel 4 env (`SKINFIT_AI_BASE_URL`, `SKINFIT_AI_SERVICE_TOKEN`, `SKINFIT_TAXONOMY_VERSION`, `SKINFIT_AI_RANK_ENABLED=true` untuk demo) dan fallback V2 wajib bila Python mati/timeout. Opsi deploy AI: (a) Hugging Face Space Docker `PORT=7860` (Dockerfile `skinfit-ai:hf`, smoke PASS 4/4, user UID 1000), (b) Vercel Python Function (FastAPI/ASGI, `api/index.py` + `vercel.json` + `requirements.txt`, smoke lokal PASS 4/4 pada :8002; HF Docker dan Render butuh bayar/kartu, Vercel gratis).
 - Submission final (T5) = `ai-service/` di repo Laravel, salinan `git archive` dari skinfit-ai HEAD `b386727`; sumber kerja AI tetap skinfit-ai — salin ulang dengan satu perintah `git archive` bila ada perubahan. Compose default `AI_BUILD_CONTEXT=./ai-service` (relatif folder `infra/`).
 - `docker-compose.prod.yml` TIDAK diubah sampai hosting ditentukan.
 - Port Python eksplisit `8001` (Dockerfile sekarang mentaati `${PORT:-8001}`; `EXPOSE 8001` tetap).
@@ -46,13 +46,14 @@ Di luar scope (catat sebagai limitation): stage baru, F-01 human evaluation, bro
 
 ## 5. Rencana tugas
 - T1 Audit wiring & deploy (read-only) — DONE (2026-12-13)
-- T2 Containerize Python service (image slim, healthcheck, env) — BLOCKED (Dockerfile/compose dibuat dan ter-commit; build/run container belum diverifikasi: permission denied ke `/var/run/docker.sock`)
+- T2 Containerize Python service (image slim, healthcheck, env) — DONE (build 45s, image 242MB, smoke PASS 2 putaran, `id -u`=10001, logs tanpa token, fix HEALTHCHECK `CMD`)
 - T3 Wiring Laravel→Python + flag + fallback — DONE (flag default false; fallback V2; full test 270 passed/10 skipped)
 - T4 Smoke test live Laravel↔Python + tutup F-07 — DONE (live 4 passed; latency p95 3 ms; F-07 CLOSED)
 - T5 Cek jalur demo + README AI singkat — DONE (README deploy-mandiri + UI contract + checklist demo; copy `ai-service/`; live dari `ai-service` 4 passed)
 - T6 Handoff ke UI (kontrak respons untuk UI) — DONE (kontrak `ranking_source`/`ranking_latency_ms` di README)
 - T7 UI (consistensi nama SkinFit vs "skinaware" di title/logo/teks/video demo + subdomain) — TODO
 - T8 Siapkan layanan kompatibel Hugging Face Spaces (Docker) — DONE (Dockerfile user UID 1000, README YAML header, build `skinfit-ai:hf` 26s, smoke PASS 4/4 PORT=7860, `id -u`=1000, logs tanpa token)
+- T9 Siapkan deploy ke Vercel (Python Function, FastAPI/ASGI) — DONE (`api/index.py`, `vercel.json`, `requirements.txt`, `.vercelignore`, build/diverifikasi lokal via uvicorn :8002 smoke PASS 4/4, bundle src 1.9M, tidak ada impor di luar requirements)
 
 ## 6. Isu terbuka
 - Bukti pembersihan: 24 file `data-pipeline` + `docs/AI` terhapus sebagai perubahan working tree (`.D`, belum di-commit). HEAD masih berisi file; commit terakhir mapping `57cfbb5` (2026-11-25), `docs/AI/README.md` `3ef5047` (2026-12-08, nathavielathalitaaa). Reflog tidak mencatat commit penghapusan; aktor/waktu hapus unstaged tidak bisa dibuktikan dari git. Identitas git lokal = nathavielathalitaaa. Dokumen stage-16..20 memang dihapus di commit `3ef5047` (commit kita).
@@ -68,6 +69,8 @@ Di luar scope (catat sebagai limitation): stage baru, F-01 human evaluation, bro
 
 ## 7. Log (terbaru di atas, maks 8 baris/entri)
 Format: [tanggal jam] Tn — hasil — file diubah — test (passed/failed/skipped) — commit — next/blocker
+
+[2026-12-14 07:59] T9 — Vercel Python Function: `api/index.py` (sys.path ../src, `app = create_app()`), `vercel.json` (rewrite semua path ke /api/index, functions api/index.py includeFiles src/**, maxDuration 10), `requirements.txt` (fastapi/pydantic/pydantic-settings saja, tanpa uvicorn), `.vercelignore` (tests/docs/notebooks/.venv/.git/scripts/data). Lokal: uvicorn api.index:app :8002 production + token 48 char, smoke PASS 4/4 (termasuk /ready taxonomy_version), bundle src 1.9M, tidak ada impor di luar requirements.txt — api/index.py, vercel.json, requirements.txt, .vercelignore, README.md, HANDOFF.md — smoke PASS — commit+push T9 origin/main — T9 DONE, no blocker
 
 [2026-12-14 07:52] T8 — HF Spaces (Docker) kompatibel: Dockerfile user UID/GID 1000 + README header YAML (title/emoji/color/sdk:docker/app_port:7860), build `skinfit-ai:hf` 26s, run PORT=7860 -p 127.0.0.1:17860:7860 healthy check ke-7, smoke PASS 4/4, `id -u`=1000, `docker logs --tail 20` tanpa token, stop+rm — Dockerfile, README.md, HANDOFF.md — smoke PASS — commit+push T8 origin/main — T8 DONE, no blocker
 

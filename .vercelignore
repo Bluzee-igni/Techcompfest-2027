@@ -1,0 +1,11 @@
+tests/
+docs/
+notebooks/
+.venv/
+.git/
+scripts/
+data/
+__pycache__/
+*.pyc
+.env
+.env.*
