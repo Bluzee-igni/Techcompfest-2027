@@ -20,6 +20,6 @@ USER appuser
 EXPOSE 8001
 
 HEALTHCHECK --interval=10s --timeout=5s --retries=5 --start-period=20s \
-    CMD-SHELL python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${PORT:-8001}/ready', timeout=4)"
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${PORT:-8001}/ready', timeout=4)"
 
 CMD ["sh", "-c", "uvicorn skinfit_ai.api.app:create_app --factory --host 0.0.0.0 --port \"${PORT:-8001}\""]
