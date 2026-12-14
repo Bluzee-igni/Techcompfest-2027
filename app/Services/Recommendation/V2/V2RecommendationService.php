@@ -8,9 +8,13 @@ use App\Models\V2Product;
 use App\Services\Catalog\CatalogAttributeNormalizer;
 use App\Services\Normalization\MaterialTextNormalizer;
 use App\Services\Recommendation\OutfitHarmonyEvaluator;
+use App\Services\Python\PythonRankClient;
+use App\Services\Python\PythonRankRequestSerializer;
+use App\Services\Python\PythonRankResponseValidator;
 use App\Services\Recommendation\PreferenceAdaptationService;
 use App\Services\Weather\BmkgWeatherService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class V2RecommendationService
 {
@@ -51,6 +55,8 @@ class V2RecommendationService
     ): array {
         $profile = $user?->comfortProfile;
         $chosenActivity = $activity ?: 'casual_outdoor';
+        $rankingSource = 'v2';
+        $rankingLatencyMs = null;
         $evaluationMode = ($overrides['evaluation_mode'] ?? self::EVALUATION_MODE_COMPLETE) === self::EVALUATION_MODE_BASELINE
             ? self::EVALUATION_MODE_BASELINE
             : self::EVALUATION_MODE_COMPLETE;
@@ -132,6 +138,7 @@ class V2RecommendationService
                 'limiting_factors' => [
                     "Kategori '{$requestedCategory}' tidak termasuk kategori rekomendasi aktif pada katalog V2 MVP saat ini (hijab di luar scope rekomendasi aktif MVP; shoes hanya 3 produk).",
                 ],
+                'ranking_source' => $rankingSource,
                 'recommendations' => [],
             ];
         }
@@ -285,6 +292,15 @@ class V2RecommendationService
             }
         }
 
+        if ((bool) config('skinfit_python.rank_enabled', false)) {
+            [$poolsByCategory, $rankingSource, $rankingLatencyMs] = $this->applyPythonRanking(
+                $poolsByCategory,
+                $supportedCats,
+                $preferredMaterials,
+                $avoidedMaterials
+            );
+        }
+
         // 5. Outfit Assembly (with strict anti-duplication)
         $candidates = $this->assembleOutfits(
             $poolsByCategory,
@@ -294,12 +310,12 @@ class V2RecommendationService
         );
 
         if (empty($candidates)) {
-            return [
+            $emptyResponse = [
                 'status' => 'empty',
                 'mode' => $mode,
                 'evaluation_mode' => $evaluationMode,
                 'weather' => $weatherInfo['weather'],
-                'weather_tag' => $weatherTag,
+                'weather_tag' => $weatherInfo['weather_tag'],
                 'weather_source_type' => $weatherInfo['weather_source_type'],
                 'activity' => $chosenActivity,
                 'avoided_preference_safety' => $avoidedPreferenceSafety,
@@ -307,8 +323,15 @@ class V2RecommendationService
                 'limiting_factors' => [
                     'Tidak ada produk atau kombinasi busana yang memenuhi Eligibility Gate dan batasan filter Anda.',
                 ],
+                'ranking_source' => $rankingSource,
                 'recommendations' => [],
             ];
+
+            if ($rankingLatencyMs !== null) {
+                $emptyResponse['ranking_latency_ms'] = $rankingLatencyMs;
+            }
+
+            return $emptyResponse;
         }
 
         // 6. Deterministic Outfit Ranking (harmony disabled in baseline mode)
@@ -322,20 +345,27 @@ class V2RecommendationService
             $topOutfits
         );
 
-        return [
+        $response = [
             'status' => 'success',
             'mode' => $mode,
             'evaluation_mode' => $evaluationMode,
             'candidate_limit_m' => $candidateLimit,
             'region_code' => $adm4Code,
             'weather' => $weatherInfo['weather'],
-            'weather_tag' => $weatherTag,
+            'weather_tag' => $weatherInfo['weather_tag'],
             'weather_source_type' => $weatherInfo['weather_source_type'],
             'activity' => $chosenActivity,
             'avoided_preference_safety' => $avoidedPreferenceSafety,
             'unresolved_material_terms' => $unresolvedMaterialTerms,
+            'ranking_source' => $rankingSource,
             'recommendations' => $recommendations,
         ];
+
+        if ($rankingLatencyMs !== null) {
+            $response['ranking_latency_ms'] = $rankingLatencyMs;
+        }
+
+        return $response;
     }
 
     /**
@@ -346,6 +376,137 @@ class V2RecommendationService
      *     missing_notice: ?string
      * }
      */
+    /**
+     * Reorder surviving pool entries with Python when ranking is enabled.
+     *
+     * Laravel eligibility and hard filters have already run. This only
+     * reorders/scores survivors; any failure returns the original V2 pools.
+     *
+     * @param  array<string, array<int, array<string, mixed>>>  $poolsByCategory
+     * @param  list<string>  $supportedCats
+     * @param  list<string>  $preferredMaterials
+     * @param  list<string>  $avoidedMaterials
+     * @return array{0: array<string, array<int, array<string, mixed>>>, 1: string, 2: int|null}
+     */
+    protected function applyPythonRanking(
+        array $poolsByCategory,
+        array $supportedCats,
+        array $preferredMaterials,
+        array $avoidedMaterials
+    ): array {
+        $flattened = [];
+        foreach ($supportedCats as $cat) {
+            foreach (($poolsByCategory[$cat] ?? []) as $entry) {
+                $flattened[] = ['category' => $cat, 'entry' => $entry];
+            }
+        }
+
+        if ($flattened === []) {
+            return [$poolsByCategory, 'v2', null];
+        }
+
+        $start = microtime(true);
+
+        try {
+            $serializer = app(PythonRankRequestSerializer::class);
+            $products = [];
+            $allowedProductIds = [];
+
+            foreach ($flattened as $item) {
+                $serialized = $this->serializeSurvivorProduct($item['entry']['product']);
+                $products[] = $serialized;
+                $allowedProductIds[] = $serialized['product_id'];
+            }
+
+            $request = $serializer->serializeRequest($products, $allowedProductIds, [
+                'preferred_materials' => $preferredMaterials,
+                'avoided_materials' => $avoidedMaterials,
+            ]);
+
+            $response = app(PythonRankClient::class)->rank($request);
+            $validated = app(PythonRankResponseValidator::class)->validateAndMap($response, $allowedProductIds);
+        } catch (\Throwable $e) {
+            $latencyMs = (int) round((microtime(true) - $start) * 1000);
+            Log::warning('skinfit_python_rank_failed', ['exception' => $e::class]);
+
+            return [$poolsByCategory, 'v2_fallback', $latencyMs];
+        }
+
+        $latencyMs = (int) round((microtime(true) - $start) * 1000);
+        $rankPosition = [];
+        foreach ($validated['entries'] as $index => $entry) {
+            $rankPosition[$entry['product_id']] = $index;
+        }
+
+        $missingPosition = count($validated['entries']);
+        $positionById = [];
+        foreach ($flattened as $item) {
+            $productId = $item['entry']['product']->product_id;
+            $positionById[$productId] = $rankPosition[$productId] ?? $missingPosition++;
+        }
+
+        $total = count($flattened);
+
+        foreach ($poolsByCategory as $cat => $entries) {
+            $decorated = [];
+            foreach ($entries as $index => $entry) {
+                $productId = $entry['product']->product_id;
+                $entry['score_data']['score'] = (float) ($total - $positionById[$productId]);
+                $decorated[] = [
+                    'entry' => $entry,
+                    'position' => $positionById[$productId],
+                    'index' => $index,
+                ];
+            }
+
+            usort($decorated, static fn (array $a, array $b): int => ($a['position'] <=> $b['position']) ?: ($a['index'] <=> $b['index']));
+
+            $poolsByCategory[$cat] = array_values(array_map(static fn (array $d): array => $d['entry'], $decorated));
+        }
+
+        return [$poolsByCategory, 'python', $latencyMs];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function serializeSurvivorProduct(V2Product $product): array
+    {
+        $sections = [];
+
+        foreach (($product->sections ?? []) as $section) {
+            $components = [];
+            foreach (($section->components ?? []) as $component) {
+                $components[] = [
+                    'canonical_material' => $component->canonical_material,
+                    'material_class' => $component->material_class,
+                    'percentage' => $component->percentage,
+                    'base_fiber' => $component->base_fiber,
+                    'taxonomy_status' => $component->taxonomy_status,
+                    'sourcing_modifier' => $component->sourcing_modifier,
+                    'treatment_modifier' => $component->treatment_modifier,
+                    'fiber_variant_modifier' => $component->fiber_variant_modifier,
+                    'decomposition_status' => $component->decomposition_status,
+                    'source_text' => $component->source_text,
+                    'provenance' => ['raw_label' => $component->source_text],
+                ];
+            }
+
+            $sections[] = [
+                'contact_likelihood' => $section->contact_likelihood,
+                'components' => $components,
+            ];
+        }
+
+        return [
+            'product_id' => $product->product_id,
+            'category' => $product->category,
+            'subcategory' => $product->subcategory,
+            'color_families' => is_array($product->color_families) ? $product->color_families : [],
+            'sections' => $sections,
+        ];
+    }
+
     protected function resolveWeatherContext(?string $adm4Code): array
     {
         if (! $adm4Code) {

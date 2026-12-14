@@ -8,7 +8,10 @@ use App\Models\User;
 use App\Models\UserAdaptiveWeight;
 use App\Models\V2Product;
 use App\Services\Catalog\CatalogAttributeNormalizer;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class PreferenceAdaptationService
 {
@@ -31,7 +34,8 @@ class PreferenceAdaptationService
      * @param  array<string, mixed>  $payload
      * @return array{
      *     interaction: RecommendationInteraction,
-     *     updated_weights: list<array{attribute_type: string, attribute_value: string, weight: float, positive_count: int, negative_count: int, consecutive_negative_count: int}>
+     *     updated_weights: list<array{attribute_type: string, attribute_value: string, weight: float, positive_count: int, negative_count: int, consecutive_negative_count: int}>,
+     *     deduplicated: bool
      * }
      */
     public function recordInteraction(User $user, array $payload): array
@@ -43,6 +47,9 @@ class PreferenceAdaptationService
             ? (string) $payload['replacement_item_identifier']
             : null;
         $outfitType = isset($payload['outfit_type']) ? (string) $payload['outfit_type'] : null;
+        $eventId = isset($payload['event_id']) && is_string($payload['event_id']) && trim($payload['event_id']) !== ''
+            ? trim($payload['event_id'])
+            : null;
 
         $sourceSnapshot = $this->resolveAttributeSnapshot(
             $catalogVersion,
@@ -60,7 +67,10 @@ class PreferenceAdaptationService
             )
             : null;
 
-        return DB::transaction(function () use (
+        $attempt = 0;
+        while (true) {
+        try {
+            return DB::transaction(function () use (
             $user,
             $catalogVersion,
             $type,
@@ -69,10 +79,29 @@ class PreferenceAdaptationService
             $replacementIdentifier,
             $outfitType,
             $sourceSnapshot,
-            $replacementSnapshot
+            $replacementSnapshot,
+            $eventId
         ): array {
+            if ($eventId !== null) {
+                $existing = RecommendationInteraction::where('user_id', $user->id)
+                    ->where('event_id', $eventId)
+                    ->first();
+                if ($existing !== null) {
+                    if (! $this->interactionPayloadMatches($existing, $type, $itemIdentifier, $replacementIdentifier, $catalogVersion, $payload['outfit_id'] ?? null)) {
+                        throw new InteractionEventConflictException($eventId);
+                    }
+
+                    return [
+                        'interaction' => $existing,
+                        'updated_weights' => [],
+                        'deduplicated' => true,
+                    ];
+                }
+            }
+
             $interaction = RecommendationInteraction::create([
                 'user_id' => $user->id,
+                'event_id' => $eventId,
                 'catalog_version' => $catalogVersion,
                 'interaction_type' => $type,
                 'outfit_id' => $payload['outfit_id'] ?? null,
@@ -116,8 +145,102 @@ class PreferenceAdaptationService
             return [
                 'interaction' => $interaction,
                 'updated_weights' => $updatedWeights,
+                'deduplicated' => false,
             ];
         });
+        } catch (UniqueConstraintViolationException|QueryException $e) {
+            if ($eventId !== null) {
+                $existing = RecommendationInteraction::where('user_id', $user->id)
+                    ->where('event_id', $eventId)
+                    ->first();
+                if ($existing !== null) {
+                    if (! $this->interactionPayloadMatches($existing, $type, $itemIdentifier, $replacementIdentifier, $catalogVersion, $payload['outfit_id'] ?? null)) {
+                        throw new InteractionEventConflictException($eventId);
+                    }
+
+                    return [
+                        'interaction' => $existing,
+                        'updated_weights' => [],
+                        'deduplicated' => true,
+                    ];
+                }
+            }
+            // Only transient errors and unique-violation races may retry.
+            // Data-integrity and other permanent errors fail immediately —
+            // retrying them would only repeat the same failure.
+            if (! $this->isUniqueViolation($e) && ! $this->isTransientDatabaseError($e)) {
+                throw $e;
+            }
+            // Distinct-event race (e.g. adaptive-weight unique row): the whole
+            // transaction was rolled back, so re-running it is safe and loses
+            // no update. Bounded retries guard against livelock.
+            if (++$attempt >= 3) {
+                throw $e;
+            }
+            Log::warning('skinfit.transient_retry', [
+                'attempt' => $attempt,
+                'sqlstate' => (string) ($e->errorInfo[0] ?? ''),
+                'vendor_code' => (int) ($e->errorInfo[1] ?? 0),
+                'event_id' => $eventId,
+            ]);
+            usleep(50_000 * $attempt);
+        }
+        }
+    }
+
+    /**
+     * True for vendor duplicate-entry errors (MySQL 1062 / Laravel's
+     * UniqueConstraintViolationException classification).
+     */
+    private function isUniqueViolation(\Throwable $e): bool
+    {
+        if ($e instanceof UniqueConstraintViolationException) {
+            return true;
+        }
+
+        return $e instanceof QueryException && (int) ($e->errorInfo[1] ?? 0) === 1062;
+    }
+
+    /**
+     * True only for errors that may succeed on a bounded retry, classified by
+     * SQLSTATE / vendor code (never by message text):
+     * - 40001 serialization failure
+     * - MySQL 1205 lock wait timeout / 1213 deadlock
+     * - SQLite HY000 driver 5 (busy) / 6 (locked)
+     */
+    private function isTransientDatabaseError(QueryException $e): bool
+    {
+        $sqlState = (string) ($e->errorInfo[0] ?? '');
+        $driverCode = (int) ($e->errorInfo[1] ?? 0);
+
+        if ($sqlState === '40001') {
+            return true;
+        }
+        if (in_array($driverCode, [1205, 1213], true)) {
+            return true;
+        }
+
+        return $sqlState === 'HY000' && in_array($driverCode, [5, 6], true);
+    }
+
+    private function interactionPayloadMatches(
+        RecommendationInteraction $existing,
+        string $type,
+        string $itemIdentifier,
+        ?string $replacementIdentifier,
+        string $catalogVersion,
+        mixed $outfitId,
+    ): bool {
+        // Canonical identity: action, item(s), catalog, and outfit linkage.
+        // Server-resolved snapshots and context metadata are NOT identity —
+        // a retry may legitimately carry re-resolved snapshots.
+        return $existing->interaction_type === $type
+            && $existing->item_identifier === $itemIdentifier
+            && ($existing->replacement_item_identifier === null
+                ? $replacementIdentifier === null
+                : $existing->replacement_item_identifier === $replacementIdentifier)
+            && $existing->catalog_version === $catalogVersion
+            && (int) ($existing->outfit_id ?? 0) === (int) ($outfitId ?? 0);
     }
 
     /**

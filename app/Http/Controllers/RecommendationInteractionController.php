@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreInteractionRequest;
 use App\Models\Outfit;
 use App\Services\Recommendation\PreferenceAdaptationService;
+use App\Services\Recommendation\InteractionEventConflictException;
 use Illuminate\Http\JsonResponse;
 
 class RecommendationInteractionController extends Controller
@@ -27,7 +28,14 @@ class RecommendationInteractionController extends Controller
             }
         }
 
-        $result = $adaptationService->recordInteraction($user, $validated);
+        try {
+            $result = $adaptationService->recordInteraction($user, $validated);
+        } catch (InteractionEventConflictException $e) {
+            return response()->json([
+                'status' => 'event_id_conflict',
+                'message' => 'event_id sudah digunakan dengan payload interaksi yang berbeda.',
+            ], 409);
+        }
 
         return response()->json([
             'status' => 'recorded',
@@ -36,6 +44,7 @@ class RecommendationInteractionController extends Controller
             'item_identifier' => $result['interaction']->item_identifier,
             'replacement_item_identifier' => $result['interaction']->replacement_item_identifier,
             'updated_weights' => $result['updated_weights'],
+            'deduplicated' => $result['deduplicated'] ?? false,
         ], 201);
     }
 }

@@ -19,6 +19,7 @@ class RecommendationInteraction extends Model
 
     protected $fillable = [
         'user_id',
+        'event_id',
         'catalog_version',
         'interaction_type',
         'outfit_id',
