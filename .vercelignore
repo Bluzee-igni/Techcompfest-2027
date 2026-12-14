@@ -4,7 +4,7 @@ notebooks/
 .venv/
 .git/
 scripts/
-data/
+/data
 __pycache__/
 *.pyc
 .env
