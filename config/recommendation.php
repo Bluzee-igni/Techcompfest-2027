@@ -109,4 +109,51 @@ return [
             'disliked' => -0.75,
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Isolated Pilot Human User Evaluation Harness (Disabled by Default)
+    |--------------------------------------------------------------------------
+    */
+    'pilot_eval' => [
+        'enabled' => (bool) env('PILOT_EVAL_ENABLED', false),
+        'study_phase' => env('PILOT_EVAL_STUDY_PHASE', 'dry_run'),
+        'facilitator_emails' => array_values(array_filter(array_map(
+            static fn (string $e): string => strtolower(trim($e)),
+            explode(',', (string) env('PILOT_EVAL_FACILITATOR_EMAILS', 'pilot@eval.local'))
+        ))),
+        'output_dir' => env('PILOT_EVAL_OUTPUT_DIR', storage_path('app/pilot-eval')),
+        'scenarios' => [
+            'S1' => [
+                'id' => 'S1',
+                'title' => 'S1 — Aktivitas harian dalam kondisi cuaca panas',
+                'description' => 'Aktivitas harian di luar/mobilitas dengan kondisi cuaca panas dan lembap.',
+                'activity' => 'casual_outdoor',
+                'weather_tag' => 'hot_humid',
+                'region_code' => '33.74.10.1001',
+                'weather_label' => 'Cerah Berawan Panas (33.5°C, kelembapan 82%)',
+                'is_adaptive_iteration' => false,
+            ],
+            'S2' => [
+                'id' => 'S2',
+                'title' => 'S2 — Aktivitas luar ruangan berpotensi hujan',
+                'description' => 'Aktivitas luar ruangan saat cuaca mendung/berpotensi hujan.',
+                'activity' => 'casual_outdoor',
+                'weather_tag' => 'rainy',
+                'region_code' => '32.71.01.1001',
+                'weather_label' => 'Hujan Ringan (25.0°C, kelembapan 88%)',
+                'is_adaptive_iteration' => false,
+            ],
+            'S3' => [
+                'id' => 'S3',
+                'title' => 'S3 — Aktivitas kampus/kerja dengan iterasi preferensi adaptif',
+                'description' => 'Putaran 1: tinjau rekomendasi awal lalu lakukan interaksi suka/tolak/ganti. Putaran 2: tinjau rekomendasi setelah interaksi.',
+                'activity' => 'campus_work',
+                'weather_tag' => 'mild',
+                'region_code' => '32.73.01.1001',
+                'weather_label' => 'Berawan Sejuk (26.5°C, kelembapan 65%)',
+                'is_adaptive_iteration' => true,
+            ],
+        ],
+    ],
 ];

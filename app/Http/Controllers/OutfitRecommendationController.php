@@ -29,8 +29,9 @@ class OutfitRecommendationController extends Controller
     {
         $user = $request->user();
         $regions = Region::orderBy('province_name')->orderBy('city_name')->get();
+        $comfortProfile = $user->comfortProfile()->first();
 
-        $regionCode = (string) $request->input('region_code', '33.74.10.1001'); // Default to Tembalang, Semarang
+        $regionCode = $this->resolveRegionCode($request, $comfortProfile?->default_region_code);
         $activity = (string) $request->input('activity', 'casual_outdoor');
 
         $excludeGarmentIds = $request->input('exclude_garment_ids', []);
@@ -48,7 +49,7 @@ class OutfitRecommendationController extends Controller
             'selectedRegionCode' => $regionCode,
             'selectedActivity' => $activity,
             'recommendationData' => $recommendationData,
-            'hasComfortProfile' => $user->comfortProfile !== null,
+            'hasComfortProfile' => $comfortProfile !== null,
         ]);
     }
 
@@ -59,15 +60,34 @@ class OutfitRecommendationController extends Controller
     {
         $user = $request->user();
         $regions = Region::orderBy('province_name')->orderBy('city_name')->get();
-        $regionCode = (string) $request->input('region_code', '33.74.10.1001');
+        $comfortProfile = $user->comfortProfile()->first();
+        $profileDefaultRegion = $comfortProfile?->default_region_code;
+        $regionCode = $this->resolveRegionCode($request, $profileDefaultRegion);
         $activity = (string) $request->input('activity', 'casual_outdoor');
 
         return Inertia::render('outfits/planner-v2', [
             'regions' => $regions,
             'selectedRegionCode' => $regionCode,
+            'profileDefaultRegionCode' => $profileDefaultRegion,
             'selectedActivity' => $activity,
-            'hasComfortProfile' => $user->comfortProfile !== null,
+            'hasComfortProfile' => $comfortProfile !== null,
         ]);
+    }
+
+    /**
+     * Resolve active region code with explicit query override taking precedence over saved profile default.
+     */
+    private function resolveRegionCode(Request $request, ?string $profileDefaultRegion): string
+    {
+        if ($request->filled('region_code')) {
+            return (string) $request->input('region_code');
+        }
+
+        if ($profileDefaultRegion && Region::where('adm4_code', $profileDefaultRegion)->exists()) {
+            return $profileDefaultRegion;
+        }
+
+        return '33.74.10.1001';
     }
 
     /**

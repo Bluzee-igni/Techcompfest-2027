@@ -66,6 +66,12 @@ class ComfortProfileRequest extends FormRequest
             'strict_price_filter' => ['nullable', 'boolean'],
             'strict_exclude_all_layers' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'default_region_code' => [
+                'nullable',
+                'string',
+                'max:32',
+                Rule::exists('regions', 'adm4_code'),
+            ],
         ];
     }
 }

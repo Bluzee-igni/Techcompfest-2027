@@ -26,6 +26,7 @@ class ComfortProfile extends Model
         'strict_price_filter',
         'strict_exclude_all_layers',
         'notes',
+        'default_region_code',
     ];
 
     /**

@@ -5,9 +5,14 @@ use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\OutfitHistoryController;
 use App\Http\Controllers\OutfitRecommendationController;
+use App\Http\Controllers\PilotEvaluationController;
 use App\Http\Controllers\RecommendationInteractionController;
 use App\Http\Controllers\WeatherController;
+use App\Http\Middleware\EnforcePilotRespondentLock;
+use App\Models\Region;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::inertia('/', 'welcome')->name('home');
 
@@ -29,8 +34,34 @@ Route::get('/openapi.yaml', function () {
     ]);
 });
 
-Route::middleware(['auth'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+Route::middleware(['auth', EnforcePilotRespondentLock::class])->group(function () {
+    Route::get('dashboard', function (Request $request) {
+        $user = $request->user();
+        $profile = $user?->comfortProfile()->first();
+        $defaultRegionCode = $profile?->default_region_code ?: '33.74.10.1001';
+        $defaultRegion = Region::where('adm4_code', $defaultRegionCode)->first([
+            'adm4_code',
+            'village_name',
+            'district_name',
+            'city_name',
+            'province_name',
+        ]);
+
+        return Inertia::render('dashboard', [
+            'hasComfortProfile' => $profile !== null,
+            'profileSummary' => $profile ? [
+                'trigger_preferences' => $profile->trigger_preferences ?? [],
+                'fit_preferences' => $profile->fit_preferences ?? [],
+                'breathability_preference' => $profile->breathability_preference,
+                'default_region_code' => $profile->default_region_code,
+            ] : null,
+            'defaultRegion' => $defaultRegion,
+        ]);
+    })->name('dashboard');
+
+    // Interactive Gamified Onboarding Quest (/onboarding)
+    Route::get('/onboarding', [ComfortProfileController::class, 'onboarding'])->name('onboarding.show');
+    Route::post('/onboarding', [ComfortProfileController::class, 'storeOnboarding'])->name('onboarding.store');
 
     // F1: Comfort Profile (/profile/comfort)
     Route::get('/profile/comfort', [ComfortProfileController::class, 'edit'])->name('comfort-profile.edit');
@@ -95,6 +126,21 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/recommendations/interactions', [RecommendationInteractionController::class, 'store'])
         ->middleware('throttle:60,1,rec_interactions')
         ->name('recommendations.interactions.store');
+
+    // Isolated Pilot Human User Evaluation Harness (guarded by PILOT_EVAL_ENABLED=false default + auth + allowlist + CSRF + respondent lock)
+    Route::prefix('/internal/pilot-eval')->middleware('throttle:60,1,pilot_eval')->group(function () {
+        Route::get('/facilitator', [PilotEvaluationController::class, 'facilitator'])->name('pilot-eval.facilitator');
+        Route::get('/respondent', [PilotEvaluationController::class, 'respondent'])->name('pilot-eval.respondent');
+        Route::post('/session', [PilotEvaluationController::class, 'configureSession'])->name('pilot-eval.session');
+        Route::post('/lock', [PilotEvaluationController::class, 'lockForRespondent'])->name('pilot-eval.lock');
+        Route::post('/unlock', [PilotEvaluationController::class, 'unlockForFacilitator'])->name('pilot-eval.unlock');
+        Route::post('/reset-adaptive', [PilotEvaluationController::class, 'resetAdaptive'])->name('pilot-eval.reset-adaptive');
+        Route::get('/facilitator-state', [PilotEvaluationController::class, 'facilitatorState'])->name('pilot-eval.facilitator-state');
+        Route::post('/recommend', [PilotEvaluationController::class, 'recommend'])->name('pilot-eval.recommend');
+        Route::post('/interact', [PilotEvaluationController::class, 'interact'])->name('pilot-eval.interact');
+        Route::post('/step-draft', [PilotEvaluationController::class, 'saveStepDraft'])->name('pilot-eval.step-draft');
+        Route::post('/responses', [PilotEvaluationController::class, 'submitResponse'])->name('pilot-eval.responses');
+    });
     Route::post('/feedback', [FeedbackController::class, 'store'])
         ->middleware('throttle:20,1')
         ->name('feedback.store');

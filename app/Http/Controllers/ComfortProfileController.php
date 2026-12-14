@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ComfortProfileRequest;
 use App\Http\Requests\InterpretPreferenceRequest;
 use App\Models\ComfortProfile;
+use App\Models\Region;
+use App\Models\User;
 use App\Models\UserAdaptiveWeight;
 use App\Services\Normalization\MaterialTextNormalizer;
 use App\Services\Normalization\PreferenceInterpretationService;
@@ -23,24 +25,25 @@ class ComfortProfileController extends Controller
     public function edit(Request $request): Response
     {
         $user = $request->user();
-        $profile = $user->comfortProfile;
 
         return Inertia::render('comfort-profile/edit', [
-            'profile' => $profile ? [
-                'id' => $profile->id,
-                'trigger_preferences' => $profile->trigger_preferences ?? [],
-                'other_trigger_note' => $profile->other_trigger_note,
-                'fit_preferences' => $profile->fit_preferences ?? [],
-                'avoided_fits' => $profile->avoided_fits ?? [],
-                'breathability_preference' => $profile->breathability_preference,
-                'preferred_materials' => $profile->preferred_materials ?? [],
-                'avoided_materials' => $profile->avoided_materials ?? [],
-                'preferred_colors' => $profile->preferred_colors ?? [],
-                'max_price' => $profile->max_price,
-                'strict_price_filter' => (bool) $profile->strict_price_filter,
-                'strict_exclude_all_layers' => (bool) $profile->strict_exclude_all_layers,
-                'notes' => $profile->notes,
-            ] : null,
+            'profile' => $this->serializeProfile($user->comfortProfile),
+            'regions' => Region::orderBy('province_name')->orderBy('city_name')->get(),
+        ]);
+    }
+
+    /**
+     * Show the gamified click-only onboarding wizard for new or returning users.
+     */
+    public function onboarding(Request $request): Response
+    {
+        $user = $request->user();
+        $profile = $user->comfortProfile;
+
+        return Inertia::render('onboarding/comfort-quest', [
+            'profile' => $this->serializeProfile($profile),
+            'regions' => Region::orderBy('province_name')->orderBy('city_name')->get(),
+            'hasComfortProfile' => $profile !== null,
         ]);
     }
 
@@ -49,8 +52,54 @@ class ComfortProfileController extends Controller
      */
     public function update(ComfortProfileRequest $request, MaterialTextNormalizer $normalizer): RedirectResponse
     {
-        $user = $request->user();
-        $validated = $request->validated();
+        $this->persistProfile($request->user(), $request->validated(), $normalizer);
+
+        return back()->with('status', 'Profil preferensi kenyamanan berhasil diperbarui.');
+    }
+
+    /**
+     * Persist onboarding answers and redirect user straight to the V2 outfit planner.
+     */
+    public function storeOnboarding(ComfortProfileRequest $request, MaterialTextNormalizer $normalizer): RedirectResponse
+    {
+        $this->persistProfile($request->user(), $request->validated(), $normalizer);
+
+        return redirect()
+            ->route('outfits.planner-v2')
+            ->with('status', 'Profil kenyamanan & wilayah cuacamu berhasil disimpan!');
+    }
+
+    private function serializeProfile(?ComfortProfile $profile): ?array
+    {
+        if (! $profile) {
+            return null;
+        }
+
+        return [
+            'id' => $profile->id,
+            'trigger_preferences' => $profile->trigger_preferences ?? [],
+            'other_trigger_note' => $profile->other_trigger_note,
+            'fit_preferences' => $profile->fit_preferences ?? [],
+            'avoided_fits' => $profile->avoided_fits ?? [],
+            'breathability_preference' => $profile->breathability_preference,
+            'preferred_materials' => $profile->preferred_materials ?? [],
+            'avoided_materials' => $profile->avoided_materials ?? [],
+            'preferred_colors' => $profile->preferred_colors ?? [],
+            'max_price' => $profile->max_price,
+            'strict_price_filter' => (bool) $profile->strict_price_filter,
+            'strict_exclude_all_layers' => (bool) $profile->strict_exclude_all_layers,
+            'notes' => $profile->notes,
+            'default_region_code' => $profile->default_region_code,
+        ];
+    }
+
+    /**
+     * Shared persistence helper preserving omitted partial-update fields.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function persistProfile(User $user, array $validated, MaterialTextNormalizer $normalizer): ComfortProfile
+    {
         $existing = ComfortProfile::where('user_id', $user->id)->first();
 
         $preferredMaterials = array_key_exists('preferred_materials', $validated)
@@ -93,7 +142,11 @@ class ComfortProfileController extends Controller
             ? $validated['notes']
             : $existing?->notes;
 
-        ComfortProfile::updateOrCreate(
+        $defaultRegionCode = array_key_exists('default_region_code', $validated)
+            ? ($validated['default_region_code'] ?: null)
+            : $existing?->default_region_code;
+
+        return ComfortProfile::updateOrCreate(
             ['user_id' => $user->id],
             [
                 'trigger_preferences' => $validated['trigger_preferences'] ?? [],
@@ -108,10 +161,9 @@ class ComfortProfileController extends Controller
                 'strict_price_filter' => $strictPriceFilter,
                 'strict_exclude_all_layers' => $strictExcludeAllLayers,
                 'notes' => $notes,
+                'default_region_code' => $defaultRegionCode,
             ]
         );
-
-        return back()->with('status', 'Profil preferensi kenyamanan berhasil diperbarui.');
     }
 
     /**
