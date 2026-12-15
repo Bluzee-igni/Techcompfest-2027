@@ -13,6 +13,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrandLockup } from '@/components/editorial/brand-lockup';
 import { HeroVisualSlot } from '@/components/editorial/visual-slots';
+import { ThemeToggle } from '@/components/theme-toggle';
 import {
     MenuAimNav,
     MorphButton,
@@ -25,6 +26,7 @@ import { useEditorialLightChrome } from '@/hooks/use-editorial-light-chrome';
 import { scrollToPageTopFromAnchor } from '@/lib/editorial-scroll';
 import { cn } from '@/lib/utils';
 import { dashboard, login, register } from '@/routes';
+import { SiteFooter } from '@/components/site-footer';
 
 const RecommendationShowcase = lazy(
     () => import('@/components/editorial/recommendation-showcase'),
@@ -38,27 +40,27 @@ type ApproachFeature = {
 
 const APPROACH_FEATURES: ApproachFeature[] = [
     {
-        title: 'Kenali Preferensi Kenyamanan',
+        title: 'Kenali Batas Nyamanmu',
         description:
-            'Catat sensitivitas terhadap rasa gerah, tekstur kasar, atau gesekan pakaian tanpa istilah medis yang rumit.',
+            'Catat bahan atau potongan yang sering bikin gerah, gatal, atau terlalu menekan kulitmu.',
         icon: SlidersHorizontal,
     },
     {
-        title: 'Temukan Bahan yang Sesuai',
+        title: 'Cek Karakter Kain',
         description:
-            'Telusuri katalog bahan dengan atribut ketebalan, kehalusan serat, dan status kecocokan yang transparan.',
+            'Lihat tingkat adem, kehalusan serat, dan bobot kain sebelum kamu memutuskan memakainya.',
         icon: Sparkles,
     },
     {
-        title: 'Rekomendasi Berdasarkan Cuaca',
+        title: 'Ikuti Cuaca Hari Ini',
         description:
-            'Menyesuaikan saran busana dengan suhu, kelembapan, dan prakiraan cuaca lokal dari data BMKG.',
+            'Saran baju otomatis menyesuaikan suhu, kelembapan, dan prakiraan cuaca dari BMKG.',
         icon: CloudSun,
     },
     {
-        title: 'Rencanakan Outfit Harian',
+        title: 'Atur Sendiri Pilihannya',
         description:
-            'Bandingkan 2–3 alternatif outfit sesuai agenda harimu, lalu pilih, ganti, atau simpan dengan kendali penuh.',
+            'Bandingkan beberapa opsi outfit sesuai kegiatanmu, lalu simpan atau ganti jika kurang pas.',
         icon: CalendarCheck2,
     },
 ];
@@ -67,7 +69,7 @@ function ShowcaseSkeleton() {
     return (
         <section
             id="fitur"
-            className="flex min-h-[85svh] scroll-mt-24 items-center border-t border-[#E6E1D6] bg-[#F4F0E7] py-24 lg:py-32"
+            className="flex min-h-[85svh] scroll-mt-24 items-center border-t border-[#E6E1D6] bg-[#F4F0E8] py-24 lg:py-32 dark:border-[#273752] dark:bg-[#131D2E]"
         >
             <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-10 lg:px-14 xl:px-20">
                 <SkeletonBlock className="h-10 w-80 max-w-full" />
@@ -177,17 +179,17 @@ export default function Welcome() {
                 title={`${brandName} — ${BRAND_CONFIG.subLabel} Ramah Kenyamanan Kulit`}
             />
 
-            <div className="editorial-surface font-editorial-sans min-h-screen bg-white text-[#1B2436] antialiased">
+            <div className="editorial-surface font-editorial-sans min-h-screen bg-white text-[#1C2940] antialiased dark:bg-[#0F1725] dark:text-[#EBF0F7]">
                 <a
                     href="#main-content"
-                    className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-[#1B2436] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-none"
+                    className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-[#1C2940] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-none"
                 >
                     Lewati ke konten utama
                 </a>
 
                 <header
                     className={cn(
-                        'sticky top-0 z-30 border-b border-[#E6E1D6] bg-white/95 backdrop-blur-md transition-shadow duration-300',
+                        'sticky top-0 z-30 border-b border-[#E6E1D6] bg-white/95 backdrop-blur-md transition-shadow duration-300 dark:border-[#273752] dark:bg-[#0F1725]/95',
                         scrolled && 'editorial-nav-elevation',
                     )}
                 >
@@ -198,7 +200,7 @@ export default function Welcome() {
                             onClick={() => setActiveSection('beranda')}
                         />
 
-                        <div className="hidden items-center gap-8 md:flex">
+                        <div className="hidden items-center gap-6 md:flex">
                             <MenuAimNav
                                 items={navItems}
                                 activeId={activeSection}
@@ -208,6 +210,8 @@ export default function Welcome() {
                                     }
                                 }}
                             />
+
+                            <ThemeToggle />
 
                             {isAuthenticated ? (
                                 <Link
@@ -238,15 +242,18 @@ export default function Welcome() {
                             )}
                         </div>
 
-                        <button
-                            type="button"
-                            onClick={() => setMobileMenuOpen(true)}
-                            aria-label="Buka menu navigasi"
-                            aria-expanded={mobileMenuOpen}
-                            className="inline-flex size-11 items-center justify-center rounded-xl border border-[#D8DEE6] text-[#1B2436] transition-colors hover:bg-[#F4F0E7] focus-visible:ring-2 focus-visible:ring-[#1B2436] focus-visible:outline-none md:hidden"
-                        >
-                            <Menu className="size-5" aria-hidden="true" />
-                        </button>
+                        <div className="flex items-center gap-2 md:hidden">
+                            <ThemeToggle />
+                            <button
+                                type="button"
+                                onClick={() => setMobileMenuOpen(true)}
+                                aria-label="Buka menu navigasi"
+                                aria-expanded={mobileMenuOpen}
+                                className="inline-flex size-11 items-center justify-center rounded-xl border border-[#D8DEE6] text-[#1C2940] transition-colors hover:bg-[#F4F0E8] focus-visible:ring-2 focus-visible:ring-[#1C2940] focus-visible:outline-none dark:border-[#273752] dark:text-[#EBF0F7] dark:hover:bg-[#162133]"
+                            >
+                                <Menu className="size-5" aria-hidden="true" />
+                            </button>
+                        </div>
                     </div>
                 </header>
 
@@ -257,10 +264,10 @@ export default function Welcome() {
                 {mobileMenuOpen && (
                     <aside
                         aria-label="Navigasi seluler"
-                        className="editorial-float-elevation fixed top-0 right-0 z-50 flex h-full w-72 flex-col justify-between border-l border-[#E6E1D6] bg-white p-6 md:hidden"
+                        className="editorial-float-elevation fixed top-0 right-0 z-50 flex h-full w-72 flex-col justify-between border-l border-[#E6E1D6] bg-white p-6 md:hidden dark:border-[#273752] dark:bg-[#0F1725]"
                     >
                         <div>
-                            <div className="flex items-center justify-between border-b border-[#E6E1D6] pb-4">
+                            <div className="flex items-center justify-between border-b border-[#E6E1D6] pb-4 dark:border-[#273752]">
                                 <BrandLockup
                                     compact
                                     useViewTransition={false}
@@ -274,7 +281,7 @@ export default function Welcome() {
                                     type="button"
                                     onClick={() => setMobileMenuOpen(false)}
                                     aria-label="Tutup menu navigasi"
-                                    className="inline-flex size-11 items-center justify-center rounded-xl text-[#5B6577] hover:bg-[#F4F0E7] hover:text-[#1B2436]"
+                                    className="inline-flex size-11 items-center justify-center rounded-xl text-[#5C6B80] hover:bg-[#F4F0E8] hover:text-[#1C2940] dark:text-[#9FB0C7] dark:hover:bg-[#162133] dark:hover:text-[#EBF0F7]"
                                 >
                                     <X className="size-5" aria-hidden="true" />
                                 </button>
@@ -293,10 +300,10 @@ export default function Welcome() {
                                         setMobileMenuOpen(false);
                                     }}
                                     className={cn(
-                                        'flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-[#F4F0E7]',
+                                        'flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-[#F4F0E8] dark:hover:bg-[#162133]',
                                         activeSection === 'beranda'
-                                            ? 'bg-[#F4F0E7] font-semibold text-[#1B2436]'
-                                            : 'text-[#5B6577]',
+                                            ? 'bg-[#F4F0E8] font-semibold text-[#1C2940] dark:bg-[#162133] dark:text-[#EBF0F7]'
+                                            : 'text-[#5C6B80] dark:text-[#9FB0C7]',
                                     )}
                                 >
                                     Beranda
@@ -305,10 +312,10 @@ export default function Welcome() {
                                     href="#cara-kerja"
                                     onClick={() => setMobileMenuOpen(false)}
                                     className={cn(
-                                        'flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-[#F4F0E7]',
+                                        'flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-[#F4F0E8] dark:hover:bg-[#162133]',
                                         activeSection === 'cara-kerja'
-                                            ? 'bg-[#F4F0E7] font-semibold text-[#1B2436]'
-                                            : 'text-[#5B6577]',
+                                            ? 'bg-[#F4F0E8] font-semibold text-[#1C2940] dark:bg-[#162133] dark:text-[#EBF0F7]'
+                                            : 'text-[#5C6B80] dark:text-[#9FB0C7]',
                                     )}
                                 >
                                     Cara Kerja
@@ -317,10 +324,10 @@ export default function Welcome() {
                                     href="#fitur"
                                     onClick={() => setMobileMenuOpen(false)}
                                     className={cn(
-                                        'flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-[#F4F0E7]',
+                                        'flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-[#F4F0E8] dark:hover:bg-[#162133]',
                                         activeSection === 'fitur'
-                                            ? 'bg-[#F4F0E7] font-semibold text-[#1B2436]'
-                                            : 'text-[#5B6577]',
+                                            ? 'bg-[#F4F0E8] font-semibold text-[#1C2940] dark:bg-[#162133] dark:text-[#EBF0F7]'
+                                            : 'text-[#5C6B80] dark:text-[#9FB0C7]',
                                     )}
                                 >
                                     Fitur
@@ -328,7 +335,7 @@ export default function Welcome() {
                             </nav>
                         </div>
 
-                        <div className="space-y-3 border-t border-[#E6E1D6] pt-4">
+                        <div className="space-y-3 border-t border-[#E6E1D6] pt-4 dark:border-[#273752]">
                             {isAuthenticated ? (
                                 <Link
                                     href={dashboard().url}
@@ -377,7 +384,7 @@ export default function Welcome() {
                 <main id="main-content">
                     <section
                         id="beranda"
-                        className="flex min-h-[calc(100svh-80px)] scroll-mt-20 flex-col justify-center bg-[#F4F0E7] py-12 lg:py-16"
+                        className="flex min-h-[calc(100svh-80px)] scroll-mt-20 flex-col justify-center bg-[#F4F0E8] py-12 lg:py-16 dark:bg-[#131D2E]"
                     >
                         <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-10 px-6 sm:px-10 lg:grid-cols-12 lg:gap-14 xl:px-20">
                             <motion.div
@@ -387,9 +394,9 @@ export default function Welcome() {
                                 className="lg:col-span-5"
                             >
                                 <motion.div variants={fadeUpVariants}>
-                                    <span className="inline-flex items-center gap-2 rounded-full border border-[#D8DEE6] bg-[#EAEFF4] px-4 py-1.5 text-xs font-semibold tracking-wide text-[#1B2436]">
+                                    <span className="inline-flex items-center gap-2 rounded-full border border-[#D8DEE6] bg-[#E9EDF2] px-4 py-1.5 text-xs font-semibold tracking-wide text-[#1C2940] dark:border-[#273752] dark:bg-[#1B283D] dark:text-[#EBF0F7]">
                                         <Leaf
-                                            className="size-3.5 text-[#1B2436]"
+                                            className="size-3.5 text-[#1C2940] dark:text-[#EBF0F7]"
                                             aria-hidden="true"
                                         />
                                         Berpakaian Lebih Nyaman, Setiap Hari.
@@ -398,7 +405,7 @@ export default function Welcome() {
 
                                 <motion.h1
                                     variants={fadeUpVariants}
-                                    className="font-editorial-serif mt-6 text-[clamp(2.75rem,4.6vw,5rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-[#1B2436]"
+                                    className="font-editorial-serif mt-6 text-[clamp(2.75rem,4.6vw,5rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-[#1C2940] dark:text-[#EBF0F7]"
                                 >
                                     Your Comfort,
                                     <br />
@@ -407,13 +414,12 @@ export default function Welcome() {
 
                                 <motion.p
                                     variants={fadeUpVariants}
-                                    className="mt-6 max-w-xl text-base leading-relaxed text-[#5B6577] lg:text-lg"
+                                    className="mt-6 max-w-xl text-base leading-relaxed text-[#5C6B80] lg:text-lg dark:text-[#9FB0C7]"
                                 >
-                                    Asisten busana personal yang membantumu
-                                    memilih pakaian berdasarkan preferensi
-                                    kenyamanan kulit, karakteristik serat bahan,
-                                    kondisi cuaca lokal, dan aktivitas
-                                    harianmu—tanpa tebak-tebakan.
+                                    <strong>SkinFit</strong> membantumu memilih
+                                    pakaian yang pas di kulit. Disusun dari
+                                    preferensi bahan, kondisi cuaca setempat,
+                                    dan kegiatan harianmu.
                                 </motion.p>
 
                                 <motion.div
@@ -474,7 +480,7 @@ export default function Welcome() {
                         >
                             <a
                                 href="#cara-kerja"
-                                className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#5B6577] transition-colors hover:text-[#1B2436] focus-visible:ring-2 focus-visible:ring-[#1B2436] focus-visible:outline-none"
+                                className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#5C6B80] transition-colors hover:text-[#1C2940] focus-visible:ring-2 focus-visible:ring-[#1C2940] focus-visible:outline-none dark:text-[#9FB0C7] dark:hover:text-[#EBF0F7]"
                             >
                                 <span>Gulir untuk mempelajari cara kerja</span>
                                 <ArrowDown
@@ -487,19 +493,18 @@ export default function Welcome() {
 
                     <section
                         id="cara-kerja"
-                        className="flex min-h-[82svh] scroll-mt-24 items-center bg-white py-24 lg:py-28"
+                        className="flex min-h-[82svh] scroll-mt-24 items-center bg-white py-24 lg:py-28 dark:bg-[#0F1725]"
                     >
                         <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-10 lg:px-14 xl:px-20">
                             <div className="max-w-2xl">
-                                <h2 className="font-editorial-serif text-[clamp(2rem,3vw,3.125rem)] leading-[1.12] font-semibold tracking-tight text-[#1B2436]">
-                                    Pendekatan Personal untuk
+                                <h2 className="font-editorial-serif text-[clamp(2rem,3vw,3.125rem)] leading-[1.12] font-semibold tracking-tight text-[#1C2940] dark:text-[#EBF0F7]">
+                                    Cara Kerja SkinFit untuk
                                     <br className="hidden sm:block" />{' '}
-                                    Kenyamanan Berbusana
+                                    Kenyamanan Berpakaian
                                 </h2>
-                                <p className="mt-4 text-base leading-relaxed text-[#5B6577] lg:text-lg">
-                                    Setiap rekomendasi selalu menyertakan alasan
-                                    yang jelas mengenai bahan, potongan, dan
-                                    konteks cuaca—bukan sekadar tren.
+                                <p className="mt-4 text-base leading-relaxed text-[#5C6B80] lg:text-lg dark:text-[#9FB0C7]">
+                                    Setiap saran outfit menyertakan alasan bahan,
+                                    potongan, dan kesesuaian cuaca hari itu.
                                 </p>
                             </div>
 
@@ -516,24 +521,28 @@ export default function Welcome() {
                                         <motion.div
                                             key={feature.title}
                                             variants={fadeUpVariants}
-                                            className="editorial-card-elevation-hover rounded-2xl border border-[#E6E1D6] bg-[#F4F0E7] p-8 transition-all duration-300 lg:p-10"
+                                            className="editorial-card-elevation-hover rounded-2xl border border-[#E6E1D6] bg-[#F4F0E8] p-8 transition-all duration-300 lg:p-10 dark:border-[#273752] dark:bg-[#162133]"
                                         >
-                                            <div className="flex size-12 items-center justify-center rounded-xl border border-[#E6E1D6] bg-white text-[#1B2436] shadow-xs">
+                                            <div className="flex size-12 items-center justify-center rounded-xl border border-[#E6E1D6] bg-white text-[#1C2940] shadow-xs dark:border-[#273752] dark:bg-[#1E2C42] dark:text-[#EBF0F7]">
                                                 <Icon
                                                     className="size-5"
                                                     aria-hidden="true"
                                                 />
                                             </div>
-                                            <h3 className="font-editorial-serif mt-6 text-xl font-semibold text-[#1B2436] lg:text-2xl">
+                                            <h3 className="font-editorial-serif mt-6 text-xl font-semibold text-[#1C2940] lg:text-2xl dark:text-[#EBF0F7]">
                                                 {feature.title}
                                             </h3>
-                                            <p className="mt-2.5 text-sm leading-relaxed text-[#5B6577] lg:text-base">
+                                            <p className="mt-2.5 text-sm leading-relaxed text-[#5C6B80] lg:text-base dark:text-[#9FB0C7]">
                                                 {feature.description}
                                             </p>
                                         </motion.div>
                                     );
                                 })}
                             </motion.div>
+
+                            <p className="mt-8 text-xs leading-relaxed text-[#5C6B80] dark:text-[#9FB0C7]">
+                                Bukan alat medis, bukan penentu kondisi kulit, dan tidak menjamin keamanan universal bahan — seluruh saran berbasis preferensi kenyamanan yang kamu pilih.
+                            </p>
                         </div>
                     </section>
 
@@ -542,28 +551,7 @@ export default function Welcome() {
                     </Suspense>
                 </main>
 
-                <footer className="border-t border-[#E6E1D6] bg-white py-12 lg:py-16">
-                    <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-10 lg:px-14 xl:px-20">
-                        <div>
-                            <p className="font-editorial-serif text-xl font-semibold text-[#1B2436]">
-                                {BRAND_CONFIG.fullName}
-                            </p>
-                            <p className="mt-2.5 max-w-3xl text-xs leading-relaxed text-[#5B6577] sm:text-sm">
-                                {
-                                    'Bukan alat medis, bukan penentu kondisi kulit, dan tidak menjamin keamanan universal bahan — seluruh saran berbasis preferensi kenyamanan yang kamu pilih.'
-                                }
-                            </p>
-                        </div>
-
-                        <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-[#E6E1D6] pt-6 text-xs text-[#5B6577] sm:text-sm">
-                            <span>{BRAND_CONFIG.footerAttributionText}</span>
-                            <span aria-hidden="true">•</span>
-                            <span>
-                                © {BRAND_CONFIG.copyrightYear} {brandName}
-                            </span>
-                        </div>
-                    </div>
-                </footer>
+                <SiteFooter />
             </div>
         </>
     );

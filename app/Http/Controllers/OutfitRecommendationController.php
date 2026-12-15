@@ -29,8 +29,9 @@ class OutfitRecommendationController extends Controller
     {
         $user = $request->user();
         $regions = Region::orderBy('province_name')->orderBy('city_name')->get();
+        $comfortProfile = $user->comfortProfile()->first();
 
-        $regionCode = (string) $request->input('region_code', '33.74.10.1001'); // Default to Tembalang, Semarang
+        $regionCode = $this->resolveRegionCode($request, $comfortProfile?->default_region_code);
         $activity = (string) $request->input('activity', 'casual_outdoor');
 
         $excludeGarmentIds = $request->input('exclude_garment_ids', []);
@@ -48,8 +49,45 @@ class OutfitRecommendationController extends Controller
             'selectedRegionCode' => $regionCode,
             'selectedActivity' => $activity,
             'recommendationData' => $recommendationData,
-            'hasComfortProfile' => $user->comfortProfile !== null,
+            'hasComfortProfile' => $comfortProfile !== null,
         ]);
+    }
+
+    /**
+     * Show V2 recommendation workspace page (AJAX-driven planner).
+     */
+    public function plannerV2(Request $request): Response
+    {
+        $user = $request->user();
+        $regions = Region::orderBy('province_name')->orderBy('city_name')->get();
+        $comfortProfile = $user->comfortProfile()->first();
+        $profileDefaultRegion = $comfortProfile?->default_region_code;
+        $regionCode = $this->resolveRegionCode($request, $profileDefaultRegion);
+        $activity = (string) $request->input('activity', 'casual_outdoor');
+
+        return Inertia::render('outfits/planner-v2', [
+            'regions' => $regions,
+            'selectedRegionCode' => $regionCode,
+            'profileDefaultRegionCode' => $profileDefaultRegion,
+            'selectedActivity' => $activity,
+            'hasComfortProfile' => $comfortProfile !== null,
+        ]);
+    }
+
+    /**
+     * Resolve active region code with explicit query override taking precedence over saved profile default.
+     */
+    private function resolveRegionCode(Request $request, ?string $profileDefaultRegion): string
+    {
+        if ($request->filled('region_code')) {
+            return (string) $request->input('region_code');
+        }
+
+        if ($profileDefaultRegion && Region::where('adm4_code', $profileDefaultRegion)->exists()) {
+            return $profileDefaultRegion;
+        }
+
+        return '33.74.10.1001';
     }
 
     /**
@@ -91,6 +129,12 @@ class OutfitRecommendationController extends Controller
             'preferred_materials.*' => ['string', 'max:64'],
             'avoided_materials' => ['nullable', 'array'],
             'avoided_materials.*' => ['string', 'max:64'],
+            'exclude_product_ids' => ['nullable', 'array'],
+            'exclude_product_ids.*' => ['string', 'max:128'],
+            'evaluation_mode' => ['nullable', 'string', Rule::in([
+                V2RecommendationService::EVALUATION_MODE_COMPLETE,
+                V2RecommendationService::EVALUATION_MODE_BASELINE,
+            ])],
         ]);
 
         $overrides = array_filter([
@@ -100,6 +144,8 @@ class OutfitRecommendationController extends Controller
             'preferred_colors' => $validated['preferred_colors'] ?? null,
             'preferred_materials' => $validated['preferred_materials'] ?? null,
             'avoided_materials' => $validated['avoided_materials'] ?? null,
+            'exclude_product_ids' => $validated['exclude_product_ids'] ?? null,
+            'evaluation_mode' => $validated['evaluation_mode'] ?? null,
         ], static fn ($v) => $v !== null);
 
         $data = $v2Service->getRecommendations(

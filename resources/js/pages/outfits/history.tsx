@@ -1,9 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { SavedOutfitItem } from '@/types/skin-aware';
 import {
     Sparkles,
@@ -12,6 +20,9 @@ import {
     Calendar,
     MapPin,
     AlertCircle,
+    Package,
+    ChevronLeft,
+    ChevronRight,
 } from 'lucide-react';
 
 interface Props {
@@ -20,18 +31,28 @@ interface Props {
         current_page: number;
         last_page: number;
         total: number;
+        from: number | null;
+        to: number | null;
+        next_page_url: string | null;
+        prev_page_url: string | null;
     };
 }
 
 export default function OutfitHistory({ outfits }: Props) {
-    const handleDelete = (id: number) => {
-        if (
-            confirm(
-                'Apakah Anda yakin ingin menghapus pakaian ini dari riwayat?',
-            )
-        ) {
-            router.delete(`/outfits/${id}`);
-        }
+    const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const handleDeleteConfirm = () => {
+        if (deleteTargetId === null || isDeleting) return;
+        setIsDeleting(true);
+        router.delete(`/outfits/${deleteTargetId}`, {
+            onSuccess: () => {
+                setDeleteTargetId(null);
+            },
+            onFinish: () => {
+                setIsDeleting(false);
+            },
+        });
     };
 
     return (
@@ -41,35 +62,27 @@ export default function OutfitHistory({ outfits }: Props) {
                 { title: 'Riwayat Busana', href: '/outfits' },
             ]}
         >
-            <Head title="Riwayat Busana Tersimpan" />
+            <Head title="Riwayat Outfit — SkinFit" />
 
-            <div className="mx-auto max-w-4xl space-y-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mx-auto max-w-5xl space-y-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <div className="mb-1 flex items-center gap-2">
-                            <Badge
-                                variant="outline"
-                                className="border-primary/30 text-primary"
-                            >
-                                Fitur P0: F4 Riwayat Busana
-                            </Badge>
-                        </div>
-                        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                            Riwayat Busana Pilihan
+                        <h1 className="font-editorial-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                            Riwayat Outfit Tersimpan
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Daftar kombinasi pakaian yang pernah Anda pilih dan
-                            simpan, lengkap dengan catatan cuaca dan
-                            transparansi bahan.
+                            Kombinasi pakaian yang pernah kamu simpan di SkinFit, lengkap dengan catatan cuaca saat itu.
                         </p>
                     </div>
 
-                    <Link href="/planner">
-                        <Button className="w-full sm:w-auto">
-                            <Sparkles className="mr-2 h-4 w-4" /> Cari
-                            Rekomendasi Baru
-                        </Button>
-                    </Link>
+                    {outfits.data.length > 0 && (
+                        <Link href="/planner/v2">
+                            <Button className="w-full sm:w-auto">
+                                <Sparkles className="mr-2 h-4 w-4" /> Cari
+                                Rekomendasi Baru
+                            </Button>
+                        </Link>
+                    )}
                 </div>
 
                 {outfits.data.length === 0 ? (
@@ -79,7 +92,7 @@ export default function OutfitHistory({ outfits }: Props) {
                                 Belum ada kombinasi pakaian yang Anda simpan di
                                 riwayat.
                             </p>
-                            <Link href="/planner">
+                            <Link href="/planner/v2">
                                 <Button variant="outline" size="sm">
                                     Mulai Pilih Rekomendasi Sekarang
                                 </Button>
@@ -102,7 +115,7 @@ export default function OutfitHistory({ outfits }: Props) {
                                                     className="text-xs capitalize"
                                                 >
                                                     {item.activity.replace(
-                                                        '_',
+                                                        /_/g,
                                                         ' ',
                                                     )}
                                                 </Badge>
@@ -158,22 +171,49 @@ export default function OutfitHistory({ outfits }: Props) {
                                             </div>
 
                                             <div className="pt-2">
-                                                <h4 className="text-sm font-semibold text-foreground sm:text-base">
-                                                    {item.garments
-                                                        .map((g) => g.name)
-                                                        .join(' + ')}
-                                                </h4>
-                                                <p className="mt-0.5 text-xs text-muted-foreground">
-                                                    Bahan:{' '}
-                                                    {item.garments
-                                                        .map(
-                                                            (g) =>
-                                                                g.material
-                                                                    ?.name ||
-                                                                'Belum Tercatat',
-                                                        )
-                                                        .join(', ')}
-                                                </p>
+                                                {/* V2 outfit card body */}
+                                                {item.catalog_version === 'v2' ? (
+                                                    <>
+                                                        <div className="flex items-center gap-1.5 mb-1">
+                                                            <Badge variant="outline" className="text-[10px] border-blue-300 text-blue-600">
+                                                                Berbasis Katalog Produk
+                                                            </Badge>
+                                                            {item.v2_context?.outfit_type && (
+                                                                <Badge variant="secondary" className="text-[10px] capitalize">
+                                                                    {item.v2_context.outfit_type.replace(/_/g, ' ')}
+                                                                </Badge>
+                                                            )}
+                                                        </div>
+                                                        <h4 className="text-sm font-semibold text-foreground sm:text-base">
+                                                            {item.selected_v2_product_ids && item.selected_v2_product_ids.length > 0
+                                                                ? `${item.selected_v2_product_ids.length} Produk Tersimpan`
+                                                                : 'Outfit Tersimpan'}
+                                                        </h4>
+                                                        <p className="mt-0.5 text-xs text-muted-foreground">
+                                                            Lihat detail untuk informasi produk dan komposisi bahan.
+                                                        </p>
+                                                    </>
+                                                ) : (
+                                                    /* V0 outfit card body */
+                                                    <>
+                                                        <h4 className="text-sm font-semibold text-foreground sm:text-base">
+                                                            {item.garments
+                                                                .map((g) => g.name)
+                                                                .join(' + ')}
+                                                        </h4>
+                                                        <p className="mt-0.5 text-xs text-muted-foreground">
+                                                            Bahan:{' '}
+                                                            {item.garments
+                                                                .map(
+                                                                    (g) =>
+                                                                        g.material
+                                                                            ?.name ||
+                                                                        'Belum Tercatat',
+                                                                )
+                                                                .join(', ')}
+                                                        </p>
+                                                    </>
+                                                )}
                                             </div>
 
                                             {item.has_missing_data && (
@@ -202,7 +242,7 @@ export default function OutfitHistory({ outfits }: Props) {
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() =>
-                                                    handleDelete(item.id)
+                                                    setDeleteTargetId(item.id)
                                                 }
                                                 className="text-muted-foreground hover:border-destructive/40 hover:text-destructive"
                                             >
@@ -215,7 +255,130 @@ export default function OutfitHistory({ outfits }: Props) {
                         ))}
                     </div>
                 )}
+
+                {/* Pagination — hanya tampil jika lebih dari satu halaman */}
+                {outfits.last_page > 1 && (
+                    <div className="flex flex-col items-center gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-xs text-muted-foreground">
+                            {outfits.from != null && outfits.to != null
+                                ? `Menampilkan ${outfits.from}–${outfits.to} dari ${outfits.total} outfit`
+                                : `Total ${outfits.total} outfit`}
+                        </p>
+                        <div className="flex items-center gap-1.5">
+                            {/* Prev */}
+                            {outfits.prev_page_url ? (
+                                <Link
+                                    href={outfits.prev_page_url}
+                                    preserveScroll
+                                >
+                                    <Button variant="outline" size="sm" className="h-8 w-8 p-0">
+                                        <ChevronLeft className="h-4 w-4" />
+                                        <span className="sr-only">Halaman sebelumnya</span>
+                                    </Button>
+                                </Link>
+                            ) : (
+                                <Button variant="outline" size="sm" disabled className="h-8 w-8 p-0">
+                                    <ChevronLeft className="h-4 w-4" />
+                                    <span className="sr-only">Halaman sebelumnya</span>
+                                </Button>
+                            )}
+
+                            {/* Nomor halaman */}
+                            {Array.from({ length: outfits.last_page }, (_, i) => i + 1).map((page) => {
+                                const isActive = page === outfits.current_page;
+                                const isNear =
+                                    page === 1 ||
+                                    page === outfits.last_page ||
+                                    Math.abs(page - outfits.current_page) <= 1;
+
+                                if (!isNear) {
+                                    // Tampilkan elipsis satu kali di kiri dan satu kali di kanan
+                                    const showLeftEllipsis =
+                                        page === outfits.current_page - 2 &&
+                                        outfits.current_page - 2 > 1;
+                                    const showRightEllipsis =
+                                        page === outfits.current_page + 2 &&
+                                        outfits.current_page + 2 < outfits.last_page;
+                                    if (showLeftEllipsis || showRightEllipsis) {
+                                        return (
+                                            <span key={page} className="px-1 text-xs text-muted-foreground">
+                                                …
+                                            </span>
+                                        );
+                                    }
+                                    return null;
+                                }
+
+                                const pageUrl = outfits.prev_page_url
+                                    ? outfits.prev_page_url.replace(/page=\d+/, `page=${page}`)
+                                    : outfits.next_page_url
+                                      ? outfits.next_page_url.replace(/page=\d+/, `page=${page}`)
+                                      : `/outfits?page=${page}`;
+
+                                return isActive ? (
+                                    <Button
+                                        key={page}
+                                        variant="default"
+                                        size="sm"
+                                        disabled
+                                        className="h-8 w-8 p-0 text-xs"
+                                        aria-current="page"
+                                    >
+                                        {page}
+                                    </Button>
+                                ) : (
+                                    <Link key={page} href={pageUrl} preserveScroll>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-8 w-8 p-0 text-xs"
+                                        >
+                                            {page}
+                                        </Button>
+                                    </Link>
+                                );
+                            })}
+
+                            {/* Next */}
+                            {outfits.next_page_url ? (
+                                <Link
+                                    href={outfits.next_page_url}
+                                    preserveScroll
+                                >
+                                    <Button variant="outline" size="sm" className="h-8 w-8 p-0">
+                                        <ChevronRight className="h-4 w-4" />
+                                        <span className="sr-only">Halaman berikutnya</span>
+                                    </Button>
+                                </Link>
+                            ) : (
+                                <Button variant="outline" size="sm" disabled className="h-8 w-8 p-0">
+                                    <ChevronRight className="h-4 w-4" />
+                                    <span className="sr-only">Halaman berikutnya</span>
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
+
+            <Dialog open={deleteTargetId !== null} onOpenChange={(open) => { if (!open && !isDeleting) setDeleteTargetId(null); }}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Hapus catatan outfit ini?</DialogTitle>
+                        <DialogDescription>
+                            Catatan outfit ini akan dihapus dari riwayatmu secara permanen. Tindakan ini tidak dapat dibatalkan.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="secondary" onClick={() => setDeleteTargetId(null)} disabled={isDeleting}>
+                            Batal
+                        </Button>
+                        <Button variant="destructive" onClick={handleDeleteConfirm} disabled={isDeleting}>
+                            {isDeleting ? 'Menghapus...' : 'Hapus'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }

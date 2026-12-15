@@ -3,7 +3,7 @@
 /**
  * Runtime Material Taxonomy & Alias Configuration (Stage 14).
  *
- * Sourced strictly from `data-pipeline/mappings.py` (CANONICAL_FIBER_TAXONOMY,
+ * Sourced strictly from `skinfit-ai/src/skinfit_ai/etl/mappings.py` (CANONICAL_FIBER_TAXONOMY,
  * FIBER_ALIAS_MAP, UNCERTAIN_FIBER_TERMS, FIBER_DECOMPOSITION_MAP,
  * NON_FIBER_CANONICAL_MATERIALS, UNCERTAIN_CANONICAL_DECOMPOSITIONS)
  * plus verified Indonesian equivalents present in `database/data/materials.json`.
@@ -71,7 +71,7 @@ return [
         'faux suede',
     ],
 
-    // Exact verified aliases from data-pipeline/mappings.py FIBER_ALIAS_MAP
+    // Exact verified aliases from skinfit-ai/src/skinfit_ai/etl/mappings.py FIBER_ALIAS_MAP
     'aliases' => [
         'spandex' => 'elastane',
         'flax' => 'linen',

@@ -1,20 +1,21 @@
-import { usePage } from '@inertiajs/react';
-
-import AppLogoIcon from '@/components/app-logo-icon';
-
+/**
+ * Logo SkinFit untuk sidebar — otomatis berganti antara versi terang dan gelap.
+ */
 export default function AppLogo() {
-    const { name } = usePage().props;
-
     return (
-        <>
-            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-                <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
-            </div>
-            <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-tight font-semibold">
-                    {name}
-                </span>
-            </div>
-        </>
+        <div className="flex items-center py-0.5">
+            <img
+                src="/images/skinfit_mode-terang.png"
+                alt="SkinFit"
+                className="block h-12 w-auto object-contain dark:hidden"
+                draggable={false}
+            />
+            <img
+                src="/images/skinfit_mode-gelap.png"
+                alt="SkinFit"
+                className="hidden h-12 w-auto object-contain dark:block"
+                draggable={false}
+            />
+        </div>
     );
 }

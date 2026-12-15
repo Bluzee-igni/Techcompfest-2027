@@ -27,7 +27,7 @@ export function MissingDataAlert({ items, notices }: MissingDataAlertProps) {
             <AlertTitle className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                 Data Bahan Belum Cukup
             </AlertTitle>
-            <AlertDescription className="mt-1 space-y-1 text-xs text-amber-700/90 dark:text-amber-300/90">
+            <AlertDescription className="mt-1 space-y-1 text-xs text-amber-800 dark:text-amber-300/90">
                 <p>
                     Sistem mendeteksi atribut serat kain yang belum tercatat
                     lengkap di basis data. Rekomendasi tetap ditampilkan secara

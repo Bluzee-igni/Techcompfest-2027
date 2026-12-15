@@ -43,9 +43,9 @@ export function ToasterProvider() {
             richColors={false}
             toastOptions={{
                 style: {
-                    background: '#FFFEFA',
-                    color: '#1B2436',
-                    border: '1px solid #E6E1D6',
+                    background: 'var(--card)',
+                    color: 'var(--card-foreground)',
+                    border: '1px solid var(--border)',
                     borderRadius: '14px',
                     boxShadow:
                         '0 14px 30px -10px rgba(27, 36, 54, 0.14), 0 4px 10px -4px rgba(27, 36, 54, 0.06)',

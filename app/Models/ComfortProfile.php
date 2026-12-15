@@ -17,6 +17,8 @@ class ComfortProfile extends Model
         'trigger_preferences',
         'other_trigger_note',
         'fit_preferences',
+        'avoided_fits',
+        'breathability_preference',
         'preferred_materials',
         'avoided_materials',
         'preferred_colors',
@@ -24,6 +26,7 @@ class ComfortProfile extends Model
         'strict_price_filter',
         'strict_exclude_all_layers',
         'notes',
+        'default_region_code',
     ];
 
     /**
@@ -36,6 +39,7 @@ class ComfortProfile extends Model
         return [
             'trigger_preferences' => 'array',
             'fit_preferences' => 'array',
+            'avoided_fits' => 'array',
             'preferred_materials' => 'array',
             'avoided_materials' => 'array',
             'preferred_colors' => 'array',

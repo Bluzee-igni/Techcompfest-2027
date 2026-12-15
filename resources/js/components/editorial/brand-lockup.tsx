@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useReducedMotion } from 'motion/react';
-import { BRAND_CONFIG, resolveBrandName } from '@/config/brand';
+import { resolveBrandName } from '@/config/brand';
 import { scrollToPageTopFromAnchor } from '@/lib/editorial-scroll';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
@@ -66,19 +66,26 @@ export function BrandLockup({
 
     const content = (
         <>
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#1B2436] text-white transition-transform duration-200 group-hover:scale-[1.03]">
-                <BrandMarkIcon className="size-5" />
-            </span>
-            <span className="flex flex-col text-left leading-tight">
-                <span className="font-editorial-serif text-lg font-semibold tracking-tight text-[#1B2436]">
-                    {brandTitle}
-                </span>
-                {!compact && (
-                    <span className="font-editorial-sans text-[11px] font-medium tracking-wide text-[#5B6577]">
-                        {BRAND_CONFIG.subLabel}
-                    </span>
+            {/* Light mode logo */}
+            <img
+                src="/images/skinfit_mode-terang.png"
+                alt={brandTitle}
+                className={cn(
+                    'block w-auto object-contain dark:hidden',
+                    compact ? 'h-10 sm:h-11' : 'h-12 sm:h-14',
                 )}
-            </span>
+                draggable={false}
+            />
+            {/* Dark mode logo */}
+            <img
+                src="/images/skinfit_mode-gelap.png"
+                alt={brandTitle}
+                className={cn(
+                    'hidden w-auto object-contain dark:block',
+                    compact ? 'h-10 sm:h-11' : 'h-12 sm:h-14',
+                )}
+                draggable={false}
+            />
         </>
     );
 

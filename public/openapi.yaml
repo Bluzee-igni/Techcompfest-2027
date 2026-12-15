@@ -427,6 +427,147 @@ paths:
         '302':
           description: Redirect update profil
 
+  /profile/comfort/interpret:
+    post:
+      tags:
+        - Comfort Profile
+      summary: Interpretasi teks preferensi informal menjadi atribut terstruktur (AI-4)
+      description: Stateless rule-based normalization (formal, informal, singkatan, typo terkendali, sehari-hari, Jawa). Tidak langsung menyimpan ke DB; mengembalikan bukti pencocokan dan flag needs_confirmation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  maxLength: 500
+                  example: "Ora seneng sumuk, ojo sing sesek, bahan sing adem"
+      responses:
+        '200':
+          description: Hasil interpretasi terstruktur untuk konfirmasi/koreksi pengguna
+        '422':
+          description: Validasi input gagal
+
+  /profile/comfort/adaptive-weights:
+    get:
+      tags:
+        - Comfort Profile
+      summary: Lihat bobot preferensi adaptif aktif milik pengguna (AI-2)
+      responses:
+        '200':
+          description: Daftar bobot adaptif ter-clamp [-3.0, +3.0]
+    delete:
+      tags:
+        - Comfort Profile
+      summary: Reset seluruh bobot preferensi adaptif pengguna secara manual (AI-2)
+      responses:
+        '200':
+          description: Bobot adaptif berhasil direset tanpa mengubah profil eksplisit
+
+  /recommendations/interactions:
+    post:
+      tags:
+        - Feedback
+      summary: Catat interaksi rekomendasi dan perbarui bobot adaptif terbatas (AI-2)
+      description: Mendukung 5 jenis interaksi (selected, replaced, rejected, liked, disliked). Tidak melakukan retraining dan tidak pernah mengubah hard filter kenyamanan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - interaction_type
+                - item_identifier
+              properties:
+                catalog_version:
+                  type: string
+                  enum: [v0, v2]
+                  default: v2
+                interaction_type:
+                  type: string
+                  enum: [selected, replaced, rejected, liked, disliked]
+                outfit_id:
+                  type: integer
+                  nullable: true
+                item_identifier:
+                  type: string
+                  example: "asos_123456"
+                replacement_item_identifier:
+                  type: string
+                  nullable: true
+                  description: Wajib diisi apabila interaction_type adalah replaced
+                outfit_type:
+                  type: string
+                  nullable: true
+                context_snapshot:
+                  type: object
+                  nullable: true
+                attribute_snapshot:
+                  type: object
+                  nullable: true
+                replacement_attribute_snapshot:
+                  type: object
+                  nullable: true
+      responses:
+        '201':
+          description: Interaksi tercatat dan bobot adaptif diperbarui secara terbatas
+        '403':
+          description: Akses ditolak untuk outfit milik pengguna lain
+        '422':
+          description: Validasi payload gagal
+
+  /planner/v2/recommendations:
+    post:
+      tags:
+        - Recommendations
+      summary: Hasilkan rekomendasi outfit V2 rule-based (AI-1, AI-2, AI-3)
+      description: Mendukung exclude_product_ids untuk tolak/ganti rekomendasi dan evaluation_mode (complete vs baseline_weather_activity). Mode baseline menonaktifkan preferensi lunak & adaptif namun tetap menegakkan V2EligibilityGate serta seluruh hard filter wajib.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                region_code:
+                  type: string
+                  nullable: true
+                activity:
+                  type: string
+                  enum: [campus_work, casual_outdoor, indoor_ac, light_exercise, formal]
+                category:
+                  type: string
+                  nullable: true
+                max_price:
+                  type: number
+                  nullable: true
+                strict_price_filter:
+                  type: boolean
+                  nullable: true
+                preferred_colors:
+                  type: array
+                  items: { type: string }
+                preferred_materials:
+                  type: array
+                  items: { type: string }
+                avoided_materials:
+                  type: array
+                  items: { type: string }
+                exclude_product_ids:
+                  type: array
+                  items: { type: string }
+                evaluation_mode:
+                  type: string
+                  enum: [complete, baseline_weather_activity]
+                  default: complete
+      responses:
+        '200':
+          description: Rekomendasi V2 dengan atribut ternormalisasi, missing_data terstruktur, dan bukti material
+
   /feedback:
     post:
       tags:
@@ -623,6 +764,17 @@ components:
           items:
             type: string
           example: ["regular", "loose"]
+        avoided_fits:
+          type: array
+          items:
+            type: string
+            enum: [fitted, regular, loose]
+          example: ["fitted"]
+        breathability_preference:
+          type: string
+          nullable: true
+          enum: [high, standard]
+          example: "high"
         notes:
           type: string
           nullable: true
@@ -644,7 +796,18 @@ components:
           type: array
           items:
             type: string
-          example: ["loose", "oversized"]
+          example: ["loose", "breathable_cut"]
+        avoided_fits:
+          type: array
+          items:
+            type: string
+            enum: [fitted, regular, loose]
+          example: ["fitted"]
+        breathability_preference:
+          type: string
+          nullable: true
+          enum: [high, standard]
+          example: "high"
         notes:
           type: string
           nullable: true
