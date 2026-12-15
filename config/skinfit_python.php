@@ -20,7 +20,7 @@ return [
     // Python inference service endpoint (Stage 5.3 adapter). Base URL and
     // token come from the environment only; timeout is seconds (initial
     // default 5 while numeric policy remains OPEN).
-    'base_url' => env('SKINFIT_AI_BASE_URL', 'http://127.0.0.1:8000'),
+    'base_url' => env('SKINFIT_AI_BASE_URL', 'http://127.0.0.1:8001'),
     'service_token' => env('SKINFIT_AI_SERVICE_TOKEN'),
     'timeout_seconds' => env('SKINFIT_AI_TIMEOUT_SECONDS', 5),
 

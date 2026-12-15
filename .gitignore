@@ -43,13 +43,10 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
-/storage/app/datasets/womens-fashion-catalog/raw/*
-/storage/app/datasets/womens-fashion-catalog/processed/*
+/storage/app/datasets/
+/skinfit-ai/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 .venv/
-/storage/app/datasets/asos/raw/*
-/storage/app/datasets/asos/processed/*
-/storage/app/datasets/unified/processed/*
 

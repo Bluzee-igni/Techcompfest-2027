@@ -16,5 +16,7 @@ storage/logs/*
 storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*
+storage/app/datasets/
 storage/app/datasets/*
 data-pipeline/
+skinfit-ai/

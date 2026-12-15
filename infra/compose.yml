@@ -7,12 +7,12 @@ services:
         env_file:
             - ./env/app.env
         environment:
-            SKINFIT_AI_BASE_URL: http://ai:8001
-            SKINFIT_AI_SERVICE_TOKEN: ${SKINFIT_AI_SERVICE_TOKEN:?SKINFIT_AI_SERVICE_TOKEN is required}
-            SKINFIT_TAXONOMY_VERSION: '1.0.0'
-            SKINFIT_AI_TIMEOUT_SECONDS: '5'
-            SKINFIT_AI_RANK_ENABLED: 'false'
-            SKINFIT_AI_RANK_TIMEOUT_SECONDS: '2'
+            SKINFIT_AI_BASE_URL: ${SKINFIT_AI_BASE_URL:-http://ai:8001}
+            SKINFIT_AI_SERVICE_TOKEN: ${SKINFIT_AI_SERVICE_TOKEN:-}
+            SKINFIT_TAXONOMY_VERSION: ${SKINFIT_TAXONOMY_VERSION:-1.0.0}
+            SKINFIT_AI_TIMEOUT_SECONDS: ${SKINFIT_AI_TIMEOUT_SECONDS:-5}
+            SKINFIT_AI_RANK_ENABLED: ${SKINFIT_AI_RANK_ENABLED:-false}
+            SKINFIT_AI_RANK_TIMEOUT_SECONDS: ${SKINFIT_AI_RANK_TIMEOUT_SECONDS:-2}
         mem_limit: 512m
         restart: always
         depends_on:
@@ -29,8 +29,10 @@ services:
             - skinaware_net
 
     ai:
+        profiles:
+            - local-ai
         build:
-            context: ${AI_BUILD_CONTEXT:-../../skinfit-ai}
+            context: ${AI_BUILD_CONTEXT:-../skinfit-ai}
         container_name: skinaware-ai
         restart: always
         environment:
