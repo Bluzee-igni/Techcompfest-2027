@@ -14,7 +14,7 @@ services:
             SKINFIT_AI_RANK_ENABLED: 'false'
             SKINFIT_AI_RANK_TIMEOUT_SECONDS: '2'
         mem_limit: 512m
-        restart: unless-stopped
+        restart: always
         depends_on:
             mysql:
                 condition: service_healthy
@@ -32,7 +32,7 @@ services:
         build:
             context: ${AI_BUILD_CONTEXT:-../../skinfit-ai}
         container_name: skinaware-ai
-        restart: unless-stopped
+        restart: always
         environment:
             SKINFIT_AI_APP_ENV: production
             SKINFIT_AI_HOST: 0.0.0.0
@@ -63,7 +63,7 @@ services:
             - ./env/mysql.env
         command: --innodb-buffer-pool-size=128M --max-connections=50
         mem_limit: 768m
-        restart: unless-stopped
+        restart: always
         expose:
             - '3306'
         volumes:

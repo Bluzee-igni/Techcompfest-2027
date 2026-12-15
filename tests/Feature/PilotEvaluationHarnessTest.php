@@ -189,7 +189,7 @@ class PilotEvaluationHarnessTest extends TestCase
         $this->assertFileDoesNotExist(database_path('pilot_traversal.sqlite'));
 
         // Valid isolated path succeeds and seeds facilitator + regions + 3 deterministic weather snapshots
-        $isoPath = '/var/tmp/phpunit_pilot_iso_'.uniqid('', true).'.sqlite';
+        $isoPath = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'phpunit_pilot_iso_'.uniqid('', true).'.sqlite';
         try {
             $exit = Artisan::call('pilot:prepare-db', [
                 '--db' => $isoPath,

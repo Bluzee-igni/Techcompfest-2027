@@ -40,7 +40,7 @@ class PreparePilotEvalDbCommand extends Command
             return self::FAILURE;
         }
 
-        if ($rawDb === ':memory:' || ! str_starts_with($rawDb, '/')) {
+        if ($rawDb === ':memory:' || ! $this->isAbsolutePath($rawDb)) {
             $this->error('--db must be an absolute filesystem path (not :memory: or a relative path).');
 
             return self::FAILURE;
@@ -55,7 +55,7 @@ class PreparePilotEvalDbCommand extends Command
 
         // Guard 1: Refuse anything inside Laravel's database/ directory
         $protectedDbDir = $this->normalizePath(database_path());
-        if ($targetPath === $protectedDbDir || str_starts_with($targetPath, $protectedDbDir.'/')) {
+        if ($protectedDbDir === '' || $targetPath === $protectedDbDir || str_starts_with($targetPath, $protectedDbDir.'/')) {
             $this->error("Refusing to write inside protected database directory: {$protectedDbDir}");
 
             return self::FAILURE;
@@ -65,7 +65,7 @@ class PreparePilotEvalDbCommand extends Command
         $configuredSqlite = (string) config('database.connections.sqlite.database', '');
         $envDb = (string) env('DB_DATABASE', '');
         foreach ([$configuredSqlite, $envDb] as $protected) {
-            if ($protected !== '' && $protected !== ':memory:' && str_starts_with($protected, '/')) {
+            if ($protected !== '' && $protected !== ':memory:' && $this->isAbsolutePath($protected)) {
                 if ($this->normalizePath($protected) === $targetPath) {
                     $this->error("Refusing to target active/configured database path: {$targetPath}");
 
@@ -232,11 +232,25 @@ class PreparePilotEvalDbCommand extends Command
         }
     }
 
+    protected function isAbsolutePath(string $path): bool
+    {
+        $normalized = str_replace('\\', '/', trim($path));
+
+        return str_starts_with($normalized, '/')
+            || preg_match('/^[A-Za-z]:\//', $normalized) === 1;
+    }
+
     protected function normalizePath(string $path): string
     {
         $path = str_replace('\\', '/', trim($path));
-        if ($path === '' || ! str_starts_with($path, '/')) {
+        if ($path === '' || ! $this->isAbsolutePath($path)) {
             return '';
+        }
+
+        $prefix = '';
+        if (preg_match('/^([A-Za-z]:)(.*)$/', $path, $matches) === 1) {
+            $prefix = strtolower($matches[1]);
+            $path = $matches[2];
         }
 
         $parts = [];
@@ -251,6 +265,6 @@ class PreparePilotEvalDbCommand extends Command
             $parts[] = $segment;
         }
 
-        return '/'.implode('/', $parts);
+        return $prefix.'/'.implode('/', $parts);
     }
 }
