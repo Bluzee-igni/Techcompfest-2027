@@ -659,14 +659,21 @@ class V2RecommendationService
         $suggestOuter = in_array($weatherTag, ['cool_windy', 'rainy'], true) || $activity === 'indoor_ac';
         $candidates = [];
 
+        $topCount = count($tops);
+        $bottomCount = count($bottoms);
+        $outerCount = count($outers);
+        $outerCursor = 0;
+
         // 1. Top + Bottom (+ optional Outer)
-        foreach ($tops as $top) {
-            foreach ($bottoms as $bottom) {
+        foreach ($tops as $tIdx => $top) {
+            foreach ($bottoms as $bIdx => $bottom) {
                 $combo = [$top, $bottom];
-                if ($suggestOuter && ! empty($outers)) {
-                    foreach ($outers as $outer) {
+                if ($suggestOuter && $outerCount > 0) {
+                    for ($oOffset = 0; $oOffset < $outerCount; $oOffset++) {
+                        $outer = $outers[($outerCursor + $oOffset) % $outerCount];
                         if ($this->hasUniqueProductIds([$top, $bottom, $outer])) {
                             $candidates[] = ['type' => 'top_bottom_outer', 'items' => [$top, $bottom, $outer]];
+                            $outerCursor++;
                             break;
                         }
                     }
@@ -679,10 +686,12 @@ class V2RecommendationService
 
         // 2. One Piece (+ optional Outer)
         foreach ($onePieces as $onePiece) {
-            if ($suggestOuter && ! empty($outers)) {
-                foreach ($outers as $outer) {
+            if ($suggestOuter && $outerCount > 0) {
+                for ($oOffset = 0; $oOffset < $outerCount; $oOffset++) {
+                    $outer = $outers[($outerCursor + $oOffset) % $outerCount];
                     if ($this->hasUniqueProductIds([$onePiece, $outer])) {
                         $candidates[] = ['type' => 'one_piece_outer', 'items' => [$onePiece, $outer]];
+                        $outerCursor++;
                         break;
                     }
                 }
@@ -1131,30 +1140,40 @@ class V2RecommendationService
                 'strong' => ['shirt dress', 'maxi dress', 'blazer', 'suit', 'tailored', 'trousers', 'blouse', 'shirt'],
                 'mild' => ['midi dress', 'skirt', 'skirts', 'cardigan', 'coat', 'coats'],
                 'mismatch' => ['t-shirt dress', 'legging shorts', 'sports top', 'sports', 'sport', 'activewear', 't-shirts', 't-shirt', 'joggers', 'jogger', 'leggings', 'legging', 'hoodie', 'sweatshirt', 'shorts', 'crop tops', 'crop', 'vest'],
+                'strong_score' => 9.0,
+                'mismatch_score' => -10.0,
                 'reason' => 'Siluet dan potongan busana selaras untuk pertemuan formal.',
             ],
             'campus_work' => [
                 'strong' => ['shirt dress', 'midi dress', 'trousers', 'cardigan', 'jumper', 'blouse', 'shirt', 'shacket', 'chino', 'oxford', 'polo'],
                 'mild' => ['blazer', 'jeans', 'flares', 't-shirts', 't-shirt', 'jacket', 'jackets', 'dress', 'dresses'],
-                'mismatch' => ['legging shorts', 'sports top', 'sports', 'sport', 'activewear', 'crop tops', 'crop', 'cami top', 'cami'],
+                'mismatch' => ['legging shorts', 'sports top', 'sports', 'sport', 'activewear', 'crop tops', 'crop', 'cami top', 'cami', 'joggers', 'jogger'],
+                'strong_score' => 6.0,
+                'mismatch_score' => -6.0,
                 'reason' => 'Potongan rapi dan nyaman dipakai untuk mobilitas kerja atau kampus.',
             ],
             'indoor_ac' => [
                 'strong' => ['coats & jackets', 'midi dress', 'maxi dress', 'cardigan', 'jumper', 'blazer', 'jacket', 'jackets', 'shacket', 'coat', 'coats', 'sweater', 'trousers', 'flares', 'jeans', 'blouse', 'shirt'],
                 'mild' => ['t-shirts', 't-shirt', 'joggers', 'dress', 'dresses', 'tops', 'top'],
                 'mismatch' => ['legging shorts', 'mini skirt', 'shorts', 'crop tops', 'crop', 'cami top', 'cami'],
+                'strong_score' => 6.0,
+                'mismatch_score' => -5.0,
                 'reason' => 'Potongan tertutup dan lapisan nyaman cocok untuk ruangan ber-AC.',
             ],
             'light_exercise' => [
                 'strong' => ['legging shorts', 't-shirt dress', 'sports top', 'sports', 'sport', 'activewear', 'leggings', 'legging', 'joggers', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 't-shirts', 't-shirt', 'vest'],
                 'mild' => ['gilet', 'tops', 'top'],
-                'mismatch' => ['shirt dress', 'maxi dress', 'midi dress', 'mini dress', 'blazer', 'suit', 'coat', 'coats', 'trousers', 'blouse', 'flares', 'dress', 'dresses'],
+                'mismatch' => ['shirt dress', 'maxi dress', 'midi dress', 'mini dress', 'blazer', 'suit', 'coat', 'coats', 'trousers', 'blouse', 'flares', 'dress', 'dresses', 'jeans'],
+                'strong_score' => 8.0,
+                'mismatch_score' => -8.0,
                 'reason' => 'Potongan aktif mendukung ruang gerak bebas untuk olahraga ringan.',
             ],
             'casual_outdoor' => [
-                'strong' => ['t-shirt dress', 't-shirts', 't-shirt', 'mini dress', 'midi dress', 'shorts', 'jeans', 'joggers', 'jogger', 'shacket', 'vest', 'cami top', 'cami', 'tops', 'top'],
-                'mild' => ['shirt dress', 'cardigan', 'skirt', 'skirts', 'shirt', 'blouse', 'jumpsuit', 'dress', 'dresses'],
-                'mismatch' => ['suit', 'blazer', 'coat', 'coats', 'sports top', 'sports'],
+                'strong' => ['t-shirt dress', 't-shirts', 't-shirt', 'mini dress', 'midi dress', 'mini skirt', 'shorts', 'jeans', 'shacket', 'vest', 'cami top', 'cami', 'tops', 'top'],
+                'mild' => ['shirt dress', 'cardigan', 'skirt', 'skirts', 'shirt', 'blouse', 'jumpsuit', 'dress', 'dresses', 'flares'],
+                'mismatch' => ['suit', 'blazer', 'coat', 'coats', 'sports top', 'sports', 'joggers', 'jogger', 'leggings', 'legging'],
+                'strong_score' => 6.0,
+                'mismatch_score' => -6.0,
                 'reason' => 'Model santai mendukung sirkulasi udara dan aktivitas kasual di luar ruangan.',
             ],
         ];
@@ -1179,11 +1198,11 @@ class V2RecommendationService
         };
 
         if ($checkList($sub, $rules['strong'])) {
-            $score = 6.0;
+            $score = (float) $rules['strong_score'];
             $matched = true;
             $reason = $rules['reason'];
         } elseif ($checkList($sub, $rules['mismatch'])) {
-            $score = -6.0;
+            $score = (float) $rules['mismatch_score'];
         } elseif ($checkList($sub, $rules['mild'])) {
             $score = 2.0;
             $matched = true;
@@ -1212,27 +1231,34 @@ class V2RecommendationService
 
         $selected = [];
         $usedKeys = [];
+        $usedAnyProductIds = [];
         $usedPrimaryIds = [];
-        $usedBottomOrOuterIds = [];
 
         foreach ($rankedOutfits as $idx => $outfit) {
             $items = $outfit['items'] ?? [];
-            $primaryId = $items[0]['product']->product_id ?? null;
-            $secondaryId = $items[1]['product']->product_id ?? null;
-            if ($primaryId !== null && isset($usedPrimaryIds[$primaryId])) {
-                continue;
+            $conflict = false;
+            foreach ($items as $it) {
+                $pid = $it['product']->product_id ?? null;
+                if ($pid !== null && isset($usedAnyProductIds[$pid])) {
+                    $conflict = true;
+                    break;
+                }
             }
-            if ($secondaryId !== null && isset($usedBottomOrOuterIds[$secondaryId])) {
+            if ($conflict) {
                 continue;
             }
 
             $selected[] = $outfit;
             $usedKeys[$idx] = true;
+            $primaryId = $items[0]['product']->product_id ?? null;
             if ($primaryId !== null) {
                 $usedPrimaryIds[$primaryId] = true;
             }
-            if ($secondaryId !== null) {
-                $usedBottomOrOuterIds[$secondaryId] = true;
+            foreach ($items as $it) {
+                $pid = $it['product']->product_id ?? null;
+                if ($pid !== null) {
+                    $usedAnyProductIds[$pid] = true;
+                }
             }
 
             if (count($selected) >= $maxResults) {
