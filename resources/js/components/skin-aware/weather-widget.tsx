@@ -96,17 +96,30 @@ export function WeatherWidget({
                                 <h4 className="text-sm font-semibold text-foreground sm:text-base">
                                     {regionName || 'Wilayah Terpilih'}
                                 </h4>
-                                {weather.is_fallback && (
+                                {(weather.is_stale || weather.is_fallback) && (
                                     <Badge
                                         variant="outline"
-                                        className="px-1.5 py-0 text-[10px] text-muted-foreground"
+                                        className="border-amber-300 bg-amber-50/60 px-1.5 py-0 text-[10px] text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
                                     >
-                                        Data Tersimpan
+                                        Data Cache Terakhir
                                     </Badge>
                                 )}
                             </div>
-                            <p className="mt-0.5 text-xs text-muted-foreground capitalize">
-                                {weather.weather_desc} &bull; BMKG Open Data
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                <span className="capitalize">{weather.weather_desc}</span> &bull;{' '}
+                                {weather.attribution ?? 'Sumber data cuaca: BMKG'}
+                                {weather.fetched_at && (
+                                    <>
+                                        {' '}
+                                        &bull; Diperbarui{' '}
+                                        {new Date(weather.fetched_at).toLocaleString('id-ID', {
+                                            day: 'numeric',
+                                            month: 'short',
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                        })}
+                                    </>
+                                )}
                             </p>
                         </div>
                     </div>

@@ -43,8 +43,8 @@ class OutfitFilterService
             return ! $eval['avoid_recommended'];
         });
 
-        // Fallback: jika filter profil menyisakan terlalu sedikit item (< 4), kembalikan opsi lengkap agar pengguna tetap memiliki pilihan busana
-        $pool = $comfortSafeGarments->count() >= 4 ? $comfortSafeGarments : $allGarments;
+        // Hard filter tidak pernah dilonggarkan: kandidat yang memicu avoid_recommended wajib tetap tersingkir.
+        $pool = $comfortSafeGarments;
 
         // 2. SOFT FILTER: Activity (Tidak membuang kandidat secara kaku)
         if ($activity) {
@@ -80,18 +80,18 @@ class OutfitFilterService
         $hijabs = $pool->where('category', 'hijab')->values();
         $onePieces = $pool->where('category', 'one_piece')->values();
 
-        // Ensure category pools are not empty from available allGarments
+        // Recover category pools only from comfortSafeGarments if soft weather/activity filters narrowed a slot out
         if ($tops->isEmpty()) {
-            $tops = $allGarments->where('category', 'top')->values();
+            $tops = $comfortSafeGarments->where('category', 'top')->values();
         }
         if ($bottoms->isEmpty()) {
-            $bottoms = $allGarments->where('category', 'bottom')->values();
+            $bottoms = $comfortSafeGarments->where('category', 'bottom')->values();
         }
         if ($onePieces->isEmpty()) {
-            $onePieces = $allGarments->where('category', 'one_piece')->values();
+            $onePieces = $comfortSafeGarments->where('category', 'one_piece')->values();
         }
         if ($outerwears->isEmpty()) {
-            $outerwears = $allGarments->filter(fn (Garment $g) => in_array($g->category, ['outerwear', 'outer'], true))->values();
+            $outerwears = $comfortSafeGarments->filter(fn (Garment $g) => in_array($g->category, ['outerwear', 'outer'], true))->values();
         }
 
         $candidates = [];

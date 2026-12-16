@@ -1,8 +1,10 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { BRAND_CONFIG } from '@/config/brand';
 
 export function SiteFooter({ className }: { className?: string }) {
     const year = new Date().getFullYear();
+    const { auth } = usePage<{ auth?: { user?: unknown } }>().props;
+    const isAuthenticated = Boolean(auth?.user);
 
     return (
         <footer
@@ -39,30 +41,61 @@ export function SiteFooter({ className }: { className?: string }) {
                                     Beranda
                                 </Link>
                             </li>
-                            <li>
-                                <Link
-                                    href="/planner/v2"
-                                    className="text-white/80 transition-opacity hover:opacity-100"
-                                >
-                                    Perencana Busana
-                                </Link>
-                            </li>
-                            <li>
-                                <Link
-                                    href="/materials"
-                                    className="text-white/80 transition-opacity hover:opacity-100"
-                                >
-                                    Panduan Bahan
-                                </Link>
-                            </li>
-                            <li>
-                                <Link
-                                    href="/outfits"
-                                    className="text-white/80 transition-opacity hover:opacity-100"
-                                >
-                                    Riwayat Busana
-                                </Link>
-                            </li>
+                            {isAuthenticated ? (
+                                <>
+                                    <li>
+                                        <Link
+                                            href="/planner/v2"
+                                            className="text-white/80 transition-opacity hover:opacity-100"
+                                        >
+                                            Perencana Busana
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href="/materials"
+                                            className="text-white/80 transition-opacity hover:opacity-100"
+                                        >
+                                            Panduan Bahan
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href="/outfits"
+                                            className="text-white/80 transition-opacity hover:opacity-100"
+                                        >
+                                            Riwayat Busana
+                                        </Link>
+                                    </li>
+                                </>
+                            ) : (
+                                <>
+                                    <li>
+                                        <a
+                                            href="/#cara-kerja"
+                                            className="text-white/80 transition-opacity hover:opacity-100"
+                                        >
+                                            Cara Kerja
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a
+                                            href="/#fitur"
+                                            className="text-white/80 transition-opacity hover:opacity-100"
+                                        >
+                                            Fitur
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a
+                                            href="/docs"
+                                            className="text-white/80 transition-opacity hover:opacity-100"
+                                        >
+                                            Dokumentasi API
+                                        </a>
+                                    </li>
+                                </>
+                            )}
                         </ul>
                     </div>
 
@@ -72,22 +105,45 @@ export function SiteFooter({ className }: { className?: string }) {
                             Akun
                         </p>
                         <ul className="space-y-2 text-sm">
-                            <li>
-                                <Link
-                                    href="/profile/comfort"
-                                    className="text-white/80 transition-opacity hover:opacity-100"
-                                >
-                                    Profil Kenyamanan
-                                </Link>
-                            </li>
-                            <li>
-                                <Link
-                                    href="/settings/profile"
-                                    className="text-white/80 transition-opacity hover:opacity-100"
-                                >
-                                    Pengaturan
-                                </Link>
-                            </li>
+                            {isAuthenticated ? (
+                                <>
+                                    <li>
+                                        <Link
+                                            href="/profile/comfort"
+                                            className="text-white/80 transition-opacity hover:opacity-100"
+                                        >
+                                            Profil Kenyamanan
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href="/settings/profile"
+                                            className="text-white/80 transition-opacity hover:opacity-100"
+                                        >
+                                            Pengaturan
+                                        </Link>
+                                    </li>
+                                </>
+                            ) : (
+                                <>
+                                    <li>
+                                        <Link
+                                            href="/login"
+                                            className="text-white/80 transition-opacity hover:opacity-100"
+                                        >
+                                            Masuk
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href="/register"
+                                            className="text-white/80 transition-opacity hover:opacity-100"
+                                        >
+                                            Daftar Akun
+                                        </Link>
+                                    </li>
+                                </>
+                            )}
                         </ul>
                     </div>
 

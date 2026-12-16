@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
 import { Lock, Mail } from 'lucide-react';
 import { useState } from 'react';
 import PasswordInput from '@/components/password-input';
@@ -26,6 +26,7 @@ type Props = {
 export default function Login({ status, canResetPassword }: Props) {
     const { sharedEmail, setSharedEmail } = useSharedAuthEmail();
     const [passwordValue, setPasswordValue] = useState('');
+    const [generalError, setGeneralError] = useState<string | null>(null);
 
     const { handleBlur, handleChange, getFieldError } = useInlineValidation({
         email: authValidators.email,
@@ -52,6 +53,18 @@ export default function Login({ status, canResetPassword }: Props) {
                             : data.email,
                 })}
                 resetOnSuccess={['password']}
+                disableWhileProcessing
+                onStart={() => setGeneralError(null)}
+                onSuccess={() => router.flushAll()}
+                onError={(formErrors) => {
+                    const extra = Object.entries(formErrors)
+                        .filter(([key]) => !['email', 'password'].includes(key))
+                        .map(([, message]) => message)
+                        .filter(Boolean);
+                    if (extra.length > 0) {
+                        setGeneralError(extra.join(' '));
+                    }
+                }}
                 className="flex flex-col gap-5"
             >
                 {({ processing, errors }) => {
@@ -60,9 +73,26 @@ export default function Login({ status, canResetPassword }: Props) {
                         'password',
                         errors.password,
                     );
+                    const nonFieldErrors = Object.entries(errors)
+                        .filter(([key]) => !['email', 'password'].includes(key))
+                        .map(([, message]) => message)
+                        .filter(Boolean);
+                    const alertMessage =
+                        generalError ??
+                        (nonFieldErrors.length > 0
+                            ? nonFieldErrors.join(' ')
+                            : null);
 
                     return (
                         <>
+                            {alertMessage && (
+                                <div
+                                    role="alert"
+                                    className="rounded-xl border border-[#E5B8B5] bg-[#FDF3F2] px-4 py-3 text-sm font-medium text-[#8C2D28]"
+                                >
+                                    {alertMessage}
+                                </div>
+                            )}
                             <div className="grid gap-4">
                                 <div className="grid gap-1.5">
                                     <Label

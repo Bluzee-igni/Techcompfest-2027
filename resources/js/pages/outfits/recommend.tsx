@@ -234,7 +234,7 @@ export default function OutfitRecommend({
                                 Wilayah Pantauan (BMKG)
                             </CardTitle>
                             <CardDescription className="text-xs">
-                                Terhubung dengan 15 wilayah BMKG terverifikasi:
+                                Terhubung dengan {regions.length} wilayah BMKG terverifikasi:
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">

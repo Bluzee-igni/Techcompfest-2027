@@ -220,17 +220,21 @@ class NewUserJourneyTest extends TestCase
     }
 
     /**
-     * Routes protected by 'verified' (settings group) MUST redirect an unverified
-     * user to the email-verification notice page.
+     * Settings routes no longer block unverified users behind the 'verified' middleware
+     * so newly registered users can manage settings or delete their account (UU PDP).
+     * Security still enforces password confirmation via RequirePassword.
      */
-    public function test_unverified_user_is_redirected_from_verified_only_routes(): void
+    public function test_unverified_user_can_access_settings_without_email_verification(): void
     {
         $user = $this->makeUnverifiedUser();
 
-        // /settings/security is inside the 'verified' middleware group (settings.php)
+        $this->actingAs($user)
+            ->get('/settings/appearance')
+            ->assertOk();
+
         $this->actingAs($user)
             ->get('/settings/security')
-            ->assertRedirect();
+            ->assertRedirect(route('password.confirm'));
     }
 
     // ------------------------------------------------------------------ T4: pilot lock is a no-op by default

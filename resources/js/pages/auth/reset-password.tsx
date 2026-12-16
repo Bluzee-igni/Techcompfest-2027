@@ -125,12 +125,16 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                     />
                                 </div>
                                 <div className="min-h-[20px]">
-                                    {passwordError && (
+                                    {passwordError ? (
                                         <p
                                             role="alert"
                                             className="text-xs font-medium text-[#8C2D28]"
                                         >
                                             {passwordError}
+                                        </p>
+                                    ) : (
+                                        <p className="text-xs text-[#5B6577]">
+                                            Minimal 8 karakter, tanpa wajib simbol.
                                         </p>
                                     )}
                                 </div>

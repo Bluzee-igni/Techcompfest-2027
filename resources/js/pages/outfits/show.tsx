@@ -249,7 +249,15 @@ export default function OutfitShow({ outfit }: Props) {
                                                     <span className="text-sm font-semibold text-foreground leading-tight">{product.product_name}</span>
                                                     {product.brand && <div className="text-xs text-muted-foreground">{product.brand}</div>}
                                                     <div className="flex flex-wrap gap-1.5">
-                                                        <Badge variant="outline" className="text-[10px] capitalize">{product.category}</Badge>
+                                                        <Badge variant="outline" className="text-[10px]">
+                                                            {{
+                                                                top: 'Atasan',
+                                                                bottom: 'Bawahan',
+                                                                outer: 'Luaran',
+                                                                outerwear: 'Luaran',
+                                                                one_piece: 'Terusan',
+                                                            }[product.category.toLowerCase()] ?? product.category}
+                                                        </Badge>
                                                         {product.formal_verification_status === 'ratified'
                                                             ? <Badge variant="default" className="text-[10px]">Terverifikasi</Badge>
                                                             : <Badge variant="secondary" className="text-[10px]">Komposisi dari klaim vendor</Badge>
@@ -269,7 +277,14 @@ export default function OutfitShow({ outfit }: Props) {
                                                                 <div className="flex items-center gap-1.5 font-medium text-foreground">
                                                                     <span>{section.section_name}</span>
                                                                     {section.contact_likelihood && (
-                                                                        <Badge variant="outline" className="text-[10px]">{section.contact_likelihood}</Badge>
+                                                                        <Badge variant="outline" className="text-[10px]">
+                                                                            {{
+                                                                                likely_direct: 'Kontak langsung dengan kulit',
+                                                                                possible_direct: 'Berpotensi menyentuh kulit',
+                                                                                unlikely_direct: 'Lapisan luar / tidak langsung',
+                                                                                unknown: 'Kontak kulit belum diketahui',
+                                                                            }[section.contact_likelihood.toLowerCase()] ?? section.contact_likelihood}
+                                                                        </Badge>
                                                                     )}
                                                                 </div>
                                                                 <ul className="pl-2 space-y-0.5 text-muted-foreground">
@@ -369,10 +384,10 @@ export default function OutfitShow({ outfit }: Props) {
                                     variant="outline"
                                     className="border-primary/30 text-primary"
                                 >
-                                    Fitur F5 (P1 Ready)
+                                    Check-in Kenyamanan
                                 </Badge>
                                 <span className="text-xs font-medium text-muted-foreground">
-                                    Check-in Pengalaman Berpakaian
+                                    Evaluasi Pemakaian
                                 </span>
                             </div>
 

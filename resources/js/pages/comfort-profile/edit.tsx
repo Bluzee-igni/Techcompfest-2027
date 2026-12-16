@@ -21,19 +21,35 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { ShieldCheck, RotateCcw, Save, Sparkles, Info, X, AlertTriangle } from 'lucide-react';
+import {
+    ShieldCheck,
+    RotateCcw,
+    Save,
+    Sparkles,
+    Info,
+    X,
+    AlertTriangle,
+    MapPin,
+    SlidersHorizontal,
+} from 'lucide-react';
 import {
     ComfortProfile,
     TriggerPreference,
     FitPreference,
+    Region,
 } from '@/types/skin-aware';
+
+type AvoidedFit = 'fitted' | 'regular' | 'loose';
 
 interface Props {
     profile: ComfortProfile | null;
+    regions?: Region[];
 }
 
-export default function ComfortProfileEdit({ profile }: Props) {
+export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
+    const [preferredInput, setPreferredInput] = useState('');
     const [avoidedInput, setAvoidedInput] = useState('');
+    const [colorInput, setColorInput] = useState('');
     const [showResetDialog, setShowResetDialog] = useState(false);
     const [isResetting, setIsResetting] = useState(false);
 
@@ -46,9 +62,23 @@ export default function ComfortProfileEdit({ profile }: Props) {
                 'loose',
                 'breathable_cut',
             ]) as FitPreference[],
-            notes: profile?.notes ?? '',
+            avoided_fits: (profile?.avoided_fits ?? []) as AvoidedFit[],
+            breathability_preference: (profile?.breathability_preference ??
+                '') as '' | 'high' | 'standard',
             preferred_materials: (profile?.preferred_materials ?? []) as string[],
             avoided_materials: (profile?.avoided_materials ?? []) as string[],
+            preferred_colors: (profile?.preferred_colors ?? []) as string[],
+            max_price:
+                profile?.max_price !== null &&
+                profile?.max_price !== undefined
+                    ? String(profile.max_price)
+                    : '',
+            strict_price_filter: Boolean(profile?.strict_price_filter ?? false),
+            strict_exclude_all_layers: Boolean(
+                profile?.strict_exclude_all_layers ?? false,
+            ),
+            notes: profile?.notes ?? '',
+            default_region_code: profile?.default_region_code ?? '',
         });
 
     const triggerOptions: {
@@ -111,26 +141,48 @@ export default function ComfortProfileEdit({ profile }: Props) {
         },
     ];
 
-    const toggleTrigger = (id: TriggerPreference) => {
-        if (data.trigger_preferences.includes(id)) {
-            setData(
-                'trigger_preferences',
-                data.trigger_preferences.filter((item) => item !== id),
-            );
-        } else {
-            setData('trigger_preferences', [...data.trigger_preferences, id]);
-        }
+    const avoidedFitOptions: { id: AvoidedFit; title: string; desc: string }[] =
+        [
+            {
+                id: 'fitted',
+                title: 'Potongan Ketat (Fitted / Slim)',
+                desc: 'Hindari busana yang menempel rapat di kulit dan mengurangi sirkulasi.',
+            },
+            {
+                id: 'regular',
+                title: 'Potongan Standar (Regular)',
+                desc: 'Hindari potongan standar jika kamu lebih nyaman dengan siluet longgar.',
+            },
+            {
+                id: 'loose',
+                title: 'Potongan Terlalu Longgar (Loose)',
+                desc: 'Hindari potongan sangat longgar bila kain berlebih terasa mengganggu.',
+            },
+        ];
+
+    const toggleArrayField = <
+        K extends 'trigger_preferences' | 'fit_preferences' | 'avoided_fits',
+    >(
+        field: K,
+        value: (typeof data)[K][number],
+    ) => {
+        const current = data[field] as string[];
+        const next = current.includes(value)
+            ? current.filter((item) => item !== value)
+            : [...current, value];
+        (setData as (key: K, val: string[]) => void)(field, next);
     };
 
-    const toggleFit = (id: FitPreference) => {
-        if (data.fit_preferences.includes(id)) {
-            setData(
-                'fit_preferences',
-                data.fit_preferences.filter((item) => item !== id),
-            );
-        } else {
-            setData('fit_preferences', [...data.fit_preferences, id]);
+    const addTagTerm = (
+        field: 'preferred_materials' | 'avoided_materials' | 'preferred_colors',
+        rawValue: string,
+        clearInput: () => void,
+    ) => {
+        const term = rawValue.trim().toLowerCase();
+        if (term && !data[field].includes(term)) {
+            setData(field, [...data[field], term]);
         }
+        clearInput();
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -143,6 +195,24 @@ export default function ComfortProfileEdit({ profile }: Props) {
         setIsResetting(true);
         router.delete('/profile/comfort', {
             onSuccess: () => {
+                setData({
+                    trigger_preferences: [],
+                    other_trigger_note: '',
+                    fit_preferences: [],
+                    avoided_fits: [],
+                    breathability_preference: '',
+                    preferred_materials: [],
+                    avoided_materials: [],
+                    preferred_colors: [],
+                    max_price: '',
+                    strict_price_filter: false,
+                    strict_exclude_all_layers: false,
+                    notes: '',
+                    default_region_code: '',
+                });
+                setPreferredInput('');
+                setAvoidedInput('');
+                setColorInput('');
                 setShowResetDialog(false);
             },
             onFinish: () => {
@@ -155,7 +225,7 @@ export default function ComfortProfileEdit({ profile }: Props) {
         <AppLayout
             breadcrumbs={[
                 { title: 'Dashboard', href: '/dashboard' },
-                { title: 'Profil Kenyamanan', href: '/comfort-profile' },
+                { title: 'Profil Kenyamanan', href: '/profile/comfort' },
             ]}
         >
             <Head title="Profil Kenyamanan Berpakaian" />
@@ -212,12 +282,11 @@ export default function ComfortProfileEdit({ profile }: Props) {
                                         data.trigger_preferences.includes(
                                             opt.id,
                                         );
+                                    const checkboxId = `trigger-${opt.id}`;
                                     return (
-                                        <div
+                                        <label
                                             key={opt.id}
-                                            onClick={() =>
-                                                toggleTrigger(opt.id)
-                                            }
+                                            htmlFor={checkboxId}
                                             className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all ${
                                                 isChecked
                                                     ? 'border-primary bg-primary/5 shadow-xs'
@@ -225,21 +294,25 @@ export default function ComfortProfileEdit({ profile }: Props) {
                                             }`}
                                         >
                                             <Checkbox
+                                                id={checkboxId}
                                                 checked={isChecked}
                                                 onCheckedChange={() =>
-                                                    toggleTrigger(opt.id)
+                                                    toggleArrayField(
+                                                        'trigger_preferences',
+                                                        opt.id,
+                                                    )
                                                 }
                                                 className="mt-0.5"
                                             />
                                             <div>
-                                                <Label className="block cursor-pointer text-sm font-semibold text-foreground">
+                                                <span className="block text-sm font-semibold text-foreground">
                                                     {opt.title}
-                                                </Label>
+                                                </span>
                                                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                                                     {opt.desc}
                                                 </p>
                                             </div>
-                                        </div>
+                                        </label>
                                     );
                                 })}
                             </div>
@@ -285,15 +358,16 @@ export default function ComfortProfileEdit({ profile }: Props) {
                                 Pilih potongan pakaian yang paling terasa lega dan bebas bergerak:
                             </CardDescription>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="space-y-6">
                             <div className="grid gap-3 sm:grid-cols-2">
                                 {fitOptions.map((opt) => {
                                     const isChecked =
                                         data.fit_preferences.includes(opt.id);
+                                    const checkboxId = `fit-${opt.id}`;
                                     return (
-                                        <div
+                                        <label
                                             key={opt.id}
-                                            onClick={() => toggleFit(opt.id)}
+                                            htmlFor={checkboxId}
                                             className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all ${
                                                 isChecked
                                                     ? 'border-primary bg-primary/5 shadow-xs'
@@ -301,24 +375,205 @@ export default function ComfortProfileEdit({ profile }: Props) {
                                             }`}
                                         >
                                             <Checkbox
+                                                id={checkboxId}
                                                 checked={isChecked}
                                                 onCheckedChange={() =>
-                                                    toggleFit(opt.id)
+                                                    toggleArrayField(
+                                                        'fit_preferences',
+                                                        opt.id,
+                                                    )
                                                 }
                                                 className="mt-0.5"
                                             />
                                             <div>
-                                                <Label className="block cursor-pointer text-sm font-semibold text-foreground">
+                                                <span className="block text-sm font-semibold text-foreground">
                                                     {opt.title}
-                                                </Label>
+                                                </span>
                                                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                                                     {opt.desc}
                                                 </p>
                                             </div>
-                                        </div>
+                                        </label>
                                     );
                                 })}
                             </div>
+
+                            <div className="space-y-2.5 border-t pt-4">
+                                <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                    Potongan yang Ingin Dihindari (Opsional)
+                                </Label>
+                                <div className="grid gap-3 sm:grid-cols-3">
+                                    {avoidedFitOptions.map((opt) => {
+                                        const isChecked =
+                                            data.avoided_fits.includes(opt.id);
+                                        const checkboxId = `avoided-fit-${opt.id}`;
+                                        return (
+                                            <label
+                                                key={opt.id}
+                                                htmlFor={checkboxId}
+                                                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-all ${
+                                                    isChecked
+                                                        ? 'border-amber-500 bg-amber-50/40 dark:bg-amber-950/20'
+                                                        : 'border-border/80 hover:border-border hover:bg-muted/30'
+                                                }`}
+                                            >
+                                                <Checkbox
+                                                    id={checkboxId}
+                                                    checked={isChecked}
+                                                    onCheckedChange={() =>
+                                                        toggleArrayField(
+                                                            'avoided_fits',
+                                                            opt.id,
+                                                        )
+                                                    }
+                                                    className="mt-0.5"
+                                                />
+                                                <div>
+                                                    <span className="block text-xs font-semibold text-foreground">
+                                                        {opt.title}
+                                                    </span>
+                                                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                                                        {opt.desc}
+                                                    </p>
+                                                </div>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            <div className="space-y-2 border-t pt-4">
+                                <Label
+                                    htmlFor="breathability_preference"
+                                    className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                                >
+                                    Preferensi Sirkulasi Udara Kain
+                                </Label>
+                                <select
+                                    id="breathability_preference"
+                                    value={data.breathability_preference}
+                                    onChange={(e) =>
+                                        setData(
+                                            'breathability_preference',
+                                            e.target.value as
+                                                | ''
+                                                | 'high'
+                                                | 'standard',
+                                        )
+                                    }
+                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden sm:max-w-sm"
+                                >
+                                    <option value="">
+                                        Otomatis / Tidak Ada Preferensi Khusus
+                                    </option>
+                                    <option value="high">
+                                        Prioritaskan Sirkulasi Tinggi (Mudah Menyerap Hawa)
+                                    </option>
+                                    <option value="standard">
+                                        Sirkulasi Standar (Seimbang)
+                                    </option>
+                                </select>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Preferred Materials Card */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-lg">
+                                <Sparkles className="h-5 w-5 text-emerald-600" />{' '}
+                                Bahan yang Disukai
+                            </CardTitle>
+                            <CardDescription>
+                                Tambahkan kain yang paling nyaman di kulitmu (contoh: katun, linen, tencel, bambu).
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            <div className="flex items-center gap-2">
+                                <Input
+                                    value={preferredInput}
+                                    onChange={(e) =>
+                                        setPreferredInput(e.target.value)
+                                    }
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            addTagTerm(
+                                                'preferred_materials',
+                                                preferredInput,
+                                                () => setPreferredInput(''),
+                                            );
+                                        }
+                                    }}
+                                    placeholder="Ketik bahan favorit lalu tekan Enter atau Tambah"
+                                    className="flex-1"
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        addTagTerm(
+                                            'preferred_materials',
+                                            preferredInput,
+                                            () => setPreferredInput(''),
+                                        )
+                                    }
+                                >
+                                    Tambah
+                                </Button>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                                <span className="text-muted-foreground">
+                                    Saran cepat:
+                                </span>
+                                {['katun', 'linen', 'tencel', 'bambu', 'rayon'].map(
+                                    (preset) => (
+                                        <button
+                                            key={preset}
+                                            type="button"
+                                            onClick={() =>
+                                                addTagTerm(
+                                                    'preferred_materials',
+                                                    preset,
+                                                    () => {},
+                                                )
+                                            }
+                                            className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+                                        >
+                                            + {preset}
+                                        </button>
+                                    ),
+                                )}
+                            </div>
+                            {data.preferred_materials.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {data.preferred_materials.map((mat) => (
+                                        <Badge
+                                            key={mat}
+                                            variant="outline"
+                                            className="gap-1 border-emerald-300 bg-emerald-50/50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-200"
+                                        >
+                                            {mat}
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setData(
+                                                        'preferred_materials',
+                                                        data.preferred_materials.filter(
+                                                            (m) => m !== mat,
+                                                        ),
+                                                    )
+                                                }
+                                                className="ml-0.5 rounded-full hover:text-destructive"
+                                                aria-label={`Hapus ${mat}`}
+                                            >
+                                                <X className="h-3 w-3" />
+                                            </button>
+                                        </Badge>
+                                    ))}
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 
@@ -401,6 +656,203 @@ export default function ComfortProfileEdit({ profile }: Props) {
                                     Istilah yang belum ada di kamus bahan mungkin tidak tersaring sempurna.
                                     Pakai nama bahan umum seperti wol, nilon, poliester, atau akrilik.
                                 </span>
+                            </div>
+
+                            <label
+                                htmlFor="strict_exclude_all_layers"
+                                className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border/80 p-3 text-xs transition-colors hover:bg-muted/30"
+                            >
+                                <Checkbox
+                                    id="strict_exclude_all_layers"
+                                    checked={data.strict_exclude_all_layers}
+                                    onCheckedChange={(checked) =>
+                                        setData(
+                                            'strict_exclude_all_layers',
+                                            Boolean(checked),
+                                        )
+                                    }
+                                    className="mt-0.5"
+                                />
+                                <div>
+                                    <span className="font-semibold text-foreground">
+                                        Terapkan penghindaran pada seluruh lapisan busana (termasuk luaran/outer)
+                                    </span>
+                                    <p className="mt-0.5 text-muted-foreground">
+                                        Aktifkan jika bahan pemicu juga harus disingkirkan dari lapisan luar yang tidak selalu menempel langsung di kulit.
+                                    </p>
+                                </div>
+                            </label>
+                        </CardContent>
+                    </Card>
+
+                    {/* Region, Color & Budget Preferences Card */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-lg">
+                                <SlidersHorizontal className="h-5 w-5 text-primary" />{' '}
+                                Wilayah Cuaca Default, Warna & Anggaran
+                            </CardTitle>
+                            <CardDescription>
+                                Sesuaikan wilayah prakiraan BMKG bawaan, warna favorit, dan batas harga untuk perencana busana.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-5">
+                            {regions.length > 0 && (
+                                <div className="space-y-1.5">
+                                    <Label
+                                        htmlFor="default_region_code"
+                                        className="flex items-center gap-1.5 text-xs font-medium"
+                                    >
+                                        <MapPin className="h-3.5 w-3.5 text-primary" />{' '}
+                                        Wilayah Cuaca BMKG Default
+                                    </Label>
+                                    <select
+                                        id="default_region_code"
+                                        value={data.default_region_code}
+                                        onChange={(e) =>
+                                            setData(
+                                                'default_region_code',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
+                                    >
+                                        <option value="">
+                                            Pilih di perencana nanti (tanpa default)
+                                        </option>
+                                        {regions.map((reg) => (
+                                            <option
+                                                key={reg.adm4_code}
+                                                value={reg.adm4_code}
+                                            >
+                                                {reg.city_name} —{' '}
+                                                {reg.district_name},{' '}
+                                                {reg.village_name} (
+                                                {reg.province_name})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {errors.default_region_code && (
+                                        <p className="text-xs text-destructive">
+                                            {errors.default_region_code}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+
+                            <div className="space-y-2">
+                                <Label className="text-xs font-medium">
+                                    Warna Favorit (Opsional)
+                                </Label>
+                                <div className="flex items-center gap-2">
+                                    <Input
+                                        value={colorInput}
+                                        onChange={(e) =>
+                                            setColorInput(e.target.value)
+                                        }
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                addTagTerm(
+                                                    'preferred_colors',
+                                                    colorInput,
+                                                    () => setColorInput(''),
+                                                );
+                                            }
+                                        }}
+                                        placeholder="Contoh: krem, navy, putih, sage"
+                                        className="flex-1"
+                                    />
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            addTagTerm(
+                                                'preferred_colors',
+                                                colorInput,
+                                                () => setColorInput(''),
+                                            )
+                                        }
+                                    >
+                                        Tambah
+                                    </Button>
+                                </div>
+                                {data.preferred_colors.length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {data.preferred_colors.map((color) => (
+                                            <Badge
+                                                key={color}
+                                                variant="secondary"
+                                                className="gap-1"
+                                            >
+                                                {color}
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setData(
+                                                            'preferred_colors',
+                                                            data.preferred_colors.filter(
+                                                                (c) =>
+                                                                    c !== color,
+                                                            ),
+                                                        )
+                                                    }
+                                                    className="ml-0.5 rounded-full hover:text-destructive"
+                                                    aria-label={`Hapus ${color}`}
+                                                >
+                                                    <X className="h-3 w-3" />
+                                                </button>
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+                                <div className="space-y-1.5">
+                                    <Label
+                                        htmlFor="max_price"
+                                        className="text-xs font-medium"
+                                    >
+                                        Batas Harga Maksimal per Item (Opsional)
+                                    </Label>
+                                    <Input
+                                        id="max_price"
+                                        type="number"
+                                        min={0}
+                                        step={10000}
+                                        value={data.max_price}
+                                        onChange={(e) =>
+                                            setData('max_price', e.target.value)
+                                        }
+                                        placeholder="Kosongkan jika tanpa batas"
+                                    />
+                                    {errors.max_price && (
+                                        <p className="text-xs text-destructive">
+                                            {errors.max_price}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <label
+                                    htmlFor="strict_price_filter"
+                                    className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border/80 px-3 py-2.5 text-xs transition-colors hover:bg-muted/30"
+                                >
+                                    <Checkbox
+                                        id="strict_price_filter"
+                                        checked={data.strict_price_filter}
+                                        onCheckedChange={(checked) =>
+                                            setData(
+                                                'strict_price_filter',
+                                                Boolean(checked),
+                                            )
+                                        }
+                                    />
+                                    <span className="font-medium text-foreground">
+                                        Batasi ketat sesuai harga maksimal
+                                    </span>
+                                </label>
                             </div>
                         </CardContent>
                     </Card>

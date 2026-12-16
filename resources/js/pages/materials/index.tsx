@@ -332,11 +332,11 @@ export default function MaterialsIndex({
                                             </div>
 
                                             <div className="flex flex-wrap gap-1.5 pt-0.5">
-                                                <Badge variant="outline" className="text-[10px] capitalize">
-                                                    Tekstur: {mat.texture || 'unknown'}
+                                                <Badge variant="outline" className="text-[10px]">
+                                                    Tekstur: {mat.texture || 'Data belum cukup'}
                                                 </Badge>
-                                                <Badge variant="outline" className="text-[10px] capitalize">
-                                                    Sirkulasi: {mat.breathability_note || 'unknown'}
+                                                <Badge variant="outline" className="text-[10px]">
+                                                    Sirkulasi: {mat.breathability_note || 'Data belum cukup'}
                                                 </Badge>
                                             </div>
 

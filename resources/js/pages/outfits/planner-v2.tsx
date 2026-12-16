@@ -20,6 +20,7 @@ import {
     AlertTriangle,
     CheckCircle,
     Loader2,
+    RefreshCw,
 } from 'lucide-react';
 import {
     Region,
@@ -36,6 +37,7 @@ import {
     generate as generateV2Route,
     store as storeV2Route,
 } from '@/routes/outfits/v2';
+import { store as storeInteractionRoute } from '@/routes/recommendations/interactions';
 
 interface Props {
     regions: Region[];
@@ -62,6 +64,8 @@ export default function PlannerV2({
     const [v2Data, setV2Data] = useState<V2RecommendationResponse | null>(null);
     const [fetchError, setFetchError] = useState<string | null>(null);
     const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
+    const [excludedProductIds, setExcludedProductIds] = useState<string[]>([]);
+    const [rejectingIndex, setRejectingIndex] = useState<number | null>(null);
 
     const activities: { id: SuitableActivity; label: string; desc: string }[] = [
         { id: 'casual_outdoor', label: 'Kasual Luar Ruangan', desc: 'Jalan santai atau nongkrong di luar' },
@@ -73,14 +77,73 @@ export default function PlannerV2({
 
     const currentRegion = regions.find((r) => r.adm4_code === regionCode);
 
+    const recordInteractions = useCallback(
+        async (
+            productIds: string[],
+            interactionType: 'selected' | 'rejected',
+            outfitType: string,
+            outfitId?: number,
+        ) => {
+            if (!productIds.length) return;
+            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            const csrfToken = csrfMeta ? (csrfMeta as HTMLMetaElement).content : '';
+            const currentWeather = v2Data?.weather;
+            const contextSnapshot: Record<string, string | number> = {
+                weather_tag: v2Data?.weather_tag ?? 'mild',
+                activity_type: v2Data?.activity ?? activity,
+            };
+            if (currentWeather?.temperature != null) {
+                contextSnapshot.temperature_c = currentWeather.temperature;
+            }
+            if (currentWeather?.humidity != null) {
+                contextSnapshot.humidity_pct = currentWeather.humidity;
+            }
+            if (currentWeather?.wind_speed != null) {
+                contextSnapshot.wind_speed_kmh = currentWeather.wind_speed;
+            }
+
+            await Promise.allSettled(
+                productIds.map((productId) =>
+                    fetch(storeInteractionRoute.url(), {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Accept: 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: JSON.stringify({
+                            catalog_version: 'v2',
+                            interaction_type: interactionType,
+                            outfit_id: outfitId ?? null,
+                            item_identifier: productId,
+                            outfit_type: outfitType,
+                            context_snapshot: contextSnapshot,
+                        }),
+                    }),
+                ),
+            );
+        },
+        [v2Data, activity],
+    );
+
     const handleGenerate = useCallback(
-        async (newRegion?: string, newActivity?: SuitableActivity) => {
+        async (
+            newRegion?: string,
+            newActivity?: SuitableActivity,
+            excludeIdsOverride?: string[],
+        ) => {
             const chosenRegion = newRegion ?? regionCode;
             const chosenActivity = newActivity ?? activity;
+            const activeExcluded = excludeIdsOverride ?? [];
+
+            if (excludeIdsOverride === undefined) {
+                setExcludedProductIds([]);
+                setV2Data(null);
+            }
 
             setIsLoading(true);
             setFetchError(null);
-            setV2Data(null);
             setSaveState({ status: 'idle' });
 
             try {
@@ -98,6 +161,7 @@ export default function PlannerV2({
                     body: JSON.stringify({
                         region_code: chosenRegion,
                         activity: chosenActivity,
+                        exclude_product_ids: activeExcluded,
                     }),
                 });
 
@@ -126,6 +190,38 @@ export default function PlannerV2({
             }
         },
         [regionCode, activity],
+    );
+
+    const handleRejectAndSwap = useCallback(
+        async (rec: V2RecommendationItem, index: number) => {
+            if (isLoading || rejectingIndex !== null) return;
+            const cardProductIds = rec.products.map((p) => p.product_id);
+            const nextExcluded = Array.from(
+                new Set([...excludedProductIds, ...cardProductIds]),
+            );
+            setRejectingIndex(index);
+            setExcludedProductIds(nextExcluded);
+
+            try {
+                await recordInteractions(
+                    cardProductIds,
+                    'rejected',
+                    rec.outfit_type,
+                );
+                await handleGenerate(regionCode, activity, nextExcluded);
+            } finally {
+                setRejectingIndex(null);
+            }
+        },
+        [
+            isLoading,
+            rejectingIndex,
+            excludedProductIds,
+            recordInteractions,
+            handleGenerate,
+            regionCode,
+            activity,
+        ],
     );
 
     const handleSaveV2Outfit = useCallback(
@@ -199,6 +295,12 @@ export default function PlannerV2({
                     outfitId: result.outfit_id,
                     isDuplicate: result.status === 'existing',
                 });
+                void recordInteractions(
+                    rec.products.map((p) => p.product_id),
+                    'selected',
+                    rec.outfit_type,
+                    result.outfit_id,
+                );
             } catch {
                 setSaveState({
                     status: 'error',
@@ -207,7 +309,7 @@ export default function PlannerV2({
                 });
             }
         },
-        [saveState.status, v2Data, activity],
+        [saveState.status, v2Data, activity, recordInteractions],
     );
 
     const formatPrice = (amount: number | null, currency: string | null): string => {
@@ -335,9 +437,38 @@ export default function PlannerV2({
                                         {v2Data.weather.temperature != null ? ` · ${Math.round(v2Data.weather.temperature)}°C` : ''}
                                         {v2Data.weather.humidity != null ? ` · ${v2Data.weather.humidity}% RH` : ''}
                                     </div>
-                                    {v2Data.weather_source_type === 'fallback_mild' && (
+                                    <div className="text-[11px] text-muted-foreground">
+                                        {v2Data.weather.attribution ?? 'Sumber data cuaca: BMKG'}
+                                        {v2Data.weather.fetched_at && (
+                                            <>
+                                                {' · '}
+                                                Diperbarui{' '}
+                                                {new Date(v2Data.weather.fetched_at).toLocaleString('id-ID', {
+                                                    day: 'numeric',
+                                                    month: 'short',
+                                                    hour: '2-digit',
+                                                    minute: '2-digit',
+                                                })}
+                                            </>
+                                        )}
+                                    </div>
+                                    {v2Data.weather.is_stale && (
+                                        <div className="text-amber-700 dark:text-amber-400">
+                                            ⚠ Data cuaca belum berhasil diperbarui; menampilkan cache terakhir
+                                            {v2Data.weather.fetched_at
+                                                ? ` pada ${new Date(v2Data.weather.fetched_at).toLocaleString('id-ID', {
+                                                      day: 'numeric',
+                                                      month: 'short',
+                                                      hour: '2-digit',
+                                                      minute: '2-digit',
+                                                  })}`
+                                                : ''}
+                                            .
+                                        </div>
+                                    )}
+                                    {!v2Data.weather.is_stale && v2Data.weather_source_type === 'fallback_mild' && (
                                         <div className="text-amber-600 dark:text-amber-400">
-                                            ⚠ Data cuaca tidak tersedia — menggunakan kondisi default mild
+                                            ⚠ Data cuaca aktual tidak tersedia — menggunakan kondisi default mild
                                         </div>
                                     )}
                                 </div>
@@ -454,6 +585,19 @@ export default function PlannerV2({
                                     ))}
                                 </ul>
                             )}
+                            {excludedProductIds.length > 0 && (
+                                <div className="pt-2">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => handleGenerate(regionCode, activity)}
+                                    >
+                                        <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                                        Tampilkan Ulang Semua Kandidat
+                                    </Button>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 )}
@@ -495,7 +639,31 @@ export default function PlannerV2({
                                                 </h3>
                                             </div>
 
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => handleRejectAndSwap(rec, index)}
+                                                    disabled={
+                                                        isLoading ||
+                                                        isSavingThis ||
+                                                        rejectingIndex !== null
+                                                    }
+                                                    className="w-full sm:w-auto"
+                                                >
+                                                    {rejectingIndex === index ? (
+                                                        <>
+                                                            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                                                            Mencari Alternatif...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                                                            Ganti / Kurang Sesuai
+                                                        </>
+                                                    )}
+                                                </Button>
                                                 {isSavedThis ? (
                                                     <div className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
                                                         <CheckCircle className="h-4 w-4" />
@@ -512,7 +680,7 @@ export default function PlannerV2({
                                                     <Button
                                                         size="sm"
                                                         onClick={() => handleSaveV2Outfit(rec, index)}
-                                                        disabled={isSavingThis || otherSaving}
+                                                        disabled={isSavingThis || otherSaving || rejectingIndex !== null}
                                                         className="w-full sm:w-auto"
                                                     >
                                                         {isSavingThis ? (

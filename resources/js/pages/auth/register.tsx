@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
 import { Lock, Mail, User } from 'lucide-react';
 import { useState } from 'react';
 import PasswordInput from '@/components/password-input';
@@ -23,6 +23,7 @@ export default function Register({ passwordRules }: Props) {
     const { sharedEmail, setSharedEmail } = useSharedAuthEmail();
     const [passwordValue, setPasswordValue] = useState('');
     const [confirmValue, setConfirmValue] = useState('');
+    const [generalError, setGeneralError] = useState<string | null>(null);
 
     const { handleBlur, handleChange, getFieldError } = useInlineValidation({
         name: authValidators.name,
@@ -49,6 +50,25 @@ export default function Register({ passwordRules }: Props) {
                 })}
                 resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
+                onStart={() => setGeneralError(null)}
+                onSuccess={() => router.flushAll()}
+                onError={(formErrors) => {
+                    const extra = Object.entries(formErrors)
+                        .filter(
+                            ([key]) =>
+                                ![
+                                    'name',
+                                    'email',
+                                    'password',
+                                    'password_confirmation',
+                                ].includes(key),
+                        )
+                        .map(([, message]) => message)
+                        .filter(Boolean);
+                    if (extra.length > 0) {
+                        setGeneralError(extra.join(' '));
+                    }
+                }}
                 className="flex flex-col gap-5"
             >
                 {({ processing, errors }) => {
@@ -62,6 +82,23 @@ export default function Register({ passwordRules }: Props) {
                         'password_confirmation',
                         errors.password_confirmation,
                     );
+                    const nonFieldErrors = Object.entries(errors)
+                        .filter(
+                            ([key]) =>
+                                ![
+                                    'name',
+                                    'email',
+                                    'password',
+                                    'password_confirmation',
+                                ].includes(key),
+                        )
+                        .map(([, message]) => message)
+                        .filter(Boolean);
+                    const alertMessage =
+                        generalError ??
+                        (nonFieldErrors.length > 0
+                            ? nonFieldErrors.join(' ')
+                            : null);
 
                     const currentValues = {
                         password: passwordValue,
@@ -69,6 +106,14 @@ export default function Register({ passwordRules }: Props) {
 
                     return (
                         <>
+                            {alertMessage && (
+                                <div
+                                    role="alert"
+                                    className="rounded-xl border border-[#E5B8B5] bg-[#FDF3F2] px-4 py-3 text-sm font-medium text-[#8C2D28]"
+                                >
+                                    {alertMessage}
+                                </div>
+                            )}
                             <div className="grid gap-3.5">
                                 <div className="grid gap-1.5">
                                     <Label
@@ -221,12 +266,16 @@ export default function Register({ passwordRules }: Props) {
                                         />
                                     </div>
                                     <div className="min-h-[20px]">
-                                        {passwordError && (
+                                        {passwordError ? (
                                             <p
                                                 role="alert"
                                                 className="text-xs font-medium text-[#8C2D28]"
                                             >
                                                 {passwordError}
+                                            </p>
+                                        ) : (
+                                            <p className="text-xs text-[#5C6B80] dark:text-[#9FB0C7]">
+                                                Minimal 8 karakter, tanpa wajib simbol.
                                             </p>
                                         )}
                                     </div>

@@ -5,7 +5,6 @@ import {
     History,
     ShieldCheck,
     Layers,
-    Gamepad2,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -27,11 +26,6 @@ const mainNavItems = [
         title: 'Dashboard',
         href: '/dashboard',
         icon: LayoutDashboard,
-    },
-    {
-        title: 'Kuis Profil Cepat',
-        href: '/onboarding',
-        icon: Gamepad2,
     },
     {
         title: 'Rencana Outfit',

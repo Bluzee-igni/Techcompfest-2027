@@ -156,7 +156,10 @@ export interface WeatherSnapshotData {
     wind_speed?: number | null;
     forecast_time?: string | null;
     fetched_at?: string | null;
+    source_status?: string | null;
+    is_stale?: boolean;
     is_fallback?: boolean;
+    attribution?: string | null;
 }
 
 // ============================================================
@@ -282,8 +285,10 @@ export interface V2RecommendationResponse {
         humidity: number | null;
         weather_desc: string | null;
         wind_speed: number | null;
+        fetched_at?: string | null;
         source_status: string;
         is_stale: boolean;
+        attribution?: string | null;
     } | null;
     weather_tag: WeatherTag;
     weather_source_type: WeatherSourceType;

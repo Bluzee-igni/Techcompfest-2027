@@ -35,7 +35,8 @@ interface Props {
 }
 
 interface InterpretCandidateResponse {
-    candidate_attributes?: {
+    raw_input?: string;
+    proposed_attributes?: {
         trigger_preferences?: TriggerPreference[];
         fit_preferences?: FitPreference[];
         avoided_fits?: string[];
@@ -44,6 +45,19 @@ interface InterpretCandidateResponse {
         avoided_materials?: string[];
         preferred_colors?: string[];
     };
+    ambiguous_segments?: string[];
+    unknown_segments?: string[];
+    interpretation_status?: 'clear' | 'needs_confirmation' | 'unrecognized';
+    needs_confirmation?: boolean;
+    confirmation_message?: string;
+}
+
+interface InterpretFeedbackState {
+    status: 'clear' | 'needs_confirmation' | 'unrecognized' | 'error';
+    message: string;
+    appliedLabels: string[];
+    ambiguousSegments: string[];
+    unknownSegments: string[];
 }
 
 const TOTAL_STEPS = 7;
@@ -102,7 +116,7 @@ export default function ComfortQuestOnboarding({
     const [regionQuery, setRegionQuery] = useState('');
     const [quickText, setQuickText] = useState('');
     const [isInterpreting, setIsInterpreting] = useState(false);
-    const [interpretFeedback, setInterpretFeedback] = useState<string | null>(null);
+    const [interpretFeedback, setInterpretFeedback] = useState<InterpretFeedbackState | null>(null);
 
     const fallbackRegion =
         profile?.default_region_code ??
@@ -184,55 +198,90 @@ export default function ComfortQuestOnboarding({
                 body: JSON.stringify({ text }),
             });
             if (!res.ok) {
-                setInterpretFeedback('Teks belum dapat diinterpretasikan otomatis, kamu tetap bisa klik pilihan di atas.');
+                setInterpretFeedback({
+                    status: 'error',
+                    message: 'Teks belum dapat diinterpretasikan otomatis, kamu tetap bisa klik pilihan di atas.',
+                    appliedLabels: [],
+                    ambiguousSegments: [],
+                    unknownSegments: [],
+                });
                 return;
             }
             const parsed: InterpretCandidateResponse = await res.json();
-            const attrs = parsed.candidate_attributes ?? {};
+            const attrs = parsed.proposed_attributes ?? {};
+            const appliedLabels: string[] = [];
 
             if (attrs.trigger_preferences?.length) {
                 setData(
                     'trigger_preferences',
                     Array.from(new Set([...data.trigger_preferences, ...attrs.trigger_preferences])),
                 );
+                appliedLabels.push(`${attrs.trigger_preferences.length} pemicu kenyamanan`);
             }
             if (attrs.fit_preferences?.length) {
                 setData(
                     'fit_preferences',
                     Array.from(new Set([...data.fit_preferences, ...attrs.fit_preferences])),
                 );
+                appliedLabels.push(`${attrs.fit_preferences.length} potongan disukai`);
             }
             if (attrs.avoided_fits?.length) {
                 setData(
                     'avoided_fits',
                     Array.from(new Set([...data.avoided_fits, ...attrs.avoided_fits])),
                 );
+                appliedLabels.push(`${attrs.avoided_fits.length} potongan dihindari`);
             }
             if (attrs.breathability_preference) {
                 setData('breathability_preference', attrs.breathability_preference);
+                appliedLabels.push(`sirkulasi ${attrs.breathability_preference === 'high' ? 'tinggi' : 'standar'}`);
             }
             if (attrs.preferred_materials?.length) {
                 setData(
                     'preferred_materials',
                     Array.from(new Set([...data.preferred_materials, ...attrs.preferred_materials])),
                 );
+                appliedLabels.push(`bahan disukai: ${attrs.preferred_materials.join(', ')}`);
             }
             if (attrs.avoided_materials?.length) {
                 setData(
                     'avoided_materials',
                     Array.from(new Set([...data.avoided_materials, ...attrs.avoided_materials])),
                 );
+                appliedLabels.push(`bahan dihindari: ${attrs.avoided_materials.join(', ')}`);
             }
             if (attrs.preferred_colors?.length) {
                 setData(
                     'preferred_colors',
                     Array.from(new Set([...data.preferred_colors, ...attrs.preferred_colors])),
                 );
+                appliedLabels.push(`warna: ${attrs.preferred_colors.join(', ')}`);
             }
-            setData('notes', data.notes ? `${data.notes}; ${text}` : text);
-            setInterpretFeedback('Berhasil! Preferensi dari catatanmu sudah diterapkan ke kartu.');
+
+            const status = parsed.interpretation_status ?? (appliedLabels.length > 0 ? 'clear' : 'unrecognized');
+            if (appliedLabels.length > 0 && status !== 'unrecognized') {
+                setData('notes', data.notes ? `${data.notes}; ${text}` : text);
+            }
+
+            setInterpretFeedback({
+                status,
+                message:
+                    parsed.confirmation_message ??
+                    (appliedLabels.length > 0
+                        ? 'Preferensi terdeteksi. Silakan periksa dan konfirmasi sebelum menyimpan.'
+                        : 'Sistem belum mengenali preferensi spesifik dari teks tersebut. Silakan pilih langsung di kartu.'),
+                appliedLabels,
+                ambiguousSegments: parsed.ambiguous_segments ?? [],
+                unknownSegments: parsed.unknown_segments ?? [],
+            });
         } catch {
-            setInterpretFeedback('Gagal menghubungi interpreter AI-4. Gunakan klik kartu langsung.');
+            setInterpretFeedback({
+                status: 'error',
+                message: 'Gagal menghubungi interpreter teks. Gunakan klik kartu langsung.',
+                appliedLabels: [],
+                ambiguousSegments: [],
+                unknownSegments: [],
+            });
         } finally {
             setIsInterpreting(false);
         }
@@ -754,7 +803,36 @@ export default function ComfortQuestOnboarding({
                                     </Button>
                                 </div>
                                 {interpretFeedback && (
-                                    <p className="text-xs text-muted-foreground">{interpretFeedback}</p>
+                                    <div
+                                        role="status"
+                                        className={`space-y-1.5 rounded-xl border p-3 text-xs ${
+                                            interpretFeedback.status === 'clear'
+                                                ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200'
+                                                : interpretFeedback.status === 'needs_confirmation'
+                                                  ? 'border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200'
+                                                  : 'border-border bg-muted/40 text-muted-foreground'
+                                        }`}
+                                    >
+                                        <p className="font-medium">{interpretFeedback.message}</p>
+                                        {interpretFeedback.appliedLabels.length > 0 && (
+                                            <p>
+                                                Diterapkan ke kartu untuk dikonfirmasi:{' '}
+                                                <strong>{interpretFeedback.appliedLabels.join(' · ')}</strong>
+                                            </p>
+                                        )}
+                                        {interpretFeedback.ambiguousSegments.length > 0 && (
+                                            <p>
+                                                Perlu konfirmasi manual:{' '}
+                                                {interpretFeedback.ambiguousSegments.join('; ')}
+                                            </p>
+                                        )}
+                                        {interpretFeedback.unknownSegments.length > 0 && (
+                                            <p>
+                                                Belum terdeteksi otomatis:{' '}
+                                                {interpretFeedback.unknownSegments.join('; ')}
+                                            </p>
+                                        )}
+                                    </div>
                                 )}
                             </div>
                         </CardContent>

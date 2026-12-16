@@ -528,6 +528,7 @@ class V2RecommendationService
                 'humidity' => $meta['humidity'],
                 'weather_desc' => $meta['weather_desc'],
                 'wind_speed' => $meta['wind_speed'],
+                'fetched_at' => $meta['fetched_at'] ?? null,
                 'source_status' => $meta['source_status'],
                 'is_stale' => $meta['is_stale'],
                 'attribution' => $meta['attribution'],

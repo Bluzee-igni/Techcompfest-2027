@@ -90,11 +90,14 @@ export default function Security(props: Props) {
                                     name="password"
                                     className="mt-1 block w-full"
                                     autoComplete="new-password"
-                                    placeholder="Kata sandi baru"
+                                    placeholder="Minimal 8 karakter"
                                     passwordrules={props.passwordRules}
                                 />
 
                                 <InputError message={errors.password} />
+                                <p className="text-xs text-muted-foreground">
+                                    Minimal 8 karakter, tanpa wajib simbol.
+                                </p>
                             </div>
 
                             <div className="grid gap-2">
