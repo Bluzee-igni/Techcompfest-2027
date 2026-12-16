@@ -43,6 +43,7 @@ class V2RecommendationService
      *     preferred_materials?: array<int, string>,
      *     avoided_materials?: array<int, string>,
      *     exclude_product_ids?: array<int, string>,
+     *     max_results?: ?int,
      *     evaluation_mode?: 'complete'|'baseline_weather_activity'
      * }  $overrides
      * @return array<string, mixed>
@@ -170,10 +171,10 @@ class V2RecommendationService
             $profile,
             $adaptiveWeightMap,
             $weatherTag,
+            $chosenActivity,
             $isBaseline,
             $candidateLimit,
-            $chunkSize,
-            $chosenActivity
+            $chunkSize
         );
 
         $survivorIds = [];
@@ -352,8 +353,8 @@ class V2RecommendationService
 
         // 6. Deterministic Outfit Ranking (harmony disabled in baseline mode)
         $rankedOutfits = $this->rankOutfits($candidates, $chosenActivity, $weatherTag, $isBaseline);
-        $maxResults = max(1, (int) config('recommendation.max_outfit_results', 3));
-        $topOutfits = array_slice($rankedOutfits, 0, $maxResults);
+        $maxResults = max(1, min(10, (int) ($overrides['max_results'] ?? config('recommendation.max_outfit_results', 3))));
+        $topOutfits = $this->selectDiverseTopOutfits($rankedOutfits, $maxResults);
 
         // 7. Build Explainable Response (no internal score exposed as %)
         $recommendations = array_map(
@@ -691,14 +692,21 @@ class V2RecommendationService
         $suggestOuter = in_array($weatherTag, ['cool_windy', 'rainy'], true) || $activity === 'indoor_ac';
         $candidates = [];
 
+        $topCount = count($tops);
+        $bottomCount = count($bottoms);
+        $outerCount = count($outers);
+        $outerCursor = 0;
+
         // 1. Top + Bottom (+ optional Outer)
-        foreach ($tops as $top) {
-            foreach ($bottoms as $bottom) {
+        foreach ($tops as $tIdx => $top) {
+            foreach ($bottoms as $bIdx => $bottom) {
                 $combo = [$top, $bottom];
-                if ($suggestOuter && ! empty($outers)) {
-                    foreach ($outers as $outer) {
+                if ($suggestOuter && $outerCount > 0) {
+                    for ($oOffset = 0; $oOffset < $outerCount; $oOffset++) {
+                        $outer = $outers[($outerCursor + $oOffset) % $outerCount];
                         if ($this->hasUniqueProductIds([$top, $bottom, $outer])) {
                             $candidates[] = ['type' => 'top_bottom_outer', 'items' => [$top, $bottom, $outer]];
+                            $outerCursor++;
                             break;
                         }
                     }
@@ -711,10 +719,12 @@ class V2RecommendationService
 
         // 2. One Piece (+ optional Outer)
         foreach ($onePieces as $onePiece) {
-            if ($suggestOuter && ! empty($outers)) {
-                foreach ($outers as $outer) {
+            if ($suggestOuter && $outerCount > 0) {
+                for ($oOffset = 0; $oOffset < $outerCount; $oOffset++) {
+                    $outer = $outers[($outerCursor + $oOffset) % $outerCount];
                     if ($this->hasUniqueProductIds([$onePiece, $outer])) {
                         $candidates[] = ['type' => 'one_piece_outer', 'items' => [$onePiece, $outer]];
+                        $outerCursor++;
                         break;
                     }
                 }
@@ -777,10 +787,10 @@ class V2RecommendationService
         ?ComfortProfile $profile,
         array $adaptiveWeightMap,
         string $weatherTag,
+        string $activity,
         bool $isBaseline,
         int $candidateLimit,
-        int $chunkSize,
-        string $activity = 'casual_outdoor'
+        int $chunkSize
     ): array {
         $eligibleStatuses = config('recommendation.eligible_statuses', ['verified_eligible', 'valid_unverified']);
         $weights = config('recommendation.experimental_weights', []);
@@ -1079,6 +1089,9 @@ class V2RecommendationService
                     $score -= 2.0;
                 }
 
+                $subcat = is_string($row->subcategory ?? null) ? $row->subcategory : null;
+                $score += $this->scoreActivitySuitability($cat, $subcat, $activity, $weatherTag)['score'];
+
                 if (isset($pools[$cat])) {
                     $this->insertRawCandidateIntoPool($pools[$cat], [
                         'id' => (int) $row->id,
@@ -1199,6 +1212,188 @@ class V2RecommendationService
     }
 
     /**
+     * Evaluate deterministic activity-suitability bonus/penalty from catalog subcategory.
+     * Returns 0.0 cleanly when subcategory is null/unknown so existing behavior stays unchanged.
+     *
+     * @return array{score: float, matched: bool, reason: ?string}
+     */
+    protected function scoreActivitySuitability(
+        ?string $category,
+        ?string $subcategory,
+        string $activity,
+        string $weatherTag = 'mild'
+    ): array {
+        $sub = strtolower(trim((string) $subcategory));
+        if ($sub === '') {
+            return ['score' => 0.0, 'matched' => false, 'reason' => null];
+        }
+
+        // Longest tokens first so "t-shirt" does not match "shirt" and "shirt dress" precedes "dress".
+        $activityTokens = [
+            'formal' => [
+                'strong' => ['shirt dress', 'maxi dress', 'blazer', 'suit', 'tailored', 'trousers', 'blouse', 'shirt'],
+                'mild' => ['midi dress', 'skirt', 'skirts', 'cardigan', 'coat', 'coats'],
+                'mismatch' => ['t-shirt dress', 'legging shorts', 'sports top', 'sports', 'sport', 'activewear', 't-shirts', 't-shirt', 'joggers', 'jogger', 'leggings', 'legging', 'hoodie', 'sweatshirt', 'shorts', 'crop tops', 'crop', 'vest'],
+                'strong_score' => 9.0,
+                'mismatch_score' => -10.0,
+                'reason' => 'Siluet dan potongan busana selaras untuk pertemuan formal.',
+            ],
+            'campus_work' => [
+                'strong' => ['shirt dress', 'midi dress', 'trousers', 'cardigan', 'jumper', 'blouse', 'shirt', 'shacket', 'chino', 'oxford', 'polo'],
+                'mild' => ['blazer', 'jeans', 'flares', 't-shirts', 't-shirt', 'jacket', 'jackets', 'dress', 'dresses'],
+                'mismatch' => ['legging shorts', 'sports top', 'sports', 'sport', 'activewear', 'crop tops', 'crop', 'cami top', 'cami', 'joggers', 'jogger'],
+                'strong_score' => 6.0,
+                'mismatch_score' => -6.0,
+                'reason' => 'Potongan rapi dan nyaman dipakai untuk mobilitas kerja atau kampus.',
+            ],
+            'indoor_ac' => [
+                'strong' => ['coats & jackets', 'midi dress', 'maxi dress', 'cardigan', 'jumper', 'blazer', 'jacket', 'jackets', 'shacket', 'coat', 'coats', 'sweater', 'trousers', 'flares', 'jeans', 'blouse', 'shirt'],
+                'mild' => ['t-shirts', 't-shirt', 'joggers', 'dress', 'dresses', 'tops', 'top'],
+                'mismatch' => ['legging shorts', 'mini skirt', 'shorts', 'crop tops', 'crop', 'cami top', 'cami'],
+                'strong_score' => 6.0,
+                'mismatch_score' => -5.0,
+                'reason' => 'Potongan tertutup dan lapisan nyaman cocok untuk ruangan ber-AC.',
+            ],
+            'light_exercise' => [
+                'strong' => [],
+                'mild' => [],
+                'mismatch' => ['shirt dress', 'maxi dress', 'midi dress', 'blazer', 'suit', 'coat', 'coats'],
+                'strong_score' => 0.0,
+                'mismatch_score' => -6.0,
+                'reason' => 'Potongan aktif mendukung ruang gerak bebas untuk olahraga ringan.',
+            ],
+            'casual_outdoor' => [
+                'strong' => ['t-shirt dress', 't-shirts', 't-shirt', 'mini dress', 'midi dress', 'mini skirt', 'shorts', 'jeans', 'shacket', 'vest', 'cami top', 'cami', 'tops', 'top'],
+                'mild' => ['shirt dress', 'cardigan', 'skirt', 'skirts', 'shirt', 'blouse', 'jumpsuit', 'dress', 'dresses', 'flares'],
+                'mismatch' => ['suit', 'blazer', 'coat', 'coats', 'sports top', 'sports', 'joggers', 'jogger', 'leggings', 'legging'],
+                'strong_score' => 6.0,
+                'mismatch_score' => -6.0,
+                'reason' => 'Model santai mendukung sirkulasi udara dan aktivitas kasual di luar ruangan.',
+            ],
+        ];
+
+        $rules = $activityTokens[$activity] ?? null;
+        if ($rules === null) {
+            return ['score' => 0.0, 'matched' => false, 'reason' => null];
+        }
+
+        $score = 0.0;
+        $matched = false;
+        $reason = null;
+
+        $checkList = static function (string $haystack, array $tokens): bool {
+            foreach ($tokens as $token) {
+                if ($haystack === $token || preg_match('/(?:^|[\s,&\/-])'.preg_quote($token, '/').'(?:$|[\s,&\/-])/i', $haystack) === 1) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        if ($checkList($sub, $rules['strong'])) {
+            $score = (float) $rules['strong_score'];
+            $matched = true;
+            $reason = $rules['reason'];
+        } elseif ($checkList($sub, $rules['mismatch'])) {
+            $score = (float) $rules['mismatch_score'];
+        } elseif ($checkList($sub, $rules['mild'])) {
+            $score = 2.0;
+            $matched = true;
+            $reason = $rules['reason'];
+        }
+
+        if ($activity === 'casual_outdoor' && $weatherTag === 'hot_humid' && strtolower((string) $category) === 'outer') {
+            $score -= 2.0;
+        }
+
+        return ['score' => $score, 'matched' => $matched, 'reason' => $reason];
+    }
+
+    /**
+     * Select up to $maxResults diverse outfits, avoiding repeating the exact same primary garment first.
+     * Falls back to remaining ranked combinations if catalog variety is smaller than $maxResults.
+     *
+     * @param  array<int, array<string, mixed>>  $rankedOutfits
+     * @return array<int, array<string, mixed>>
+     */
+    protected function selectDiverseTopOutfits(array $rankedOutfits, int $maxResults): array
+    {
+        if (count($rankedOutfits) <= $maxResults) {
+            return $rankedOutfits;
+        }
+
+        $selected = [];
+        $usedKeys = [];
+        $usedAnyProductIds = [];
+        $usedPrimaryIds = [];
+
+        foreach ($rankedOutfits as $idx => $outfit) {
+            $items = $outfit['items'] ?? [];
+            $conflict = false;
+            foreach ($items as $it) {
+                $pid = $it['product']->product_id ?? null;
+                if ($pid !== null && isset($usedAnyProductIds[$pid])) {
+                    $conflict = true;
+                    break;
+                }
+            }
+            if ($conflict) {
+                continue;
+            }
+
+            $selected[] = $outfit;
+            $usedKeys[$idx] = true;
+            $primaryId = $items[0]['product']->product_id ?? null;
+            if ($primaryId !== null) {
+                $usedPrimaryIds[$primaryId] = true;
+            }
+            foreach ($items as $it) {
+                $pid = $it['product']->product_id ?? null;
+                if ($pid !== null) {
+                    $usedAnyProductIds[$pid] = true;
+                }
+            }
+
+            if (count($selected) >= $maxResults) {
+                return $selected;
+            }
+        }
+
+        foreach ($rankedOutfits as $idx => $outfit) {
+            if (isset($usedKeys[$idx])) {
+                continue;
+            }
+            $primaryId = $outfit['items'][0]['product']->product_id ?? null;
+            if ($primaryId !== null && isset($usedPrimaryIds[$primaryId])) {
+                continue;
+            }
+
+            $selected[] = $outfit;
+            $usedKeys[$idx] = true;
+            if ($primaryId !== null) {
+                $usedPrimaryIds[$primaryId] = true;
+            }
+
+            if (count($selected) >= $maxResults) {
+                return $selected;
+            }
+        }
+
+        foreach ($rankedOutfits as $idx => $outfit) {
+            if (isset($usedKeys[$idx])) {
+                continue;
+            }
+            $selected[] = $outfit;
+            if (count($selected) >= $maxResults) {
+                break;
+            }
+        }
+
+        return $selected;
+    }
+
+    /**
      * @param  array<int, array{type: string, items: array<int, array<string, mixed>>}>  $candidates
      * @return array<int, array<string, mixed>>
      */
@@ -1212,6 +1407,30 @@ class V2RecommendationService
             $items = $cand['items'];
             $itemScores = array_map(fn (array $it) => $it['score_data']['score'], $items);
             $avgScore = ! empty($itemScores) ? array_sum($itemScores) / count($itemScores) : 0.0;
+
+            $activityScores = [];
+            $activityReasons = [];
+            foreach ($items as $it) {
+                $prod = $it['product'];
+                if ($activity === 'light_exercise') {
+                    $lightTier = LightExerciseEligibility::evaluate(
+                        is_string($prod->subcategory) ? $prod->subcategory : null,
+                        is_array($prod->style_tags) ? $prod->style_tags : [],
+                        (string) ($prod->category ?? '')
+                    );
+                    if ($lightTier === LightExerciseEligibility::TIER_SPORTSWEAR) {
+                        $activityScores[] = LightExerciseEligibility::SPORTSWEAR_BONUS;
+                        $activityReasons[] = 'Potongan aktif mendukung ruang gerak bebas untuk olahraga ringan.';
+                        continue;
+                    }
+                }
+                $actEval = $this->scoreActivitySuitability($prod->category, $prod->subcategory ?? null, $activity, $weatherTag);
+                $activityScores[] = $actEval['score'];
+                if ($actEval['reason'] !== null) {
+                    $activityReasons[] = $actEval['reason'];
+                }
+            }
+            $avgActivityScore = ! empty($activityScores) ? (array_sum($activityScores) / count($activityScores)) * 1.5 : 0.0;
 
             $hasOuter = in_array($cand['type'], ['top_bottom_outer', 'one_piece_outer'], true);
             $contextBonus = 0.0;
@@ -1234,7 +1453,8 @@ class V2RecommendationService
                 'type' => $cand['type'],
                 'items' => $items,
                 'harmony_eval' => $harmonyEval,
-                'internal_score' => $avgScore + $contextBonus + (float) $harmonyEval['harmony_score'],
+                'activity_reasons' => array_values(array_unique($activityReasons)),
+                'internal_score' => $avgScore + $avgActivityScore + $contextBonus + (float) $harmonyEval['harmony_score'],
                 'sort_key' => implode('-', $productIds),
             ];
         }
@@ -1278,6 +1498,9 @@ class V2RecommendationService
 
         $harmonyEval = $outfit['harmony_eval'] ?? ['reasons' => [], 'warnings' => []];
         $harmonyReasons = $harmonyEval['reasons'] ?? [];
+        foreach ($outfit['activity_reasons'] ?? [] as $ar) {
+            $reasons[] = $ar;
+        }
         foreach ($harmonyReasons as $hr) {
             $reasons[] = $hr;
         }
@@ -1349,6 +1572,7 @@ class V2RecommendationService
                 'product_id' => $p->product_id,
                 'product_name' => $p->product_name,
                 'category' => $p->category,
+                'subcategory' => $p->subcategory,
                 'brand' => $p->brand,
                 'price_amount' => $p->price_amount,
                 'price_currency' => $p->price_currency,
@@ -1375,7 +1599,7 @@ class V2RecommendationService
 
         $activityLabels = [
             'casual_outdoor' => 'Kasual Luar Ruangan',
-            'campus_work' => 'Kampus / Bekerja',
+            'campus_work' => 'Kerja / Kampus',
             'indoor_ac' => 'Ruangan Ber-AC',
             'light_exercise' => 'Olahraga Ringan',
             'formal' => 'Pertemuan Formal',

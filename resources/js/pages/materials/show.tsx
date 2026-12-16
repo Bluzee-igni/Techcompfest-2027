@@ -78,17 +78,20 @@ const TRIGGER_LABELS: Record<string, string> = {
 function resolveFallbackImage(name: string, composition?: string | null): string {
     const haystack = `${name} ${composition ?? ''}`.toLowerCase();
     if (haystack.includes('poplin')) return '/images/materials/cotton-poplin.webp';
-    if (haystack.includes('linen')) return '/images/materials/linen-murni.webp';
-    if (haystack.includes('denim')) return '/images/materials/denim-tebal.webp';
-    if (haystack.includes('wol') || haystack.includes('wool')) return '/images/materials/wol-rajut.webp';
-    if (haystack.includes('poliester') || haystack.includes('polyester') || haystack.includes('sifon')) {
-        return '/images/materials/poliester-standar.webp';
+    if (haystack.includes('tc') || (haystack.includes('polyester') && haystack.includes('cotton'))) {
+        return '/images/materials/poly-cotton.webp';
     }
+    if (haystack.includes('linen') || haystack.includes('flax')) return '/images/materials/linen.webp';
+    if (haystack.includes('tencel') || haystack.includes('lyocell')) return '/images/materials/lyocell.webp';
+    if (haystack.includes('bambu') || haystack.includes('bamboo')) return '/images/materials/bamboo.webp';
     if (haystack.includes('rayon') || haystack.includes('viscose')) return '/images/materials/rayon-viscose.webp';
-    if (haystack.includes('bambu') || haystack.includes('bamboo')) return '/images/materials/serat-bambu.webp';
-    if (haystack.includes('tencel') || haystack.includes('lyocell')) return '/images/materials/tencel-lyocell.webp';
+    if (haystack.includes('denim')) return '/images/materials/denim.webp';
+    if (haystack.includes('wol') || haystack.includes('wool')) return '/images/materials/wool.webp';
+    if (haystack.includes('poliester') || haystack.includes('polyester') || haystack.includes('sifon')) {
+        return '/images/materials/polyester.webp';
+    }
 
-    return '/images/materials/katun-combed.webp';
+    return '/images/materials/cotton-combed.webp';
 }
 
 export default function MaterialShow({ material, userTriggers, hasComfortProfile }: Props) {

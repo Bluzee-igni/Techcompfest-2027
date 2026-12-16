@@ -224,6 +224,7 @@ export interface V2ProductSummary {
     product_id: string;
     product_name: string;
     category: V2ProductCategory;
+    subcategory?: string | null;
     brand: string | null;
     price_amount: number | null;
     price_currency: string | null;
