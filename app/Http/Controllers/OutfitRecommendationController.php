@@ -178,8 +178,11 @@ class OutfitRecommendationController extends Controller
             $validated['missing_data'] ?? []
         );
 
+        $message = 'Kombinasi busana berhasil disimpan ke riwayat.';
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
         return redirect()->route('outfits.show', $outfit->id)
-            ->with('status', 'Kombinasi busana berhasil disimpan ke riwayat.');
+            ->with('status', $message);
     }
 
     /**

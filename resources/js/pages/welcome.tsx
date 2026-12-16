@@ -548,7 +548,13 @@ export default function Welcome() {
                                 </div>
 
                                 {/* Vertical 3-Step Flow (never cramped horizontally on mobile/desktop) */}
-                                <div className="space-y-4 lg:col-span-7">
+                                <motion.div
+                                    variants={gridContainerVariants}
+                                    initial="hidden"
+                                    whileInView="visible"
+                                    viewport={{ once: true, amount: 0.2 }}
+                                    className="space-y-4 lg:col-span-7"
+                                >
                                     {[
                                         {
                                             num: '1',
@@ -566,7 +572,8 @@ export default function Welcome() {
                                             text: 'Bandingkan opsi sesuai kegiatanmu, lalu simpan, ganti, atau tolak sesuai kendalimu.',
                                         },
                                     ].map((step) => (
-                                        <div
+                                        <motion.div
+                                            variants={fadeUpVariants}
                                             key={step.num}
                                             className="flex items-start gap-4 rounded-2xl border border-[#E6E1D6] bg-[#FFFEFA] p-5 transition-colors hover:border-[#1C2940]/30 dark:border-[#273752] dark:bg-[#131D2E]"
                                         >
@@ -581,9 +588,9 @@ export default function Welcome() {
                                                     {step.text}
                                                 </p>
                                             </div>
-                                        </div>
+                                        </motion.div>
                                     ))}
-                                </div>
+                                </motion.div>
                             </div>
 
                             {/* 3 Concise Research-Backed Cards */}
@@ -650,7 +657,13 @@ export default function Welcome() {
                     {/* Closing Editorial CTA Band */}
                     <section className="border-t border-[#E6E1D6] bg-white py-20 lg:py-24 dark:border-[#273752] dark:bg-[#0F1725]">
                         <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-10 lg:px-14 xl:px-20">
-                            <div className="relative overflow-hidden rounded-3xl bg-[#1C2940] px-7 py-12 text-white shadow-sm sm:px-12 sm:py-16 dark:border dark:border-[#273752] dark:bg-[#162133]">
+                            <motion.div
+                                variants={fadeUpVariants}
+                                initial="hidden"
+                                whileInView="visible"
+                                viewport={{ once: true, amount: 0.2 }}
+                                className="relative overflow-hidden rounded-3xl bg-[#1C2940] px-7 py-12 text-white shadow-sm sm:px-12 sm:py-16 dark:border dark:border-[#273752] dark:bg-[#162133]"
+                            >
                                 <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
                                     <div className="lg:col-span-8">
                                         <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-white/90">
@@ -690,7 +703,7 @@ export default function Welcome() {
                                         </Link>
                                     </div>
                                 </div>
-                            </div>
+                            </motion.div>
                         </div>
                     </section>
                 </main>

@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AppLayout from '@/layouts/app-layout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -81,12 +82,24 @@ export default function MaterialsIndex({
     filters,
     hasComfortProfile,
 }: Props) {
+    const shouldReduceMotion = useReducedMotion();
     const [search, setSearch] = useState(filters.q ?? '');
     const [status, setStatus] = useState(filters.status ?? '');
     const [texture, setTexture] = useState(filters.texture ?? '');
     const [selectedId, setSelectedId] = useState<number | null>(
         materials[0]?.id ?? null,
     );
+    const [visibleCount, setVisibleCount] = useState(24);
+
+    useEffect(() => {
+        setVisibleCount(24);
+    }, [materials]);
+
+    const visibleMaterials = useMemo(
+        () => materials.slice(0, visibleCount),
+        [materials, visibleCount],
+    );
+    const remainingCount = Math.max(0, materials.length - visibleMaterials.length);
 
     const activeMaterial = useMemo(
         () => materials.find((m) => m.id === selectedId) ?? materials[0] ?? null,
@@ -241,20 +254,35 @@ export default function MaterialsIndex({
                                 { id: '', label: 'Semua' },
                                 { id: 'compatible', label: 'Cocok' },
                                 { id: 'consider', label: 'Perlu Dipertimbangkan' },
-                            ].map((item) => (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => handleFilterChange(item.id, texture)}
-                                    className={`rounded-full border px-3.5 py-1.5 font-medium transition-colors ${
-                                        status === item.id
-                                            ? 'border-primary bg-primary text-primary-foreground'
-                                            : 'border-border bg-secondary/70 text-foreground hover:bg-secondary'
-                                    }`}
-                                >
-                                    {item.label}
-                                </button>
-                            ))}
+                            ].map((item) => {
+                                const active = status === item.id;
+                                return (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => handleFilterChange(item.id, texture)}
+                                        className={`relative overflow-hidden rounded-full border px-3.5 py-1.5 font-medium transition-colors ${
+                                            active
+                                                ? 'border-primary text-primary-foreground'
+                                                : 'border-border bg-secondary/70 text-foreground hover:bg-secondary'
+                                        }`}
+                                    >
+                                        {active && (
+                                            <motion.span
+                                                layoutId={shouldReduceMotion ? undefined : 'materials-status-pill'}
+                                                transition={
+                                                    shouldReduceMotion
+                                                        ? { duration: 0 }
+                                                        : { type: 'spring', stiffness: 420, damping: 34 }
+                                                }
+                                                className="absolute inset-0 rounded-full bg-primary"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        <span className="relative z-10">{item.label}</span>
+                                    </button>
+                                );
+                            })}
                         </div>
                     </CardContent>
                 </Card>
@@ -285,10 +313,17 @@ export default function MaterialsIndex({
                         )}
                     </div>
                 ) : (
-                    <div className="grid gap-6 lg:grid-cols-12">
+                    <motion.div
+                        key={`materials-grid-${filters.q ?? ''}-${filters.status ?? ''}-${filters.texture ?? ''}`}
+                        initial={shouldReduceMotion ? false : { opacity: 0.94 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
+                        className="grid gap-6 lg:grid-cols-12"
+                    >
                         {/* Left Grid: Material Cards with Open-Source Texture Images */}
-                        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-                            {materials.map((mat) => {
+                        <div className="space-y-4 lg:col-span-7">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                {visibleMaterials.map((mat) => {
                                 const isSelected = activeMaterial?.id === mat.id;
                                 const isInsufficient = mat.evaluation.status === 'insufficient_data';
                                 const imageSrc = resolveMaterialImage(mat.name, mat.composition);
@@ -358,13 +393,35 @@ export default function MaterialsIndex({
                                     </Card>
                                 );
                             })}
+                            </div>
+                            {remainingCount > 0 && (
+                                <div className="flex justify-center pt-1">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setVisibleCount((c) => c + 24)}
+                                        className="rounded-xl"
+                                    >
+                                        Tampilkan Lebih Banyak ({Math.min(24, remainingCount)} lagi · tersisa {remainingCount})
+                                    </Button>
+                                </div>
+                            )}
                         </div>
 
                         {/* Right Column: Sticky Detail Bahan Inspector matching Figma */}
                         {activeMaterial && (
                             <div className="lg:col-span-5">
                                 <Card className="sticky top-6 overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs">
-                                    <CardContent className="space-y-4 p-5 sm:p-6">
+                                    <AnimatePresence mode="wait" initial={false}>
+                                        <motion.div
+                                            key={activeMaterial.id}
+                                            initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                                            transition={{ duration: shouldReduceMotion ? 0.05 : 0.16, ease: 'easeOut' }}
+                                        >
+                                            <CardContent className="space-y-4 p-5 sm:p-6">
                                         <div className="flex items-start justify-between gap-2">
                                             <div>
                                                 <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -473,11 +530,21 @@ export default function MaterialsIndex({
                                                 )}
                                             </div>
                                         </div>
+
+                                        <div className="pt-1">
+                                            <Link href="/planner/v2">
+                                                <Button type="button" size="sm" className="w-full rounded-xl">
+                                                    Gunakan di Perencana Outfit <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                                </Button>
+                                            </Link>
+                                        </div>
                                     </CardContent>
+                                        </motion.div>
+                                    </AnimatePresence>
                                 </Card>
                             </div>
                         )}
-                    </div>
+                    </motion.div>
                 )}
 
                 <p className="text-[11px] text-muted-foreground">

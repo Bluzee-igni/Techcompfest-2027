@@ -1,8 +1,17 @@
-import React, { useState, useCallback } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import React, { useState, useCallback, useEffect } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { toast } from 'sonner';
 import AppLayout from '@/layouts/app-layout';
 import { isActualMaterialMissingNotice } from '@/components/skin-aware/missing-data-alert';
+import { MorphButton } from '@/components/ux/MorphButton';
+import { SkeletonBlock } from '@/components/ux/SkeletonBlock';
 import { Button } from '@/components/ui/button';
+import {
+    buildMaterialSearchUrl,
+    extractProductMaterials,
+    formatMaterialLabel,
+} from '@/lib/material-links';
 import {
     Card,
     CardContent,
@@ -59,6 +68,7 @@ export default function PlannerV2({
     selectedActivity,
     hasComfortProfile,
 }: Props) {
+    const shouldReduceMotion = useReducedMotion();
     const [regionCode, setRegionCode] = useState(selectedRegionCode);
     const [activity, setActivity] = useState<SuitableActivity>(selectedActivity);
     const [isLoading, setIsLoading] = useState(false);
@@ -133,6 +143,7 @@ export default function PlannerV2({
             newRegion?: string,
             newActivity?: SuitableActivity,
             excludeIdsOverride?: string[],
+            signal?: AbortSignal,
         ) => {
             const chosenRegion = newRegion ?? regionCode;
             const chosenActivity = newActivity ?? activity;
@@ -153,6 +164,7 @@ export default function PlannerV2({
 
                 const response = await fetch(generateV2Route.url(), {
                     method: 'POST',
+                    signal,
                     headers: {
                         'Content-Type': 'application/json',
                         Accept: 'application/json',
@@ -184,14 +196,35 @@ export default function PlannerV2({
 
                 const data: V2RecommendationResponse = await response.json();
                 setV2Data(data);
-            } catch {
+            } catch (err: unknown) {
+                if (err instanceof DOMException && err.name === 'AbortError') {
+                    return;
+                }
                 setFetchError('Gagal terhubung ke server. Periksa koneksi internet Anda.');
             } finally {
-                setIsLoading(false);
+                if (!signal?.aborted) {
+                    setIsLoading(false);
+                }
             }
         },
         [regionCode, activity],
     );
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || v2Data !== null) {
+            return;
+        }
+        const params = new URLSearchParams(window.location.search);
+        if (!params.has('activity')) {
+            return;
+        }
+        const controller = new AbortController();
+        void handleGenerate(selectedRegionCode, selectedActivity, undefined, controller.signal);
+
+        return () => controller.abort();
+        // Auto-fetch once on initial mount when navigated from Dashboard or Carousel ?activity= link.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const handleRejectAndSwap = useCallback(
         async (rec: V2RecommendationItem, index: number) => {
@@ -296,6 +329,17 @@ export default function PlannerV2({
                     outfitId: result.outfit_id,
                     isDuplicate: result.status === 'existing',
                 });
+                toast.success(
+                    result.status === 'existing'
+                        ? 'Kombinasi ini sudah ada di riwayatmu.'
+                        : 'Kombinasi outfit berhasil disimpan ke riwayat.',
+                    {
+                        action: {
+                            label: 'Lihat & Review Outfit',
+                            onClick: () => router.visit(`/outfits/${result.outfit_id}`),
+                        },
+                    },
+                );
                 void recordInteractions(
                     rec.products.map((p) => p.product_id),
                     'selected',
@@ -525,6 +569,48 @@ export default function PlannerV2({
                     </Card>
                 </div>
 
+                {/* Loading Skeleton Shimmer */}
+                <AnimatePresence mode="wait" initial={false}>
+                    {isLoading && !v2Data && (
+                        <motion.div
+                            key="planner-skeleton"
+                            initial={shouldReduceMotion ? false : { opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: shouldReduceMotion ? 0.05 : 0.16 }}
+                            className="space-y-5 pt-2"
+                        >
+                            <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4">
+                                <div className="space-y-2">
+                                    <SkeletonBlock className="h-4 w-48" />
+                                    <SkeletonBlock className="h-3 w-72 max-w-full" />
+                                </div>
+                                <SkeletonBlock className="h-6 w-28 rounded-full" />
+                            </div>
+                            {[0, 1, 2].map((slot) => (
+                                <Card key={slot} className="overflow-hidden rounded-2xl border border-border/80 p-0 shadow-xs">
+                                    <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-6 py-3.5">
+                                        <SkeletonBlock className="h-5 w-60 max-w-full" />
+                                        <div className="flex gap-2">
+                                            <SkeletonBlock className="h-8 w-36 rounded-lg" />
+                                            <SkeletonBlock className="h-8 w-36 rounded-lg" />
+                                        </div>
+                                    </div>
+                                    <CardContent className="grid gap-3.5 p-6 sm:grid-cols-2 md:grid-cols-3">
+                                        {[0, 1].map((col) => (
+                                            <div key={col} className="space-y-2.5 rounded-xl border border-border/60 p-3">
+                                                <SkeletonBlock className="aspect-[3/4] w-full rounded-lg" />
+                                                <SkeletonBlock className="h-3 w-16" />
+                                                <SkeletonBlock className="h-4 w-full" />
+                                            </div>
+                                        ))}
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
                 {/* Fetch Error */}
                 {fetchError && (
                     <div className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
@@ -613,15 +699,50 @@ export default function PlannerV2({
                             </p>
                         )}
 
-                        <div className="space-y-6">
-                            {v2Data.recommendations.map((rec, index) => {
-                                const isSavingThis = saveState.status === 'saving' && saveState.outfitIndex === index;
-                                const isSavedThis = saveState.status === 'saved' && saveState.outfitIndex === index;
-                                const isErrorThis = saveState.status === 'error' && saveState.outfitIndex === index;
-                                const otherSaving = saveState.status === 'saving' && saveState.outfitIndex !== index;
+                        <motion.div
+                            initial="hidden"
+                            animate="visible"
+                            variants={{
+                                hidden: { opacity: 0 },
+                                visible: {
+                                    opacity: 1,
+                                    transition: {
+                                        staggerChildren: shouldReduceMotion ? 0 : 0.07,
+                                    },
+                                },
+                            }}
+                            className="space-y-6"
+                        >
+                            <AnimatePresence mode="popLayout" initial={false}>
+                                {v2Data.recommendations.map((rec, index) => {
+                                    const isSavingThis = saveState.status === 'saving' && saveState.outfitIndex === index;
+                                    const isSavedThis = saveState.status === 'saved' && saveState.outfitIndex === index;
+                                    const isErrorThis = saveState.status === 'error' && saveState.outfitIndex === index;
+                                    const otherSaving = saveState.status === 'saving' && saveState.outfitIndex !== index;
+                                    const comboKey = rec.products.map((p) => p.product_id).join('-') || String(index);
 
-                                return (
-                                    <Card key={index} className="gap-0 overflow-hidden rounded-2xl border border-border/90 p-0 shadow-xs">
+                                    return (
+                                        <motion.div
+                                            key={comboKey}
+                                            layout={!shouldReduceMotion}
+                                            variants={{
+                                                hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 12 },
+                                                visible: {
+                                                    opacity: 1,
+                                                    y: 0,
+                                                    transition: {
+                                                        duration: shouldReduceMotion ? 0.05 : 0.24,
+                                                        ease: [0.22, 1, 0.36, 1],
+                                                    },
+                                                },
+                                            }}
+                                            exit={{
+                                                opacity: 0,
+                                                y: shouldReduceMotion ? 0 : -8,
+                                                transition: { duration: shouldReduceMotion ? 0.05 : 0.16 },
+                                            }}
+                                        >
+                                            <Card className="gap-0 overflow-hidden rounded-2xl border border-border/90 p-0 shadow-xs transition-shadow hover:shadow-md">
                                         {/* Card Header */}
                                         <div className="flex flex-col gap-2 border-b border-border/60 bg-muted/30 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                                             <div className="flex flex-wrap items-baseline gap-2.5">
@@ -660,29 +781,23 @@ export default function PlannerV2({
                                                 </Button>
                                                 {isSavedThis ? (
                                                     <Link href={`/outfits/${saveState.outfitId}`}>
-                                                        <Button size="sm" variant="outline" className="h-8 text-xs text-foreground">
-                                                            Lihat Detail
+                                                        <Button size="sm" variant="outline" className="h-9 rounded-xl border-emerald-300 bg-emerald-50/60 text-xs font-semibold text-emerald-800 hover:bg-emerald-100/70 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                                            <CheckCircle className="mr-1.5 h-3.5 w-3.5" />
+                                                            Tersimpan · Review Outfit
                                                         </Button>
                                                     </Link>
                                                 ) : (
-                                                    <Button
-                                                        size="sm"
+                                                    <MorphButton
+                                                        type="button"
+                                                        status={isSavingThis ? 'loading' : 'idle'}
+                                                        loadingLabel="Menyimpan..."
                                                         onClick={() => handleSaveV2Outfit(rec, index)}
                                                         disabled={isSavingThis || otherSaving || rejectingIndex !== null}
-                                                        className="w-full sm:w-auto"
+                                                        className="min-h-9 rounded-xl px-4 py-1.5 text-xs w-full sm:w-auto"
                                                     >
-                                                        {isSavingThis ? (
-                                                            <>
-                                                                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                                                                Menyimpan...
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <BookmarkPlus className="mr-1.5 h-3.5 w-3.5" />
-                                                                Simpan Kombinasi Ini
-                                                            </>
-                                                        )}
-                                                    </Button>
+                                                        <BookmarkPlus className="h-3.5 w-3.5" />
+                                                        <span>Simpan Kombinasi Ini</span>
+                                                    </MorphButton>
                                                 )}
                                             </div>
                                         </div>
@@ -770,6 +885,23 @@ export default function PlannerV2({
                                                                     <span className="line-clamp-2 block text-sm font-semibold leading-snug text-foreground">
                                                                         {product.product_name}
                                                                     </span>
+                                                                    {(() => {
+                                                                        const prodMaterials = extractProductMaterials(rec.evidence, product.product_id);
+                                                                        if (prodMaterials.length === 0) return null;
+                                                                        return (
+                                                                            <div className="flex flex-wrap gap-1 pt-1">
+                                                                                {prodMaterials.slice(0, 3).map((mat) => (
+                                                                                    <Link
+                                                                                        key={mat}
+                                                                                        href={buildMaterialSearchUrl(mat)}
+                                                                                        className="inline-flex items-center gap-0.5 rounded-full border border-border/80 bg-secondary/60 px-2 py-0.5 text-[10px] font-medium text-foreground transition-colors hover:border-primary hover:bg-secondary"
+                                                                                    >
+                                                                                        {formatMaterialLabel(mat)}
+                                                                                    </Link>
+                                                                                ))}
+                                                                            </div>
+                                                                        );
+                                                                    })()}
                                                                 </div>
                                                             </div>
 
@@ -833,9 +965,11 @@ export default function PlannerV2({
                                             })()}
                                         </CardContent>
                                     </Card>
-                                );
-                            })}
-                        </div>
+                                        </motion.div>
+                                    );
+                                })}
+                            </AnimatePresence>
+                        </motion.div>
                     </div>
                 )}
 

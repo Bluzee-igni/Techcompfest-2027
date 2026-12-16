@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
 
 class FeedbackController extends Controller
 {
@@ -48,6 +49,8 @@ class FeedbackController extends Controller
             ]);
         }
 
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
         return back()->with('status', $message);
     }
 
@@ -67,6 +70,8 @@ class FeedbackController extends Controller
                 'message' => $message,
             ]);
         }
+
+        Inertia::flash('toast', ['type' => 'info', 'message' => $message]);
 
         return back()->with('status', $message);
     }

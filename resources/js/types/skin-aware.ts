@@ -350,6 +350,14 @@ export interface V2OutfitContext {
     verification_status?: string;
 }
 
+export interface V2HistoryProductSummary {
+    product_id: string;
+    product_name: string;
+    category: V2ProductCategory | string;
+    image_url?: string | null;
+    materials?: string[];
+}
+
 // ============================================================
 // Saved outfit item (history list — V0 + V2)
 // ============================================================
@@ -373,6 +381,7 @@ export interface SavedOutfitItem {
     garments: Garment[];
     // V2 fields
     selected_v2_product_ids?: string[];
+    v2_product_summaries?: V2HistoryProductSummary[];
     v2_context?: V2OutfitContext | null;
     // Shared
     reasons_count?: number;

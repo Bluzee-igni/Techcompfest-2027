@@ -1,12 +1,15 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
+import { motion, useReducedMotion } from 'motion/react';
 import AppLayout from '@/layouts/app-layout';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { MissingDataAlert } from '@/components/skin-aware/missing-data-alert';
 import {
     AlertCircle,
     AlertTriangle,
+    ArrowRight,
     CheckCircle2,
     ExternalLink,
     Info,
@@ -95,6 +98,7 @@ function resolveFallbackImage(name: string, composition?: string | null): string
 }
 
 export default function MaterialShow({ material, userTriggers, hasComfortProfile }: Props) {
+    const shouldReduceMotion = useReducedMotion();
     const fallbackSrc = resolveFallbackImage(material.name, material.composition);
     const { evaluation } = material;
 
@@ -148,6 +152,11 @@ export default function MaterialShow({ material, userTriggers, hasComfortProfile
                 </div>
 
                 {/* Hero Card with Open-Source Textile Image */}
+                <motion.div
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                >
                 <Card className="overflow-hidden rounded-2xl border border-border/80 bg-card p-0 shadow-xs">
                     <div className="grid grid-cols-1 items-center gap-6 p-5 sm:p-6 md:grid-cols-12">
                         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-muted md:col-span-4 md:aspect-square">
@@ -207,6 +216,7 @@ export default function MaterialShow({ material, userTriggers, hasComfortProfile
                         </CardContent>
                     </div>
                 </Card>
+                </motion.div>
 
                 {/* Explicit Warning Block: Why Avoided / Restricted for User Profile */}
                 {(evaluation.avoid_recommended || evaluation.avoid_reason) && (
@@ -228,6 +238,11 @@ export default function MaterialShow({ material, userTriggers, hasComfortProfile
                 )}
 
                 {/* Personalized Profile Evaluation */}
+                <motion.div
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: shouldReduceMotion ? 0 : 0.22, delay: shouldReduceMotion ? 0 : 0.06, ease: [0.22, 1, 0.36, 1] }}
+                >
                 <Card className="rounded-2xl border border-border/80 bg-card shadow-xs">
                     <CardContent className="space-y-4 p-6">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -282,8 +297,14 @@ export default function MaterialShow({ material, userTriggers, hasComfortProfile
                         )}
                     </CardContent>
                 </Card>
+                </motion.div>
 
                 {/* Care Notes & Open Source Reference */}
+                <motion.div
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: shouldReduceMotion ? 0 : 0.22, delay: shouldReduceMotion ? 0 : 0.12, ease: [0.22, 1, 0.36, 1] }}
+                >
                 <Card className="rounded-2xl border border-border/80 bg-card shadow-xs">
                     <CardContent className="space-y-4 p-6">
                         {material.care_notes && (
@@ -315,8 +336,20 @@ export default function MaterialShow({ material, userTriggers, hasComfortProfile
                                 <span>Referensi internal terkurasi</span>
                             )}
                         </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
+                            <Link href="/materials" className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                                Kembali ke Katalog Bahan
+                            </Link>
+                            <Link href="/planner/v2">
+                                <Button type="button" size="sm" className="rounded-xl">
+                                    Gunakan di Perencana Outfit <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                </Button>
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
+                </motion.div>
             </div>
         </AppLayout>
     );

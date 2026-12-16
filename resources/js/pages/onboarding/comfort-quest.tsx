@@ -1,5 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
+import { MorphButton } from '@/components/ux/MorphButton';
 import {
     ArrowLeft,
     ArrowRight,
@@ -105,7 +107,9 @@ export default function ComfortQuestOnboarding({
     regions,
     hasComfortProfile,
 }: Props) {
+    const shouldReduceMotion = useReducedMotion();
     const [step, setStep] = useState(1);
+    const [stepDirection, setStepDirection] = useState<1 | -1>(1);
     const [regionQuery, setRegionQuery] = useState('');
     const [quickText, setQuickText] = useState('');
     const [isInterpreting, setIsInterpreting] = useState(false);
@@ -337,6 +341,26 @@ export default function ComfortQuestOnboarding({
                     </div>
                 </div>
 
+                <AnimatePresence mode="wait" custom={stepDirection} initial={false}>
+                    <motion.div
+                        key={`quest-step-${step}`}
+                        custom={stepDirection}
+                        initial={
+                            shouldReduceMotion
+                                ? { opacity: 0 }
+                                : { opacity: 0, x: stepDirection * 18 }
+                        }
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={
+                            shouldReduceMotion
+                                ? { opacity: 0 }
+                                : { opacity: 0, x: stepDirection * -18 }
+                        }
+                        transition={{
+                            duration: shouldReduceMotion ? 0.05 : 0.22,
+                            ease: [0.22, 1, 0.36, 1],
+                        }}
+                    >
                 {/* STEP 1 */}
                 {step === 1 && (
                     <Card>
@@ -352,7 +376,8 @@ export default function ComfortQuestOnboarding({
                                     Kamu gampang merasa gerah atau tidak nyaman saat cuaca panas / lembap?
                                 </p>
                                 <div className="grid grid-cols-2 gap-3">
-                                    <button
+                                    <motion.button
+                                        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                         type="button"
                                         onClick={() => toggleTrigger('heat_sensitive', true)}
                                         className={`rounded-xl border p-4 text-left transition-all ${
@@ -363,8 +388,9 @@ export default function ComfortQuestOnboarding({
                                     >
                                         <span className="block font-semibold text-foreground">Ya, Gampang Gerah</span>
                                         <span className="mt-0.5 block text-xs text-muted-foreground">Prioritaskan bahan ringan & tidak pengap</span>
-                                    </button>
-                                    <button
+                                    </motion.button>
+                                    <motion.button
+                                        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                         type="button"
                                         onClick={() => toggleTrigger('heat_sensitive', false)}
                                         className={`rounded-xl border p-4 text-left transition-all ${
@@ -375,7 +401,7 @@ export default function ComfortQuestOnboarding({
                                     >
                                         <span className="block font-semibold text-foreground">Tidak Terlalu</span>
                                         <span className="mt-0.5 block text-xs text-muted-foreground">Cukup fleksibel di cuaca hangat</span>
-                                    </button>
+                                    </motion.button>
                                 </div>
                             </div>
 
@@ -384,7 +410,8 @@ export default function ComfortQuestOnboarding({
                                     Saat memilih baju harian, bahan yang adem & bersirkulasi tinggi wajib buatmu?
                                 </p>
                                 <div className="grid grid-cols-2 gap-3">
-                                    <button
+                                    <motion.button
+                                        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                         type="button"
                                         onClick={() => setData('breathability_preference', 'high')}
                                         className={`rounded-xl border p-4 text-left transition-all ${
@@ -395,8 +422,9 @@ export default function ComfortQuestOnboarding({
                                     >
                                         <span className="block font-semibold text-foreground">Ya, Wajib Adem</span>
                                         <span className="mt-0.5 block text-xs text-muted-foreground">Cari breathability tinggi</span>
-                                    </button>
-                                    <button
+                                    </motion.button>
+                                    <motion.button
+                                        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                         type="button"
                                         onClick={() => setData('breathability_preference', 'standard')}
                                         className={`rounded-xl border p-4 text-left transition-all ${
@@ -407,7 +435,7 @@ export default function ComfortQuestOnboarding({
                                     >
                                         <span className="block font-semibold text-foreground">Standar Saja</span>
                                         <span className="mt-0.5 block text-xs text-muted-foreground">Semua sirkulasi wajar oke</span>
-                                    </button>
+                                    </motion.button>
                                 </div>
                             </div>
                         </CardContent>
@@ -429,7 +457,8 @@ export default function ComfortQuestOnboarding({
                                     Apakah kain agak kasar atau berbulu (seperti wol rajut) sering terasa gatal di kulitmu?
                                 </p>
                                 <div className="grid grid-cols-2 gap-3">
-                                    <button
+                                    <motion.button
+                                        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                         type="button"
                                         onClick={() => toggleTrigger('rough_texture', true)}
                                         className={`rounded-xl border p-4 text-left transition-all ${
@@ -440,8 +469,9 @@ export default function ComfortQuestOnboarding({
                                     >
                                         <span className="block font-semibold">Ya, Hindari Yang Kasar</span>
                                         <span className="mt-0.5 block text-xs text-muted-foreground">Utamakan serat lembut</span>
-                                    </button>
-                                    <button
+                                    </motion.button>
+                                    <motion.button
+                                        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                         type="button"
                                         onClick={() => toggleTrigger('rough_texture', false)}
                                         className={`rounded-xl border p-4 text-left transition-all ${
@@ -452,7 +482,7 @@ export default function ComfortQuestOnboarding({
                                     >
                                         <span className="block font-semibold">Aman Saja</span>
                                         <span className="mt-0.5 block text-xs text-muted-foreground">Tidak terlalu sensitif tekstur</span>
-                                    </button>
+                                    </motion.button>
                                 </div>
                             </div>
 
@@ -461,7 +491,8 @@ export default function ComfortQuestOnboarding({
                                     Kulitmu sering kurang nyaman kalau pakaian terlalu menempel atau bergesekan saat bergerak?
                                 </p>
                                 <div className="grid grid-cols-2 gap-3">
-                                    <button
+                                    <motion.button
+                                        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                         type="button"
                                         onClick={() => {
                                             toggleTrigger('friction_sensitive', true);
@@ -477,8 +508,9 @@ export default function ComfortQuestOnboarding({
                                     >
                                         <span className="block font-semibold">Ya, Sensitif Gesekan</span>
                                         <span className="mt-0.5 block text-xs text-muted-foreground">Kurangi keliman ketat & friksi</span>
-                                    </button>
-                                    <button
+                                    </motion.button>
+                                    <motion.button
+                                        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                         type="button"
                                         onClick={() => toggleTrigger('friction_sensitive', false)}
                                         className={`rounded-xl border p-4 text-left transition-all ${
@@ -489,7 +521,7 @@ export default function ComfortQuestOnboarding({
                                     >
                                         <span className="block font-semibold">Tidak Masalah</span>
                                         <span className="mt-0.5 block text-xs text-muted-foreground">Nyaman dengan gesekan normal</span>
-                                    </button>
+                                    </motion.button>
                                 </div>
                             </div>
                         </CardContent>
@@ -507,7 +539,8 @@ export default function ComfortQuestOnboarding({
                         </CardHeader>
                         <CardContent className="space-y-3">
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <button
+                                <motion.button
+                                    whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                     type="button"
                                     onClick={() =>
                                         toggleTrigger('stiff_fabric', !data.trigger_preferences.includes('stiff_fabric'))
@@ -520,8 +553,9 @@ export default function ComfortQuestOnboarding({
                                 >
                                     <span className="block font-semibold">Ya, Hindari Bahan Kaku</span>
                                     <span className="mt-0.5 block text-xs text-muted-foreground">Seperti kanvas keras atau denim kaku</span>
-                                </button>
-                                <button
+                                </motion.button>
+                                <motion.button
+                                    whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                     type="button"
                                     onClick={() =>
                                         toggleTrigger('heavy_fabric', !data.trigger_preferences.includes('heavy_fabric'))
@@ -534,7 +568,7 @@ export default function ComfortQuestOnboarding({
                                 >
                                     <span className="block font-semibold">Ya, Hindari Bahan Berat</span>
                                     <span className="mt-0.5 block text-xs text-muted-foreground">Seperti jaket tebal yang membebani bahu</span>
-                                </button>
+                                </motion.button>
                             </div>
                             <Button
                                 type="button"
@@ -576,7 +610,8 @@ export default function ComfortQuestOnboarding({
                                     {FIT_OPTIONS.map((opt) => {
                                         const active = data.fit_preferences.includes(opt.id);
                                         return (
-                                            <button
+                                            <motion.button
+                                                whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                                 key={opt.id}
                                                 type="button"
                                                 onClick={() => toggleArrayItem('fit_preferences', opt.id)}
@@ -591,7 +626,7 @@ export default function ComfortQuestOnboarding({
                                                     <span className="block text-xs text-muted-foreground">{opt.hint}</span>
                                                 </div>
                                                 {active && <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
-                                            </button>
+                                            </motion.button>
                                         );
                                     })}
                                 </div>
@@ -656,7 +691,8 @@ export default function ComfortQuestOnboarding({
                                     {PREFERRED_MATERIAL_OPTIONS.map((mat) => {
                                         const active = data.preferred_materials.includes(mat.value);
                                         return (
-                                            <button
+                                            <motion.button
+                                                whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                                                 key={mat.value}
                                                 type="button"
                                                 onClick={() => toggleArrayItem('preferred_materials', mat.value)}
@@ -667,7 +703,7 @@ export default function ComfortQuestOnboarding({
                                                 }`}
                                             >
                                                 {active ? `✓ ${mat.label}` : mat.label}
-                                            </button>
+                                            </motion.button>
                                         );
                                     })}
                                 </div>
@@ -679,7 +715,8 @@ export default function ComfortQuestOnboarding({
                                     {AVOIDED_MATERIAL_OPTIONS.map((mat) => {
                                         const active = data.avoided_materials.includes(mat.value);
                                         return (
-                                            <button
+                                            <motion.button
+                                                whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                                                 key={mat.value}
                                                 type="button"
                                                 onClick={() => toggleArrayItem('avoided_materials', mat.value)}
@@ -690,7 +727,7 @@ export default function ComfortQuestOnboarding({
                                                 }`}
                                             >
                                                 {active ? `✕ Hindari ${mat.label}` : mat.label}
-                                            </button>
+                                            </motion.button>
                                         );
                                     })}
                                     <button
@@ -726,7 +763,8 @@ export default function ComfortQuestOnboarding({
                                     {COLOR_OPTIONS.map((color) => {
                                         const active = data.preferred_colors.includes(color.value);
                                         return (
-                                            <button
+                                            <motion.button
+                                                whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
                                                 key={color.value}
                                                 type="button"
                                                 onClick={() => toggleArrayItem('preferred_colors', color.value)}
@@ -738,7 +776,7 @@ export default function ComfortQuestOnboarding({
                                             >
                                                 <span className={`h-3 w-3 rounded-full ${color.swatch}`} />
                                                 {color.label}
-                                            </button>
+                                            </motion.button>
                                         );
                                     })}
                                 </div>
@@ -768,38 +806,45 @@ export default function ComfortQuestOnboarding({
                                         Terapkan Otomatis
                                     </Button>
                                 </div>
-                                {interpretFeedback && (
-                                    <div
-                                        role="status"
-                                        className={`space-y-1.5 rounded-xl border p-3 text-xs ${
-                                            interpretFeedback.status === 'clear'
-                                                ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200'
-                                                : interpretFeedback.status === 'needs_confirmation'
-                                                  ? 'border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200'
-                                                  : 'border-border bg-muted/40 text-muted-foreground'
-                                        }`}
-                                    >
-                                        <p className="font-medium">{interpretFeedback.message}</p>
-                                        {interpretFeedback.appliedLabels.length > 0 && (
-                                            <p>
-                                                Diterapkan ke kartu untuk dikonfirmasi:{' '}
-                                                <strong>{interpretFeedback.appliedLabels.join(' · ')}</strong>
-                                            </p>
-                                        )}
-                                        {interpretFeedback.ambiguousSegments.length > 0 && (
-                                            <p>
-                                                Perlu konfirmasi manual:{' '}
-                                                {interpretFeedback.ambiguousSegments.join('; ')}
-                                            </p>
-                                        )}
-                                        {interpretFeedback.unknownSegments.length > 0 && (
-                                            <p>
-                                                Belum terdeteksi otomatis:{' '}
-                                                {interpretFeedback.unknownSegments.join('; ')}
-                                            </p>
-                                        )}
-                                    </div>
-                                )}
+                                <AnimatePresence initial={false}>
+                                    {interpretFeedback && (
+                                        <motion.div
+                                            key={`${interpretFeedback.status}-${interpretFeedback.message}`}
+                                            initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -4 }}
+                                            transition={{ duration: shouldReduceMotion ? 0.05 : 0.2 }}
+                                            role="status"
+                                            className={`space-y-1.5 rounded-xl border p-3 text-xs ${
+                                                interpretFeedback.status === 'clear'
+                                                    ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200'
+                                                    : interpretFeedback.status === 'needs_confirmation'
+                                                      ? 'border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200'
+                                                      : 'border-border bg-muted/40 text-muted-foreground'
+                                            }`}
+                                        >
+                                            <p className="font-medium">{interpretFeedback.message}</p>
+                                            {interpretFeedback.appliedLabels.length > 0 && (
+                                                <p>
+                                                    Diterapkan ke kartu untuk dikonfirmasi:{' '}
+                                                    <strong>{interpretFeedback.appliedLabels.join(' · ')}</strong>
+                                                </p>
+                                            )}
+                                            {interpretFeedback.ambiguousSegments.length > 0 && (
+                                                <p>
+                                                    Perlu konfirmasi manual:{' '}
+                                                    {interpretFeedback.ambiguousSegments.join('; ')}
+                                                </p>
+                                            )}
+                                            {interpretFeedback.unknownSegments.length > 0 && (
+                                                <p>
+                                                    Belum terdeteksi otomatis:{' '}
+                                                    {interpretFeedback.unknownSegments.join('; ')}
+                                                </p>
+                                            )}
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
                             </div>
                         </CardContent>
                     </Card>
@@ -841,7 +886,8 @@ export default function ComfortQuestOnboarding({
                                 {filteredRegions.map((reg) => {
                                     const active = data.default_region_code === reg.adm4_code;
                                     return (
-                                        <button
+                                        <motion.button
+                                            whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                                             key={reg.adm4_code}
                                             type="button"
                                             onClick={() => setData('default_region_code', reg.adm4_code)}
@@ -857,7 +903,7 @@ export default function ComfortQuestOnboarding({
                                             <span className="block text-xs text-muted-foreground">
                                                 {reg.province_name}
                                             </span>
-                                        </button>
+                                        </motion.button>
                                     );
                                 })}
                             </div>
@@ -867,6 +913,8 @@ export default function ComfortQuestOnboarding({
                         </CardContent>
                     </Card>
                 )}
+                    </motion.div>
+                </AnimatePresence>
 
                 {/* Navigation Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
@@ -875,7 +923,10 @@ export default function ComfortQuestOnboarding({
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => setStep((s) => Math.max(1, s - 1))}
+                                onClick={() => {
+                                    setStepDirection(-1);
+                                    setStep((s) => Math.max(1, s - 1));
+                                }}
                             >
                                 <ArrowLeft className="mr-1.5 h-4 w-4" />
                                 Kembali
@@ -895,32 +946,34 @@ export default function ComfortQuestOnboarding({
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    onClick={() => setStep((s) => Math.min(TOTAL_STEPS, s + 1))}
+                                    onClick={() => {
+                                        setStepDirection(1);
+                                        setStep((s) => Math.min(TOTAL_STEPS, s + 1));
+                                    }}
                                 >
                                     Lewati
                                 </Button>
                                 <Button
                                     type="button"
-                                    onClick={() => setStep((s) => Math.min(TOTAL_STEPS, s + 1))}
+                                    onClick={() => {
+                                        setStepDirection(1);
+                                        setStep((s) => Math.min(TOTAL_STEPS, s + 1));
+                                    }}
                                 >
                                     Lanjut
                                     <ArrowRight className="ml-1.5 h-4 w-4" />
                                 </Button>
                             </>
                         ) : (
-                            <Button type="submit" disabled={processing}>
-                                {processing ? (
-                                    <>
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        Menyimpan Profil...
-                                    </>
-                                ) : (
-                                    <>
-                                        <Sparkles className="mr-2 h-4 w-4" />
-                                        Selesai &amp; Buka Perencana Busana
-                                    </>
-                                )}
-                            </Button>
+                            <MorphButton
+                                type="submit"
+                                status={processing ? 'loading' : 'idle'}
+                                loadingLabel="Menyimpan Profil..."
+                                disabled={processing}
+                            >
+                                <Sparkles className="h-4 w-4" />
+                                <span>Selesai &amp; Buka Perencana Busana</span>
+                            </MorphButton>
                         )}
                     </div>
                 </div>

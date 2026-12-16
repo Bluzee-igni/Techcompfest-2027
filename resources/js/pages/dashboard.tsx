@@ -1,11 +1,13 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { OutfitCarousel } from '@/components/skin-aware/outfit-carousel';
+import { OdometerNumber } from '@/components/ux/OdometerNumber';
+import { SkeletonBlock } from '@/components/ux/SkeletonBlock';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
     ArrowRight,
     X,
@@ -24,7 +26,11 @@ type ProfileSummary = {
     trigger_preferences: string[];
     fit_preferences: string[];
     breathability_preference?: string | null;
+    preferred_materials?: string[];
+    avoided_materials?: string[];
     default_region_code?: string | null;
+    catalog_scope?: 'all' | 'unisex';
+    updated_at?: string | null;
 };
 
 type DashboardWeatherPayload = {
@@ -84,9 +90,24 @@ export default function Dashboard({
     const [recError, setRecError] = useState<string | null>(null);
     const [reloadNonce, setReloadNonce] = useState(0);
 
+    const shouldReduceMotion = useReducedMotion();
     const activeRegionCode =
         defaultRegion?.adm4_code ?? profileSummary?.default_region_code ?? '';
-    const cacheKey = `${activeRegionCode}:${selectedActivity}`;
+    const profileSignature = useMemo(() => {
+        if (!hasComfortProfile || !profileSummary) {
+            return 'no-profile';
+        }
+        return [
+            [...(profileSummary.trigger_preferences ?? [])].sort().join(','),
+            [...(profileSummary.fit_preferences ?? [])].sort().join(','),
+            [...(profileSummary.preferred_materials ?? [])].sort().join(','),
+            [...(profileSummary.avoided_materials ?? [])].sort().join(','),
+            profileSummary.breathability_preference ?? '',
+            profileSummary.catalog_scope ?? 'all',
+            profileSummary.updated_at ?? '',
+        ].join('|');
+    }, [hasComfortProfile, profileSummary]);
+    const cacheKey = `${activeRegionCode}:${selectedActivity}:${profileSignature}`;
     const activeRecommendationData = recommendationsByKey[cacheKey] ?? null;
     const activeActivityLabel =
         ACTIVITY_CHIPS.find((c) => c.id === selectedActivity)?.label ??
@@ -252,38 +273,47 @@ export default function Dashboard({
                 </div>
 
                 {/* New User Onboarding Banner */}
-                {!onboardingDismissed && (
-                    <div className="flex flex-col gap-4 rounded-2xl border border-primary/20 bg-card p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-start gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
-                                <Gamepad2 className="h-4 w-4" />
+                <AnimatePresence initial={false}>
+                    {!onboardingDismissed && (
+                        <motion.div
+                            key="onboarding-banner"
+                            initial={shouldReduceMotion ? false : { opacity: 0, y: -6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                            transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+                            className="flex flex-col gap-4 rounded-2xl border border-primary/20 bg-card p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+                        >
+                            <div className="flex items-start gap-3">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+                                    <Gamepad2 className="h-4 w-4" />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-semibold text-foreground">
+                                        Kenali bahan nyamanmu lewat Kuis Profil SkinFit
+                                    </p>
+                                    <p className="mt-0.5 text-xs text-muted-foreground">
+                                        Cukup klik Ya/Tidak dalam 1 menit agar saran outfit langsung menyesuaikan sensitivitas dan lokasi cuacamu.
+                                    </p>
+                                </div>
                             </div>
-                            <div>
-                                <p className="text-sm font-semibold text-foreground">
-                                    Kenali bahan nyamanmu lewat Kuis Profil SkinFit
-                                </p>
-                                <p className="mt-0.5 text-xs text-muted-foreground">
-                                    Cukup klik Ya/Tidak dalam 1 menit agar saran outfit langsung menyesuaikan sensitivitas dan lokasi cuacamu.
-                                </p>
+                            <div className="flex shrink-0 items-center gap-2">
+                                <Link href="/onboarding">
+                                    <Button size="sm" className="w-full rounded-xl sm:w-auto">
+                                        Mulai Sekarang <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                    </Button>
+                                </Link>
+                                <button
+                                    type="button"
+                                    onClick={dismissOnboarding}
+                                    aria-label="Tutup panduan"
+                                    className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
                             </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                            <Link href="/onboarding">
-                                <Button size="sm" className="w-full rounded-xl sm:w-auto">
-                                    Mulai Sekarang <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-                                </Button>
-                            </Link>
-                            <button
-                                type="button"
-                                onClick={dismissOnboarding}
-                                aria-label="Tutup panduan"
-                                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                            >
-                                <X className="h-4 w-4" />
-                            </button>
-                        </div>
-                    </div>
-                )}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
 
                 {/* 2-Column Context Summary: BMKG Weather Card & Profil Kenyamananmu */}
                 <div className="grid gap-5 md:grid-cols-12">
@@ -302,9 +332,14 @@ export default function Dashboard({
                                     </div>
                                     <div className="flex items-baseline gap-3">
                                         <span className="font-editorial-serif text-4xl font-semibold tracking-tight text-foreground">
-                                            {weatherData?.temperature != null
-                                                ? `${Math.round(weatherData.temperature)}°C`
-                                                : '--°C'}
+                                            {weatherData?.temperature != null ? (
+                                                <OdometerNumber
+                                                    value={Math.round(weatherData.temperature)}
+                                                    suffix="°C"
+                                                />
+                                            ) : (
+                                                '--°C'
+                                            )}
                                         </span>
                                         <span className="text-sm font-medium text-foreground">
                                             {weatherData?.weather_desc ?? 'Memuat cuaca lokal...'}
@@ -320,7 +355,14 @@ export default function Dashboard({
                                 <div>
                                     <span className="block text-[11px] text-muted-foreground">Kelembapan</span>
                                     <span className="font-semibold text-foreground">
-                                        {weatherData?.humidity != null ? `${weatherData.humidity}%` : '--'}
+                                        {weatherData?.humidity != null ? (
+                                            <OdometerNumber
+                                                value={Math.round(weatherData.humidity)}
+                                                suffix="%"
+                                            />
+                                        ) : (
+                                            '--'
+                                        )}
                                     </span>
                                 </div>
                                 <div>
@@ -414,13 +456,25 @@ export default function Dashboard({
                                     key={act.id}
                                     type="button"
                                     onClick={() => setSelectedActivity(act.id)}
-                                    className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-all ${
+                                    className={`relative overflow-hidden rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
                                         active
-                                            ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
+                                            ? 'border-primary text-primary-foreground shadow-2xs'
                                             : 'border-border bg-card text-foreground hover:bg-secondary'
                                     }`}
                                 >
-                                    {act.label}
+                                    {active && (
+                                        <motion.span
+                                            layoutId={shouldReduceMotion ? undefined : 'dashboard-activity-pill'}
+                                            transition={
+                                                shouldReduceMotion
+                                                    ? { duration: 0 }
+                                                    : { type: 'spring', stiffness: 420, damping: 34 }
+                                            }
+                                            className="absolute inset-0 rounded-full bg-primary"
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                    <span className="relative z-10">{act.label}</span>
                                 </button>
                             );
                         })}
@@ -455,85 +509,118 @@ export default function Dashboard({
                         </Link>
                     </div>
 
-                    {isLoadingRecs && !activeRecommendationData ? (
-                        <div className="grid gap-5 md:grid-cols-2">
-                            {[0, 1].map((idx) => (
-                                <Card
-                                    key={idx}
-                                    className="overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs"
-                                >
-                                    <div className="p-4 pb-0">
-                                        <Skeleton className="aspect-[16/10] w-full rounded-xl" />
-                                    </div>
-                                    <CardContent className="space-y-3 p-5">
-                                        <div className="flex justify-between">
-                                            <Skeleton className="h-5 w-28 rounded-full" />
-                                            <Skeleton className="h-4 w-20" />
+                    <AnimatePresence mode="wait" initial={false}>
+                        {isLoadingRecs && !activeRecommendationData ? (
+                            <motion.div
+                                key="loading"
+                                initial={shouldReduceMotion ? false : { opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: shouldReduceMotion ? 0.05 : 0.16 }}
+                                className="grid gap-5 md:grid-cols-2"
+                            >
+                                {[0, 1].map((idx) => (
+                                    <Card
+                                        key={idx}
+                                        className="overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs"
+                                    >
+                                        <div className="p-4 pb-0">
+                                            <SkeletonBlock className="aspect-[16/10] w-full rounded-xl" />
                                         </div>
-                                        <div className="space-y-1.5">
-                                            <Skeleton className="h-6 w-3/4" />
-                                            <Skeleton className="h-3.5 w-1/2" />
+                                        <CardContent className="space-y-3 p-5">
+                                            <div className="flex justify-between">
+                                                <SkeletonBlock className="h-5 w-28 rounded-full" />
+                                                <SkeletonBlock className="h-4 w-20" />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <SkeletonBlock className="h-6 w-3/4" />
+                                                <SkeletonBlock className="h-3.5 w-1/2" />
+                                            </div>
+                                            <SkeletonBlock className="h-8 w-full" />
+                                            <div className="flex gap-2.5 pt-1">
+                                                <SkeletonBlock className="h-8 flex-1 rounded-xl" />
+                                                <SkeletonBlock className="h-8 flex-1 rounded-xl" />
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                ))}
+                            </motion.div>
+                        ) : recError && !activeRecommendationData ? (
+                            <motion.div
+                                key="error"
+                                initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: shouldReduceMotion ? 0.05 : 0.18 }}
+                            >
+                                <Card className="rounded-2xl border border-destructive/30 bg-destructive/5">
+                                    <CardContent className="flex flex-col items-start justify-between gap-3 p-5 sm:flex-row sm:items-center">
+                                        <div className="flex items-start gap-2.5 text-xs text-destructive">
+                                            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                            <div>
+                                                <p className="font-semibold">
+                                                    Rekomendasi belum berhasil dimuat
+                                                </p>
+                                                <p className="mt-0.5">{recError}</p>
+                                            </div>
                                         </div>
-                                        <Skeleton className="h-8 w-full" />
-                                        <div className="flex gap-2.5 pt-1">
-                                            <Skeleton className="h-8 flex-1 rounded-xl" />
-                                            <Skeleton className="h-8 flex-1 rounded-xl" />
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={handleRetryRecommendations}
+                                        >
+                                            <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                                            Muat Ulang
+                                        </Button>
+                                    </CardContent>
+                                </Card>
+                            </motion.div>
+                        ) : activeRecommendationData?.status === 'success' &&
+                          activeRecommendationData.recommendations.length > 0 ? (
+                            <motion.div
+                                key={`carousel-${cacheKey}`}
+                                initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+                            >
+                                <OutfitCarousel
+                                    recommendations={activeRecommendationData.recommendations}
+                                    selectedActivity={selectedActivity}
+                                    activityLabel={activeActivityLabel}
+                                    resetKey={cacheKey}
+                                />
+                            </motion.div>
+                        ) : activeRecommendationData?.status === 'empty' ? (
+                            <motion.div
+                                key={`empty-${cacheKey}`}
+                                initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: shouldReduceMotion ? 0.05 : 0.18 }}
+                            >
+                                <Card className="rounded-2xl border border-amber-300 bg-amber-50/50 dark:border-amber-800/60 dark:bg-amber-950/20">
+                                    <CardContent className="space-y-2 p-5 text-xs">
+                                        <p className="font-semibold text-foreground">
+                                            Belum ada kombinasi yang lolos filter ketatmu untuk aktivitas {activeActivityLabel}
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            {activeRecommendationData.limiting_factors?.[0] ??
+                                                'Coba ubah aktivitas atau sesuaikan batasan bahan/harga di profil kenyamananmu.'}
+                                        </p>
+                                        <div className="pt-1">
+                                            <Link href="/profile/comfort">
+                                                <Button size="sm" variant="outline" className="rounded-xl">
+                                                    Sesuaikan Profil Kenyamanan
+                                                </Button>
+                                            </Link>
                                         </div>
                                     </CardContent>
                                 </Card>
-                            ))}
-                        </div>
-                    ) : recError && !activeRecommendationData ? (
-                        <Card className="rounded-2xl border border-destructive/30 bg-destructive/5">
-                            <CardContent className="flex flex-col items-start justify-between gap-3 p-5 sm:flex-row sm:items-center">
-                                <div className="flex items-start gap-2.5 text-xs text-destructive">
-                                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                                    <div>
-                                        <p className="font-semibold">
-                                            Rekomendasi belum berhasil dimuat
-                                        </p>
-                                        <p className="mt-0.5">{recError}</p>
-                                    </div>
-                                </div>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={handleRetryRecommendations}
-                                >
-                                    <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-                                    Muat Ulang
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    ) : activeRecommendationData?.status === 'success' &&
-                      activeRecommendationData.recommendations.length > 0 ? (
-                        <OutfitCarousel
-                            recommendations={activeRecommendationData.recommendations}
-                            selectedActivity={selectedActivity}
-                            activityLabel={activeActivityLabel}
-                            resetKey={cacheKey}
-                        />
-                    ) : activeRecommendationData?.status === 'empty' ? (
-                        <Card className="rounded-2xl border border-amber-300 bg-amber-50/50 dark:border-amber-800/60 dark:bg-amber-950/20">
-                            <CardContent className="space-y-2 p-5 text-xs">
-                                <p className="font-semibold text-foreground">
-                                    Belum ada kombinasi yang lolos filter ketatmu untuk aktivitas {activeActivityLabel}
-                                </p>
-                                <p className="text-muted-foreground">
-                                    {activeRecommendationData.limiting_factors?.[0] ??
-                                        'Coba ubah aktivitas atau sesuaikan batasan bahan/harga di profil kenyamananmu.'}
-                                </p>
-                                <div className="pt-1">
-                                    <Link href="/profile/comfort">
-                                        <Button size="sm" variant="outline" className="rounded-xl">
-                                            Sesuaikan Profil Kenyamanan
-                                        </Button>
-                                    </Link>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ) : null}
+                            </motion.div>
+                        ) : null}
+                    </AnimatePresence>
                 </div>
 
                 <p className="text-xs text-muted-foreground">

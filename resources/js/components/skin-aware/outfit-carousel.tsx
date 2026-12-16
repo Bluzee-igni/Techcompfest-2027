@@ -6,9 +6,14 @@ import {
     Info,
     Shirt,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+    buildMaterialSearchUrl,
+    extractProductMaterials,
+} from '@/lib/material-links';
 import type { V2RecommendationItem } from '@/types/skin-aware';
 
 interface OutfitCarouselProps {
@@ -141,25 +146,27 @@ export function OutfitCarousel({
         >
             <div className="relative">
                 {clampedIndex > 0 && (
-                    <button
+                    <motion.button
                         type="button"
                         onClick={handlePrev}
+                        whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
                         aria-label="Geser ke kombinasi sebelumnya"
                         className="absolute top-1/2 left-2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#D8DEE6]/90 bg-white/90 text-[#1C2940] shadow-md backdrop-blur-md transition-transform hover:scale-105 hover:bg-white focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none sm:left-3 dark:border-border dark:bg-card/90 dark:text-foreground dark:hover:bg-card"
                     >
                         <ChevronLeft className="h-5 w-5" />
-                    </button>
+                    </motion.button>
                 )}
 
                 {clampedIndex < maxIndex && (
-                    <button
+                    <motion.button
                         type="button"
                         onClick={handleNext}
+                        whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
                         aria-label="Geser ke kombinasi berikutnya"
                         className="absolute top-1/2 right-2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#D8DEE6]/90 bg-white/90 text-[#1C2940] shadow-md backdrop-blur-md transition-transform hover:scale-105 hover:bg-white focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none sm:right-3 dark:border-border dark:bg-card/90 dark:text-foreground dark:hover:bg-card"
                     >
                         <ChevronRight className="h-5 w-5" />
-                    </button>
+                    </motion.button>
                 )}
 
                 <div className="-mx-2.5 overflow-hidden">
@@ -197,13 +204,22 @@ export function OutfitCarousel({
                                     : products.length === 2
                                       ? 'grid-cols-2'
                                       : 'grid-cols-1';
+                            const primaryMaterials = primaryProduct
+                                ? extractProductMaterials(
+                                      rec.evidence,
+                                      primaryProduct.product_id,
+                                  )
+                                : [];
+                            const primaryMaterialHref = buildMaterialSearchUrl(
+                                primaryMaterials[0] ?? null,
+                            );
 
                             return (
                                 <div
                                     key={`${resetKey}-${index}-${products.map((p) => p.product_id).join('-')}`}
                                     className="w-full shrink-0 px-2.5 md:w-1/2"
                                 >
-                                    <Card className="flex h-full flex-col overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs">
+                                    <Card className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
                                         <div className="p-4 pb-0">
                                             <div
                                                 className={`grid aspect-[16/10] w-full gap-1 overflow-hidden rounded-xl bg-[#F4F0E7] dark:bg-muted ${gridColsClass}`}
@@ -250,7 +266,7 @@ export function OutfitCarousel({
                                                                             imgUrl,
                                                                         )
                                                                     }
-                                                                    className="h-full w-full object-cover object-top"
+                                                                    className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
                                                                 />
                                                             )}
                                                             <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-medium text-[#1C2940] backdrop-blur-xs">
@@ -310,7 +326,7 @@ export function OutfitCarousel({
 
                                             <div className="flex gap-2.5 pt-1">
                                                 <Link
-                                                    href="/materials"
+                                                    href={primaryMaterialHref}
                                                     className="flex-1"
                                                 >
                                                     <Button

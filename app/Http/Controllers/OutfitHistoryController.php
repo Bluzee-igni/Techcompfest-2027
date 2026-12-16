@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Outfit;
+use App\Models\V2Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -18,16 +19,59 @@ class OutfitHistoryController extends Controller
     {
         $user = $request->user();
 
-        $outfits = Outfit::where('user_id', $user->id)
+        $paginator = Outfit::where('user_id', $user->id)
             ->with(['weatherSnapshot', 'region', 'feedback'])
             ->latest()
-            ->paginate(10)
-            ->through(function (Outfit $outfit) {
+            ->paginate(10);
+
+        $v2Ids = $paginator->getCollection()
+            ->flatMap(fn (Outfit $outfit) => ($outfit->catalog_version ?? 'v0') === 'v2' ? ($outfit->selected_v2_product_ids ?? []) : [])
+            ->filter(fn ($id) => is_string($id) && $id !== '')
+            ->unique()
+            ->values()
+            ->all();
+
+        $v2ProductsMap = empty($v2Ids)
+            ? collect()
+            : V2Product::with('sections.components')
+                ->whereIn('product_id', $v2Ids)
+                ->get(['id', 'product_id', 'product_name', 'category', 'image_urls'])
+                ->keyBy('product_id');
+
+        $outfits = $paginator
+            ->through(function (Outfit $outfit) use ($v2ProductsMap) {
+                $v2Summaries = ($outfit->catalog_version ?? 'v0') === 'v2'
+                    ? collect($outfit->selected_v2_product_ids ?? [])
+                        ->map(function (string $pid) use ($v2ProductsMap) {
+                            $p = $v2ProductsMap->get($pid);
+                            if (! $p) {
+                                return null;
+                            }
+
+                            return [
+                                'product_id' => $p->product_id,
+                                'product_name' => $p->product_name,
+                                'category' => $p->category,
+                                'image_url' => is_array($p->image_urls) ? ($p->image_urls[0] ?? null) : null,
+                                'materials' => $p->sections
+                                    ->flatMap(fn ($s) => $s->components->pluck('canonical_material'))
+                                    ->filter(fn ($m) => is_string($m) && $m !== '' && $m !== 'unknown')
+                                    ->unique()
+                                    ->values()
+                                    ->all(),
+                            ];
+                        })
+                        ->filter()
+                        ->values()
+                        ->all()
+                    : [];
+
                 return [
                     'id' => $outfit->id,
                     'catalog_version' => $outfit->catalog_version ?? 'v0',
                     'activity' => $outfit->activity,
                     'selected_v2_product_ids' => $outfit->selected_v2_product_ids ?? [],
+                    'v2_product_summaries' => $v2Summaries,
                     'v2_context' => $outfit->v2_context,
                     'region' => $outfit->region ? [
                         'adm4_code' => $outfit->region->adm4_code,
@@ -179,8 +223,10 @@ class OutfitHistoryController extends Controller
         Gate::authorize('delete', $outfit);
 
         $outfit->delete();
+        $message = 'Kombinasi busana berhasil dihapus dari riwayat.';
+        Inertia::flash('toast', ['type' => 'info', 'message' => $message]);
 
         return redirect()->route('outfits.history')
-            ->with('status', 'Kombinasi busana berhasil dihapus dari riwayat.');
+            ->with('status', $message);
     }
 }

@@ -1,5 +1,6 @@
 import { Form, Head, router } from '@inertiajs/react';
 import { Lock, Mail } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import PasswordInput from '@/components/password-input';
 import { MorphButton } from '@/components/ux/MorphButton';
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export default function Login({ status, canResetPassword }: Props) {
+    const shouldReduceMotion = useReducedMotion();
     const { sharedEmail, setSharedEmail } = useSharedAuthEmail();
     const [passwordValue, setPasswordValue] = useState('');
     const [generalError, setGeneralError] = useState<string | null>(null);
@@ -37,11 +39,20 @@ export default function Login({ status, canResetPassword }: Props) {
         <>
             <Head title="Masuk" />
 
-            {status && (
-                <div className="mb-5 rounded-xl border border-[#CBE5D4] bg-[#ECF6EF] px-4 py-3 text-sm font-medium text-[#1E5B3A]">
-                    {status}
-                </div>
-            )}
+            <AnimatePresence initial={false}>
+                {status && (
+                    <motion.div
+                        key="login-status"
+                        initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: shouldReduceMotion ? 0.05 : 0.18 }}
+                        className="mb-5 rounded-xl border border-[#CBE5D4] bg-[#ECF6EF] px-4 py-3 text-sm font-medium text-[#1E5B3A]"
+                    >
+                        {status}
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             <Form
                 {...store.form()}
@@ -85,14 +96,21 @@ export default function Login({ status, canResetPassword }: Props) {
 
                     return (
                         <>
-                            {alertMessage && (
-                                <div
-                                    role="alert"
-                                    className="rounded-xl border border-[#E5B8B5] bg-[#FDF3F2] px-4 py-3 text-sm font-medium text-[#8C2D28]"
-                                >
-                                    {alertMessage}
-                                </div>
-                            )}
+                            <AnimatePresence initial={false}>
+                                {alertMessage && (
+                                    <motion.div
+                                        key="login-alert"
+                                        initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -4 }}
+                                        transition={{ duration: shouldReduceMotion ? 0.05 : 0.18 }}
+                                        role="alert"
+                                        className="rounded-xl border border-[#E5B8B5] bg-[#FDF3F2] px-4 py-3 text-sm font-medium text-[#8C2D28]"
+                                    >
+                                        {alertMessage}
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
                             <div className="grid gap-4">
                                 <div className="grid gap-1.5">
                                     <Label

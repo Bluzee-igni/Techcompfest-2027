@@ -59,7 +59,11 @@ Route::middleware(['auth', EnforcePilotRespondentLock::class])->group(function (
                 'trigger_preferences' => $profile->trigger_preferences ?? [],
                 'fit_preferences' => $profile->fit_preferences ?? [],
                 'breathability_preference' => $profile->breathability_preference,
+                'preferred_materials' => $profile->preferred_materials ?? [],
+                'avoided_materials' => $profile->avoided_materials ?? [],
                 'default_region_code' => $profile->default_region_code,
+                'catalog_scope' => $profile->catalog_scope ?? 'all',
+                'updated_at' => $profile->updated_at?->toIso8601String(),
             ] : null,
             'defaultRegion' => $defaultRegion,
         ]);

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Head, Link, useForm, router } from '@inertiajs/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AppLayout from '@/layouts/app-layout';
+import { MorphButton } from '@/components/ux/MorphButton';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -31,6 +33,8 @@ import {
     AlertTriangle,
     MapPin,
     SlidersHorizontal,
+    ArrowRight,
+    CheckCircle2,
 } from 'lucide-react';
 import {
     ComfortProfile,
@@ -47,11 +51,13 @@ interface Props {
 }
 
 export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
+    const shouldReduceMotion = useReducedMotion();
     const [preferredInput, setPreferredInput] = useState('');
     const [avoidedInput, setAvoidedInput] = useState('');
     const [colorInput, setColorInput] = useState('');
     const [showResetDialog, setShowResetDialog] = useState(false);
     const [isResetting, setIsResetting] = useState(false);
+    const [savedFeedbackVisible, setSavedFeedbackVisible] = useState(false);
 
     const { data, setData, put, processing, errors, recentlySuccessful } =
         useForm({
@@ -188,7 +194,13 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        put('/profile/comfort');
+        put('/profile/comfort', {
+            preserveScroll: true,
+            onSuccess: () => {
+                router.flushAll();
+                setSavedFeedbackVisible(true);
+            },
+        });
     };
 
     const handleReset = () => {
@@ -196,6 +208,8 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
         setIsResetting(true);
         router.delete('/profile/comfort', {
             onSuccess: () => {
+                router.flushAll();
+                setSavedFeedbackVisible(false);
                 setData({
                     trigger_preferences: [],
                     other_trigger_note: '',
@@ -210,6 +224,7 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                     strict_exclude_all_layers: false,
                     notes: '',
                     default_region_code: '',
+                    catalog_scope: 'all',
                 });
                 setPreferredInput('');
                 setAvoidedInput('');
@@ -574,30 +589,39 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                             </div>
                             {data.preferred_materials.length > 0 && (
                                 <div className="flex flex-wrap gap-1.5">
-                                    {data.preferred_materials.map((mat) => (
-                                        <Badge
-                                            key={mat}
-                                            variant="outline"
-                                            className="gap-1 border-emerald-300 bg-emerald-50/50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-200"
-                                        >
-                                            {mat}
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setData(
-                                                        'preferred_materials',
-                                                        data.preferred_materials.filter(
-                                                            (m) => m !== mat,
-                                                        ),
-                                                    )
-                                                }
-                                                className="ml-0.5 rounded-full hover:text-destructive"
-                                                aria-label={`Hapus ${mat}`}
+                                    <AnimatePresence initial={false}>
+                                        {data.preferred_materials.map((mat) => (
+                                            <motion.span
+                                                key={mat}
+                                                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9 }}
+                                                animate={{ opacity: 1, scale: 1 }}
+                                                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                                                transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
                                             >
-                                                <X className="h-3 w-3" />
-                                            </button>
-                                        </Badge>
-                                    ))}
+                                                <Badge
+                                                    variant="outline"
+                                                    className="gap-1 border-emerald-300 bg-emerald-50/50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-200"
+                                                >
+                                                    {mat}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setData(
+                                                                'preferred_materials',
+                                                                data.preferred_materials.filter(
+                                                                    (m) => m !== mat,
+                                                                ),
+                                                            )
+                                                        }
+                                                        className="ml-0.5 rounded-full hover:text-destructive"
+                                                        aria-label={`Hapus ${mat}`}
+                                                    >
+                                                        <X className="h-3 w-3" />
+                                                    </button>
+                                                </Badge>
+                                            </motion.span>
+                                        ))}
+                                    </AnimatePresence>
                                 </div>
                             )}
                         </CardContent>
@@ -651,28 +675,37 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
 
                             {data.avoided_materials.length > 0 && (
                                 <div className="flex flex-wrap gap-1.5">
-                                    {data.avoided_materials.map((mat) => (
-                                        <Badge
-                                            key={mat}
-                                            variant="outline"
-                                            className="gap-1 border-amber-300 bg-amber-50/50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/20 dark:text-amber-200"
-                                        >
-                                            {mat}
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setData(
-                                                        'avoided_materials',
-                                                        data.avoided_materials.filter((m) => m !== mat),
-                                                    )
-                                                }
-                                                className="ml-0.5 rounded-full hover:text-destructive"
-                                                aria-label={`Hapus ${mat}`}
+                                    <AnimatePresence initial={false}>
+                                        {data.avoided_materials.map((mat) => (
+                                            <motion.span
+                                                key={mat}
+                                                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9 }}
+                                                animate={{ opacity: 1, scale: 1 }}
+                                                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                                                transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
                                             >
-                                                <X className="h-3 w-3" />
-                                            </button>
-                                        </Badge>
-                                    ))}
+                                                <Badge
+                                                    variant="outline"
+                                                    className="gap-1 border-amber-300 bg-amber-50/50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/20 dark:text-amber-200"
+                                                >
+                                                    {mat}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setData(
+                                                                'avoided_materials',
+                                                                data.avoided_materials.filter((m) => m !== mat),
+                                                            )
+                                                        }
+                                                        className="ml-0.5 rounded-full hover:text-destructive"
+                                                        aria-label={`Hapus ${mat}`}
+                                                    >
+                                                        <X className="h-3 w-3" />
+                                                    </button>
+                                                </Badge>
+                                            </motion.span>
+                                        ))}
+                                    </AnimatePresence>
                                 </div>
                             )}
 
@@ -814,31 +847,40 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                                 </div>
                                 {data.preferred_colors.length > 0 && (
                                     <div className="flex flex-wrap gap-1.5">
-                                        {data.preferred_colors.map((color) => (
-                                            <Badge
-                                                key={color}
-                                                variant="secondary"
-                                                className="gap-1"
-                                            >
-                                                {color}
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setData(
-                                                            'preferred_colors',
-                                                            data.preferred_colors.filter(
-                                                                (c) =>
-                                                                    c !== color,
-                                                            ),
-                                                        )
-                                                    }
-                                                    className="ml-0.5 rounded-full hover:text-destructive"
-                                                    aria-label={`Hapus ${color}`}
+                                        <AnimatePresence initial={false}>
+                                            {data.preferred_colors.map((color) => (
+                                                <motion.span
+                                                    key={color}
+                                                    initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9 }}
+                                                    animate={{ opacity: 1, scale: 1 }}
+                                                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                                                    transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
                                                 >
-                                                    <X className="h-3 w-3" />
-                                                </button>
-                                            </Badge>
-                                        ))}
+                                                    <Badge
+                                                        variant="secondary"
+                                                        className="gap-1"
+                                                    >
+                                                        {color}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setData(
+                                                                    'preferred_colors',
+                                                                    data.preferred_colors.filter(
+                                                                        (c) =>
+                                                                            c !== color,
+                                                                    ),
+                                                                )
+                                                            }
+                                                            className="ml-0.5 rounded-full hover:text-destructive"
+                                                            aria-label={`Hapus ${color}`}
+                                                        >
+                                                            <X className="h-3 w-3" />
+                                                        </button>
+                                                    </Badge>
+                                                </motion.span>
+                                            ))}
+                                        </AnimatePresence>
                                     </div>
                                 )}
                             </div>
@@ -891,16 +933,62 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                                     Berhasil disimpan!
                                 </span>
                             )}
-                            <Button
+                            <MorphButton
                                 type="submit"
+                                status={
+                                    processing
+                                        ? 'loading'
+                                        : recentlySuccessful
+                                          ? 'success'
+                                          : 'idle'
+                                }
+                                loadingLabel="Menyimpan..."
+                                successLabel="Tersimpan"
                                 disabled={processing}
                                 className="w-full sm:w-auto"
                             >
-                                <Save className="mr-2 h-4 w-4" /> Simpan
-                                Preferensi Kenyamanan
-                            </Button>
+                                <Save className="h-4 w-4" />
+                                <span>Simpan Preferensi Kenyamanan</span>
+                            </MorphButton>
                         </div>
                     </div>
+
+                    <AnimatePresence initial={false}>
+                        {(savedFeedbackVisible || recentlySuccessful) && (
+                            <motion.div
+                                key="profile-saved-cta"
+                                initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 4 }}
+                                transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+                                className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50/70 p-4 text-xs sm:flex-row sm:items-center dark:border-emerald-800/70 dark:bg-emerald-950/30"
+                            >
+                                <div className="flex items-start gap-2.5">
+                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                    <div>
+                                        <p className="font-semibold text-foreground">
+                                            Profil kenyamananmu sudah diperbarui
+                                        </p>
+                                        <p className="mt-0.5 text-muted-foreground">
+                                            Rekomendasi di Dashboard dan Perencana Outfit kini otomatis menyesuaikan preferensi barumu.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <Link href="/dashboard">
+                                        <Button type="button" variant="outline" size="sm" className="rounded-xl bg-card">
+                                            Lihat Rekomendasi di Dashboard
+                                        </Button>
+                                    </Link>
+                                    <Link href="/planner/v2">
+                                        <Button type="button" size="sm" className="rounded-xl">
+                                            Atur Outfit di Planner <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                        </Button>
+                                    </Link>
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
                 </form>
             </div>
 

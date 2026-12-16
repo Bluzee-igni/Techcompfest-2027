@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AppLayout from '@/layouts/app-layout';
+import {
+    buildMaterialSearchUrl,
+    formatMaterialLabel,
+} from '@/lib/material-links';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -57,6 +62,7 @@ interface Props {
 }
 
 export default function OutfitHistory({ outfits }: Props) {
+    const shouldReduceMotion = useReducedMotion();
     const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -119,12 +125,37 @@ export default function OutfitHistory({ outfits }: Props) {
                     </Card>
                 ) : (
                     <div className="space-y-4">
-                        {outfits.data.map((item) => (
-                            <Card
-                                key={item.id}
-                                className="overflow-hidden border border-border/80 shadow-xs transition-colors hover:border-border"
-                            >
-                                <CardContent className="p-4 sm:p-5">
+                        <AnimatePresence mode="popLayout" initial={false}>
+                            {outfits.data.map((item, idx) => (
+                                <motion.div
+                                    key={item.id}
+                                    layout={!shouldReduceMotion}
+                                    initial={
+                                        shouldReduceMotion
+                                            ? false
+                                            : { opacity: 0, y: 10 }
+                                    }
+                                    animate={{
+                                        opacity: 1,
+                                        y: 0,
+                                        transition: {
+                                            duration: shouldReduceMotion ? 0 : 0.2,
+                                            delay: shouldReduceMotion
+                                                ? 0
+                                                : Math.min(idx, 9) * 0.04,
+                                            ease: [0.22, 1, 0.36, 1],
+                                        },
+                                    }}
+                                    exit={{
+                                        opacity: 0,
+                                        scale: shouldReduceMotion ? 1 : 0.98,
+                                        transition: {
+                                            duration: shouldReduceMotion ? 0 : 0.16,
+                                        },
+                                    }}
+                                >
+                                    <Card className="overflow-hidden border border-border/80 shadow-xs transition-colors hover:border-border">
+                                        <CardContent className="p-4 sm:p-5">
                                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                                         <div className="space-y-1.5">
                                             <div className="flex flex-wrap items-center gap-2">
@@ -165,7 +196,7 @@ export default function OutfitHistory({ outfits }: Props) {
                                                         {item.feedback
                                                             .comfort_status ===
                                                             'not_worn' &&
-                                                            'Check-in: Belum Dipakai'}
+                                                            'Check-in: Tidak Jadi Dipakai'}
                                                     </Badge>
                                                 )}
 
@@ -189,20 +220,53 @@ export default function OutfitHistory({ outfits }: Props) {
                                                 {item.catalog_version === 'v2' ? (
                                                     <>
                                                         {item.v2_context?.outfit_type && (
-                                                            <div className="mb-1">
+                                                            <div className="mb-1.5">
                                                                 <Badge variant="secondary" className="text-[10px]">
                                                                     {OUTFIT_TYPE_LABELS[item.v2_context.outfit_type] ?? item.v2_context.outfit_type.replace(/_/g, ' ')}
                                                                 </Badge>
                                                             </div>
                                                         )}
-                                                        <h4 className="text-sm font-semibold text-foreground sm:text-base">
-                                                            {item.selected_v2_product_ids && item.selected_v2_product_ids.length > 0
-                                                                ? `${item.selected_v2_product_ids.length} Produk Tersimpan`
-                                                                : 'Outfit Tersimpan'}
-                                                        </h4>
-                                                        <p className="mt-0.5 text-xs text-muted-foreground">
-                                                            Lihat detail untuk informasi produk dan komposisi bahan.
-                                                        </p>
+                                                        {item.v2_product_summaries &&
+                                                        item.v2_product_summaries.length > 0 ? (
+                                                            <div className="space-y-1.5">
+                                                                <h4 className="text-sm font-semibold text-foreground sm:text-base">
+                                                                    {item.v2_product_summaries
+                                                                        .map((p) => p.product_name)
+                                                                        .join(' + ')}
+                                                                </h4>
+                                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                                    {Array.from(
+                                                                        new Set(
+                                                                            item.v2_product_summaries.flatMap(
+                                                                                (p) => p.materials ?? [],
+                                                                            ),
+                                                                        ),
+                                                                    )
+                                                                        .slice(0, 4)
+                                                                        .map((mat) => (
+                                                                            <Link
+                                                                                key={mat}
+                                                                                href={buildMaterialSearchUrl(mat)}
+                                                                                className="inline-flex items-center rounded-full border border-border/80 bg-secondary/60 px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary hover:bg-secondary"
+                                                                            >
+                                                                                {formatMaterialLabel(mat)}
+                                                                            </Link>
+                                                                        ))}
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <>
+                                                                <h4 className="text-sm font-semibold text-foreground sm:text-base">
+                                                                    {item.selected_v2_product_ids &&
+                                                                    item.selected_v2_product_ids.length > 0
+                                                                        ? `${item.selected_v2_product_ids.length} Produk Tersimpan`
+                                                                        : 'Outfit Tersimpan'}
+                                                                </h4>
+                                                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                                                    Lihat detail untuk informasi produk dan komposisi bahan.
+                                                                </p>
+                                                            </>
+                                                        )}
                                                     </>
                                                 ) : (
                                                     /* V0 outfit card body */
@@ -253,7 +317,9 @@ export default function OutfitHistory({ outfits }: Props) {
                                     </div>
                                 </CardContent>
                             </Card>
-                        ))}
+                                </motion.div>
+                            ))}
+                        </AnimatePresence>
                     </div>
                 )}
 

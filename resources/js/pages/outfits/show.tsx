@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AppLayout from '@/layouts/app-layout';
+import { MorphButton } from '@/components/ux/MorphButton';
+import {
+    buildMaterialSearchUrl,
+    formatMaterialLabel,
+} from '@/lib/material-links';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -29,6 +35,7 @@ import {
 } from '@/types/skin-aware';
 import {
     ArrowLeft,
+    ArrowRight,
     Trash2,
     Calendar,
     MapPin,
@@ -39,6 +46,7 @@ import {
     HelpCircle,
     Info,
     Package,
+    Layers,
 } from 'lucide-react';
 
 function humanizeSavedReason(reason: string): string {
@@ -89,8 +97,8 @@ const REASON_OPTIONS: { id: FeedbackReasonTag; label: string; desc: string }[] =
         },
         {
             id: 'friction',
-            label: 'Gesekan Berlebih',
-            desc: 'Terasa menjepit atau bergesekan saat bergerak aktif',
+            label: 'Gesekan / Lecet',
+            desc: 'Terasa menjepit, bergesekan, atau memicu lecet saat bergerak aktif',
         },
         {
             id: 'activity',
@@ -105,7 +113,16 @@ const REASON_OPTIONS: { id: FeedbackReasonTag; label: string; desc: string }[] =
     ];
 
 export default function OutfitShow({ outfit }: Props) {
+    const shouldReduceMotion = useReducedMotion();
     const existingFeedback = outfit.feedback;
+    const primaryMaterialQuery =
+        outfit.catalog_version === 'v2'
+            ? outfit.v2_products
+                  ?.flatMap((p) => p.sections)
+                  .flatMap((s) => s.components)
+                  .find((c) => c.canonical_material && c.canonical_material !== 'unknown')
+                  ?.canonical_material ?? null
+            : outfit.garments?.[0]?.material?.name ?? null;
 
     const { data, setData, post, processing } = useForm({
         outfit_id: outfit.id,
@@ -308,19 +325,47 @@ export default function OutfitShow({ outfit }: Props) {
                                                                         </Badge>
                                                                     )}
                                                                 </div>
-                                                                <ul className="pl-2 space-y-0.5 text-muted-foreground">
-                                                                    {section.components.map((comp, ci) => (
-                                                                        <li key={ci} className="flex items-start gap-1">
-                                                                            <span>&bull;</span>
-                                                                            <span>
-                                                                                {comp.canonical_material}
-                                                                                {comp.percentage != null ? ` (${comp.percentage}%)` : ''}
-                                                                                {comp.sourcing_modifier ? ` · ${comp.sourcing_modifier}` : ''}
-                                                                                {comp.treatment_modifier ? ` · ${comp.treatment_modifier}` : ''}
-                                                                            </span>
-                                                                        </li>
-                                                                    ))}
-                                                                </ul>
+                                                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                                                    {section.components.map((comp, ci) => {
+                                                                        const hasKnownMaterial =
+                                                                            Boolean(comp.canonical_material) &&
+                                                                            comp.canonical_material.toLowerCase() !== 'unknown';
+                                                                        const label = formatMaterialLabel(comp.canonical_material);
+                                                                        const suffix = [
+                                                                            comp.percentage != null ? `${comp.percentage}%` : null,
+                                                                            comp.sourcing_modifier,
+                                                                            comp.treatment_modifier,
+                                                                        ]
+                                                                            .filter(Boolean)
+                                                                            .join(' · ');
+
+                                                                        if (!hasKnownMaterial) {
+                                                                            return (
+                                                                                <span
+                                                                                    key={ci}
+                                                                                    className="inline-flex items-center rounded-full border border-border/70 bg-muted/40 px-2.5 py-0.5 text-[11px] text-muted-foreground"
+                                                                                >
+                                                                                    {label}
+                                                                                    {suffix ? ` (${suffix})` : ''}
+                                                                                </span>
+                                                                            );
+                                                                        }
+
+                                                                        return (
+                                                                            <Link
+                                                                                key={ci}
+                                                                                href={buildMaterialSearchUrl(comp.canonical_material)}
+                                                                                className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-secondary/70 px-2.5 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary hover:bg-secondary"
+                                                                            >
+                                                                                <span>
+                                                                                    {label}
+                                                                                    {suffix ? ` (${suffix})` : ''}
+                                                                                </span>
+                                                                                <ArrowRight className="h-2.5 w-2.5 opacity-70" />
+                                                                            </Link>
+                                                                        );
+                                                                    })}
+                                                                </div>
                                                             </div>
                                                         ))}
                                                     </div>
@@ -432,277 +477,333 @@ export default function OutfitShow({ outfit }: Props) {
                     </CardHeader>
 
                     <CardContent className="space-y-4 pt-1">
-                        {!isEditingFeedback && existingFeedback ? (
-                            <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-4">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        {existingFeedback.comfort_status ===
-                                            'comfortable' && (
-                                            <Badge className="border-emerald-200 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
-                                                <CheckCircle2 className="mr-1 h-3.5 w-3.5" />{' '}
-                                                Nyaman Dipakai
-                                            </Badge>
-                                        )}
-                                        {existingFeedback.comfort_status ===
-                                            'uncomfortable' && (
-                                            <Badge
-                                                variant="destructive"
-                                                className="border-rose-200 bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                                            >
-                                                <AlertTriangle className="mr-1 h-3.5 w-3.5" />{' '}
-                                                Kurang Nyaman
-                                            </Badge>
-                                        )}
-                                        {existingFeedback.comfort_status ===
-                                            'not_worn' && (
-                                            <Badge variant="secondary">
-                                                <HelpCircle className="mr-1 h-3.5 w-3.5" />{' '}
-                                                Tidak Jadi Dipakai
-                                            </Badge>
-                                        )}
-                                    </div>
-
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => setShowDeleteFeedbackDialog(true)}                                        className="h-7 text-xs text-muted-foreground hover:text-destructive"
-                                    >
-                                        <Trash2 className="mr-1 h-3 w-3" />{' '}
-                                        Hapus Check-in
-                                    </Button>
-                                </div>
-
-                                {existingFeedback.reason_tags &&
-                                    existingFeedback.reason_tags.length > 0 && (
-                                        <div className="space-y-1 text-xs text-muted-foreground">
-                                            <span className="font-semibold text-foreground">
-                                                Faktor yang dicatat:
-                                            </span>
-                                            <div className="flex flex-wrap gap-1.5 pt-0.5">
-                                                {existingFeedback.reason_tags.map(
-                                                    (tag) => {
-                                                        const opt =
-                                                            REASON_OPTIONS.find(
-                                                                (r) =>
-                                                                    r.id ===
-                                                                    tag,
-                                                            );
-                                                        return (
-                                                            <Badge
-                                                                key={tag}
-                                                                variant="outline"
-                                                                className="bg-background text-[11px]"
-                                                            >
-                                                                {opt?.label ||
-                                                                    tag}
-                                                            </Badge>
-                                                        );
-                                                    },
+                        <AnimatePresence mode="wait" initial={false}>
+                            {!isEditingFeedback && existingFeedback ? (
+                                <motion.div
+                                    key="feedback-summary"
+                                    initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                                    transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+                                    className="space-y-4"
+                                >
+                                    <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-4">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                {existingFeedback.comfort_status ===
+                                                    'comfortable' && (
+                                                    <Badge className="border-emerald-200 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                                                        <CheckCircle2 className="mr-1 h-3.5 w-3.5" />{' '}
+                                                        Nyaman Dipakai
+                                                    </Badge>
+                                                )}
+                                                {existingFeedback.comfort_status ===
+                                                    'uncomfortable' && (
+                                                    <Badge
+                                                        variant="destructive"
+                                                        className="border-rose-200 bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                                                    >
+                                                        <AlertTriangle className="mr-1 h-3.5 w-3.5" />{' '}
+                                                        Kurang Nyaman
+                                                    </Badge>
+                                                )}
+                                                {existingFeedback.comfort_status ===
+                                                    'not_worn' && (
+                                                    <Badge variant="secondary">
+                                                        <HelpCircle className="mr-1 h-3.5 w-3.5" />{' '}
+                                                        Tidak Jadi Dipakai
+                                                    </Badge>
                                                 )}
                                             </div>
+
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => setShowDeleteFeedbackDialog(true)}
+                                                className="h-7 text-xs text-muted-foreground hover:text-destructive"
+                                            >
+                                                <Trash2 className="mr-1 h-3 w-3" />{' '}
+                                                Hapus Check-in
+                                            </Button>
                                         </div>
-                                    )}
 
-                                <p className="flex items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
-                                    <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
-                                    <span>
-                                        Kamu dapat memperbarui preferensi
-                                        kenyamanan di menu Profil jika pemicu
-                                        kenyamananmu bertambah.
-                                    </span>
-                                </p>
-                            </div>
-                        ) : (
-                            <form
-                                onSubmit={handleFeedbackSubmit}
-                                className="space-y-4"
-                            >
-                                {/* Comfort status buttons */}
-                                <div className="space-y-2">
-                                    <label className="text-xs font-semibold text-foreground">
-                                        Status Kenyamanan Pemakaian:
-                                    </label>
-                                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setData(
-                                                    'comfort_status',
-                                                    'comfortable',
-                                                )
-                                            }
-                                            className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all ${
-                                                data.comfort_status ===
-                                                'comfortable'
-                                                    ? 'border-emerald-500 bg-emerald-500/10 font-semibold text-foreground shadow-xs'
-                                                    : 'border-border/80 bg-card text-muted-foreground hover:bg-muted/40'
-                                            }`}
-                                        >
-                                            <CheckCircle2
-                                                className={`mt-0.5 h-4 w-4 shrink-0 ${data.comfort_status === 'comfortable' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}
-                                            />
-                                            <div>
-                                                <div className="text-xs font-medium">
-                                                    Nyaman Dipakai
-                                                </div>
-                                                <div className="text-[11px] font-normal text-muted-foreground">
-                                                    Sesuai ekspektasi aktivitas
-                                                </div>
-                                            </div>
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setData(
-                                                    'comfort_status',
-                                                    'uncomfortable',
-                                                )
-                                            }
-                                            className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all ${
-                                                data.comfort_status ===
-                                                'uncomfortable'
-                                                    ? 'border-rose-500 bg-rose-500/10 font-semibold text-foreground shadow-xs'
-                                                    : 'border-border/80 bg-card text-muted-foreground hover:bg-muted/40'
-                                            }`}
-                                        >
-                                            <AlertTriangle
-                                                className={`mt-0.5 h-4 w-4 shrink-0 ${data.comfort_status === 'uncomfortable' ? 'text-rose-600 dark:text-rose-400' : ''}`}
-                                            />
-                                            <div>
-                                                <div className="text-xs font-medium">
-                                                    Kurang Nyaman
-                                                </div>
-                                                <div className="text-[11px] font-normal text-muted-foreground">
-                                                    Terdapat kendala kenyamanan
-                                                </div>
-                                            </div>
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setData(
-                                                    'comfort_status',
-                                                    'not_worn',
-                                                )
-                                            }
-                                            className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all ${
-                                                data.comfort_status ===
-                                                'not_worn'
-                                                    ? 'border-primary bg-primary/10 font-semibold text-foreground shadow-xs'
-                                                    : 'border-border/80 bg-card text-muted-foreground hover:bg-muted/40'
-                                            }`}
-                                        >
-                                            <HelpCircle
-                                                className={`mt-0.5 h-4 w-4 shrink-0 ${data.comfort_status === 'not_worn' ? 'text-primary' : ''}`}
-                                            />
-                                            <div>
-                                                <div className="text-xs font-medium">
-                                                    Tidak Jadi Dipakai
-                                                </div>
-                                                <div className="text-[11px] font-normal text-muted-foreground">
-                                                    Rencana berganti atau batal
-                                                </div>
-                                            </div>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Optional reason tags */}
-                                <div className="space-y-2 pt-1">
-                                    <div className="flex items-center justify-between">
-                                        <label className="text-xs font-semibold text-foreground">
-                                            Faktor Pengalaman (Opsional):
-                                        </label>
-                                        <span className="text-[11px] text-muted-foreground">
-                                            Boleh dikosongkan
-                                        </span>
-                                    </div>
-
-                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                        {REASON_OPTIONS.map((opt) => {
-                                            const isSelected =
-                                                data.reason_tags.includes(
-                                                    opt.id,
-                                                );
-                                            return (
-                                                <button
-                                                    key={opt.id}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleToggleReason(
-                                                            opt.id,
-                                                        )
-                                                    }
-                                                    className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 text-left text-xs transition-colors ${
-                                                        isSelected
-                                                            ? 'border-primary/50 bg-primary/5 font-medium text-foreground'
-                                                            : 'border-border/70 text-muted-foreground hover:bg-muted/30'
-                                                    }`}
-                                                >
-                                                    <div>
-                                                        <div className="font-medium text-foreground">
-                                                            {opt.label}
-                                                        </div>
-                                                        <div className="mt-0.5 text-[11px] text-muted-foreground">
-                                                            {opt.desc}
-                                                        </div>
+                                        {existingFeedback.reason_tags &&
+                                            existingFeedback.reason_tags.length > 0 && (
+                                                <div className="space-y-1 text-xs text-muted-foreground">
+                                                    <span className="font-semibold text-foreground">
+                                                        Faktor yang dicatat:
+                                                    </span>
+                                                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                                        {existingFeedback.reason_tags.map(
+                                                            (tag) => {
+                                                                const opt =
+                                                                    REASON_OPTIONS.find(
+                                                                        (r) =>
+                                                                            r.id ===
+                                                                            tag,
+                                                                    );
+                                                                return (
+                                                                    <Badge
+                                                                        key={tag}
+                                                                        variant="outline"
+                                                                        className="bg-background text-[11px]"
+                                                                    >
+                                                                        {opt?.label ||
+                                                                            tag}
+                                                                    </Badge>
+                                                                );
+                                                            },
+                                                        )}
                                                     </div>
-                                                    <span
-                                                        className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
+                                                </div>
+                                            )}
+
+                                        <p className="flex items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
+                                            <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
+                                            <span>
+                                                Kamu dapat memperbarui preferensi
+                                                kenyamanan di menu Profil jika pemicu
+                                                kenyamananmu bertambah.
+                                            </span>
+                                        </p>
+                                    </div>
+
+                                    <div className="flex flex-col justify-between gap-3 rounded-xl border border-border/80 bg-secondary/40 p-4 text-xs sm:flex-row sm:items-center">
+                                        <div>
+                                            <p className="font-semibold text-foreground">
+                                                Langkah selanjutnya dari hasil review ini:
+                                            </p>
+                                            <p className="mt-0.5 text-muted-foreground">
+                                                Pelajari detail karakter serat kain, sesuaikan batas sensitivitasmu, atau susun kombinasi pengganti.
+                                            </p>
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                            <Link href={buildMaterialSearchUrl(primaryMaterialQuery)}>
+                                                <Button type="button" size="sm" variant="outline" className="rounded-xl bg-card">
+                                                    <Layers className="mr-1.5 h-3.5 w-3.5" />
+                                                    Pelajari Bahan yang Cocok
+                                                </Button>
+                                            </Link>
+                                            <Link href="/profile/comfort">
+                                                <Button type="button" size="sm" variant="outline" className="rounded-xl bg-card">
+                                                    Sesuaikan Profil Kulit
+                                                </Button>
+                                            </Link>
+                                            <Link href="/planner/v2">
+                                                <Button type="button" size="sm" className="rounded-xl">
+                                                    Cari Outfit Lain <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                                </Button>
+                                            </Link>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            ) : (
+                                <motion.form
+                                    key="feedback-form"
+                                    initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                                    transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+                                    onSubmit={handleFeedbackSubmit}
+                                    className="space-y-4"
+                                >
+                                    {/* Comfort status buttons */}
+                                    <div className="space-y-2">
+                                        <label className="text-xs font-semibold text-foreground">
+                                            Status Kenyamanan Pemakaian:
+                                        </label>
+                                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                                            <motion.button
+                                                whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                                                type="button"
+                                                onClick={() =>
+                                                    setData(
+                                                        'comfort_status',
+                                                        'comfortable',
+                                                    )
+                                                }
+                                                className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all ${
+                                                    data.comfort_status ===
+                                                    'comfortable'
+                                                        ? 'border-emerald-500 bg-emerald-500/10 font-semibold text-foreground shadow-xs'
+                                                        : 'border-border/80 bg-card text-muted-foreground hover:bg-muted/40'
+                                                }`}
+                                            >
+                                                <CheckCircle2
+                                                    className={`mt-0.5 h-4 w-4 shrink-0 ${data.comfort_status === 'comfortable' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}
+                                                />
+                                                <div>
+                                                    <div className="text-xs font-medium">
+                                                        Nyaman Dipakai
+                                                    </div>
+                                                    <div className="text-[11px] font-normal text-muted-foreground">
+                                                        Sesuai ekspektasi aktivitas
+                                                    </div>
+                                                </div>
+                                            </motion.button>
+
+                                            <motion.button
+                                                whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                                                type="button"
+                                                onClick={() =>
+                                                    setData(
+                                                        'comfort_status',
+                                                        'uncomfortable',
+                                                    )
+                                                }
+                                                className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all ${
+                                                    data.comfort_status ===
+                                                    'uncomfortable'
+                                                        ? 'border-rose-500 bg-rose-500/10 font-semibold text-foreground shadow-xs'
+                                                        : 'border-border/80 bg-card text-muted-foreground hover:bg-muted/40'
+                                                }`}
+                                            >
+                                                <AlertTriangle
+                                                    className={`mt-0.5 h-4 w-4 shrink-0 ${data.comfort_status === 'uncomfortable' ? 'text-rose-600 dark:text-rose-400' : ''}`}
+                                                />
+                                                <div>
+                                                    <div className="text-xs font-medium">
+                                                        Kurang Nyaman
+                                                    </div>
+                                                    <div className="text-[11px] font-normal text-muted-foreground">
+                                                        Terdapat kendala kenyamanan
+                                                    </div>
+                                                </div>
+                                            </motion.button>
+
+                                            <motion.button
+                                                whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                                                type="button"
+                                                onClick={() =>
+                                                    setData(
+                                                        'comfort_status',
+                                                        'not_worn',
+                                                    )
+                                                }
+                                                className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all ${
+                                                    data.comfort_status ===
+                                                    'not_worn'
+                                                        ? 'border-primary bg-primary/10 font-semibold text-foreground shadow-xs'
+                                                        : 'border-border/80 bg-card text-muted-foreground hover:bg-muted/40'
+                                                }`}
+                                            >
+                                                <HelpCircle
+                                                    className={`mt-0.5 h-4 w-4 shrink-0 ${data.comfort_status === 'not_worn' ? 'text-primary' : ''}`}
+                                                />
+                                                <div>
+                                                    <div className="text-xs font-medium">
+                                                        Tidak Jadi Dipakai
+                                                    </div>
+                                                    <div className="text-[11px] font-normal text-muted-foreground">
+                                                        Rencana berganti atau batal
+                                                    </div>
+                                                </div>
+                                            </motion.button>
+                                        </div>
+                                    </div>
+
+                                    {/* Optional reason tags */}
+                                    <div className="space-y-2 pt-1">
+                                        <div className="flex items-center justify-between">
+                                            <label className="text-xs font-semibold text-foreground">
+                                                Faktor Pengalaman (Opsional):
+                                            </label>
+                                            <span className="text-[11px] text-muted-foreground">
+                                                Boleh dikosongkan
+                                            </span>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                            {REASON_OPTIONS.map((opt) => {
+                                                const isSelected =
+                                                    data.reason_tags.includes(
+                                                        opt.id,
+                                                    );
+                                                return (
+                                                    <motion.button
+                                                        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
+                                                        key={opt.id}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleToggleReason(
+                                                                opt.id,
+                                                            )
+                                                        }
+                                                        className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 text-left text-xs transition-colors ${
                                                             isSelected
-                                                                ? 'border-primary bg-primary text-primary-foreground'
-                                                                : 'border-border'
+                                                                ? 'border-primary/50 bg-primary/5 font-medium text-foreground'
+                                                                : 'border-border/70 text-muted-foreground hover:bg-muted/30'
                                                         }`}
                                                     >
-                                                        {isSelected && '✓'}
-                                                    </span>
-                                                </button>
-                                            );
-                                        })}
+                                                        <div>
+                                                            <div className="font-medium text-foreground">
+                                                                {opt.label}
+                                                            </div>
+                                                            <div className="mt-0.5 text-[11px] text-muted-foreground">
+                                                                {opt.desc}
+                                                            </div>
+                                                        </div>
+                                                        <motion.span
+                                                            animate={
+                                                                shouldReduceMotion
+                                                                    ? undefined
+                                                                    : { scale: isSelected ? 1 : 0.9 }
+                                                            }
+                                                            transition={{ duration: 0.14 }}
+                                                            className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
+                                                                isSelected
+                                                                    ? 'border-primary bg-primary text-primary-foreground'
+                                                                    : 'border-border'
+                                                            }`}
+                                                        >
+                                                            {isSelected && '✓'}
+                                                        </motion.span>
+                                                    </motion.button>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
-                                </div>
 
-                                {/* Bottom actions */}
-                                <div className="flex items-center justify-between pt-2">
-                                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                                        <Info className="h-3.5 w-3.5 shrink-0" />
-                                        <span>
-                                            Feedback tersimpan; kamu dapat
-                                            memperbarui preferensi jika
-                                            diperlukan.
-                                        </span>
-                                    </div>
+                                    {/* Bottom actions */}
+                                    <div className="flex items-center justify-between pt-2">
+                                        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                            <Info className="h-3.5 w-3.5 shrink-0" />
+                                            <span>
+                                                Feedback tersimpan; kamu dapat
+                                                memperbarui preferensi jika
+                                                diperlukan.
+                                            </span>
+                                        </div>
 
-                                    <div className="flex items-center gap-2">
-                                        {existingFeedback && (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() =>
-                                                    setIsEditingFeedback(false)
-                                                }
-                                                className="text-xs"
+                                        <div className="flex items-center gap-2">
+                                            {existingFeedback && (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setIsEditingFeedback(false)
+                                                    }
+                                                    className="text-xs"
+                                                >
+                                                    Batal
+                                                </Button>
+                                            )}
+
+                                            <MorphButton
+                                                type="submit"
+                                                status={processing ? 'loading' : 'idle'}
+                                                loadingLabel="Menyimpan..."
+                                                disabled={processing}
+                                                className="min-h-9 px-4 py-1.5 text-xs"
                                             >
-                                                Batal
-                                            </Button>
-                                        )}
-
-                                        <Button
-                                            type="submit"
-                                            size="sm"
-                                            disabled={processing}
-                                        >
-                                            {processing
-                                                ? 'Menyimpan...'
-                                                : 'Simpan Check-in'}
-                                        </Button>
+                                                Simpan Check-in
+                                            </MorphButton>
+                                        </div>
                                     </div>
-                                </div>
-                            </form>
-                        )}
+                                </motion.form>
+                            )}
+                        </AnimatePresence>
                     </CardContent>
                 </Card>
             </div>

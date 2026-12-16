@@ -1,5 +1,6 @@
 import { Form, Head, router } from '@inertiajs/react';
 import { Lock, Mail, User } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -19,6 +20,7 @@ type Props = {
 };
 
 export default function Register({ passwordRules }: Props) {
+    const shouldReduceMotion = useReducedMotion();
     const [nameValue, setNameValue] = useState('');
     const { sharedEmail, setSharedEmail } = useSharedAuthEmail();
     const [passwordValue, setPasswordValue] = useState('');
@@ -106,14 +108,21 @@ export default function Register({ passwordRules }: Props) {
 
                     return (
                         <>
-                            {alertMessage && (
-                                <div
-                                    role="alert"
-                                    className="rounded-xl border border-[#E5B8B5] bg-[#FDF3F2] px-4 py-3 text-sm font-medium text-[#8C2D28]"
-                                >
-                                    {alertMessage}
-                                </div>
-                            )}
+                            <AnimatePresence initial={false}>
+                                {alertMessage && (
+                                    <motion.div
+                                        key="register-alert"
+                                        initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -4 }}
+                                        transition={{ duration: shouldReduceMotion ? 0.05 : 0.18 }}
+                                        role="alert"
+                                        className="rounded-xl border border-[#E5B8B5] bg-[#FDF3F2] px-4 py-3 text-sm font-medium text-[#8C2D28]"
+                                    >
+                                        {alertMessage}
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
                             <div className="grid gap-3.5">
                                 <div className="grid gap-1.5">
                                     <Label

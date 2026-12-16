@@ -53,8 +53,10 @@ class ComfortProfileController extends Controller
     public function update(ComfortProfileRequest $request, MaterialTextNormalizer $normalizer): RedirectResponse
     {
         $this->persistProfile($request->user(), $request->validated(), $normalizer);
+        $message = 'Profil preferensi kenyamanan berhasil diperbarui.';
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
-        return back()->with('status', 'Profil preferensi kenyamanan berhasil diperbarui.');
+        return back()->with('status', $message);
     }
 
     /**
@@ -63,10 +65,12 @@ class ComfortProfileController extends Controller
     public function storeOnboarding(ComfortProfileRequest $request, MaterialTextNormalizer $normalizer): RedirectResponse
     {
         $this->persistProfile($request->user(), $request->validated(), $normalizer);
+        $message = 'Profil kenyamanan & wilayah cuacamu berhasil disimpan!';
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return redirect()
             ->route('outfits.planner-v2')
-            ->with('status', 'Profil kenyamanan & wilayah cuacamu berhasil disimpan!');
+            ->with('status', $message);
     }
 
     private function serializeProfile(?ComfortProfile $profile): ?array
@@ -236,7 +240,9 @@ class ComfortProfileController extends Controller
         if ($user->comfortProfile) {
             $user->comfortProfile->delete();
         }
+        $message = 'Profil preferensi kenyamanan telah direset.';
+        Inertia::flash('toast', ['type' => 'info', 'message' => $message]);
 
-        return back()->with('status', 'Profil preferensi kenyamanan telah direset.');
+        return back()->with('status', $message);
     }
 }
