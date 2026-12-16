@@ -147,13 +147,11 @@ export default function OutfitRecommend({
                                     Profil Terhubung
                                 </Badge>
                             ) : (
-                                <Link href="/profile/comfort">
-                                    <Badge
-                                        variant="outline"
-                                        className="border-amber-300 text-amber-600 hover:bg-amber-50"
-                                    >
-                                        Isi Profil Kenyamanan &rarr;
-                                    </Badge>
+                                <Link
+                                    href="/profile/comfort"
+                                    className="text-xs font-medium text-amber-700 underline underline-offset-4 hover:opacity-80 dark:text-amber-300"
+                                >
+                                    Isi Profil Kenyamanan
                                 </Link>
                             )}
                         </div>
@@ -246,12 +244,22 @@ export default function OutfitRecommend({
                                 }}
                                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
                             >
-                                {regions.map((reg) => (
+                                {Array.from(
+                                    regions
+                                        .reduce((map, reg) => {
+                                            const prev = map.get(reg.city_name);
+                                            if (!prev || reg.adm4_code === regionCode) {
+                                                map.set(reg.city_name, reg);
+                                            }
+                                            return map;
+                                        }, new Map<string, Region>())
+                                        .values(),
+                                ).map((reg) => (
                                     <option
                                         key={reg.adm4_code}
                                         value={reg.adm4_code}
                                     >
-                                        {reg.city_name} — {reg.village_name}
+                                        {reg.city_name} · {reg.province_name}
                                     </option>
                                 ))}
                             </select>
@@ -262,7 +270,7 @@ export default function OutfitRecommend({
                                 weatherTag={recommendationData?.weather_tag}
                                 regionName={
                                     currentRegion
-                                        ? `${currentRegion.village_name}, ${currentRegion.city_name}`
+                                        ? `${currentRegion.city_name}`
                                         : undefined
                                 }
                                 onRefresh={() =>

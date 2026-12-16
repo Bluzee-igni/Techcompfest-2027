@@ -263,9 +263,68 @@ class MaterialMatchingService
 
         // Friction sensitive comfort check
         if (in_array('friction_sensitive', $triggers, true)) {
-            if ($material->texture === 'smooth') {
+            if (in_array($material->texture, ['rough', 'stiff'], true)) {
+                $avoidRecommended = true;
+                $avoidReason = $avoidReason ?? "Permukaan {$material->name} yang {$textureLabel} berpotensi menimbulkan gesekan pada kulit.";
+                $conflicts += 2;
+                $weight -= 5;
+            } elseif ($material->texture === 'textured') {
+                $reasons[] = "Tekstur permukaan {$material->name} perlu diperhatikan bila kulit mudah terganggu oleh gesekan.";
+                $conflicts++;
+                $weight -= 2;
+            } elseif (in_array($material->texture, ['smooth', 'soft'], true)) {
                 $reasons[] = "Kain {$material->name} minim gesekan langsung saat bergerak, menunjang kenyamanan mobilitas harian.";
                 $weight += 3;
+            }
+        }
+
+        // Explicit avoided_materials check from ComfortProfile
+        $avoidedMaterials = array_values(array_filter(array_map(
+            static fn ($v) => strtolower(trim((string) $v)),
+            is_array($profile?->avoided_materials) ? $profile->avoided_materials : []
+        )));
+        $haystack = strtolower($material->name.' '.($material->composition ?? ''));
+        $fiberAliases = [
+            'polyester' => ['polyester', 'poliester', 'poly', 'tc', 'scuba', 'wolfis', 'moscrepe', 'ceruty', 'sifon', 'chiffon'],
+            'wool' => ['wool', 'wol', 'cashmere', 'kasmir', 'mohair'],
+            'nylon' => ['nylon', 'nilon', 'polyamide'],
+            'acrylic' => ['acrylic', 'akrilik'],
+            'spandex' => ['spandex', 'spandeks', 'elastane', 'lycra'],
+            'denim' => ['denim', 'jeans'],
+            'linen' => ['linen', 'rami', 'flax'],
+            'cotton' => ['cotton', 'katun', 'kapas'],
+            'rayon' => ['rayon', 'viscose', 'viskosa'],
+            'tencel' => ['tencel', 'lyocell', 'modal'],
+            'bamboo' => ['bamboo', 'bambu'],
+            'silk' => ['silk', 'sutra', 'satin'],
+        ];
+
+        foreach ($avoidedMaterials as $avoided) {
+            $terms = $fiberAliases[$avoided] ?? [$avoided];
+            foreach ($terms as $term) {
+                if ($term !== '' && str_contains($haystack, $term)) {
+                    $avoidRecommended = true;
+                    $avoidReason = $avoidReason ?? "Bahan {$material->name} mengandung serat {$avoided} yang kamu tandai untuk dihindari di Profil Kenyamanan.";
+                    $conflicts += 3;
+                    $weight -= 8;
+                    break 2;
+                }
+            }
+        }
+
+        // Explicit preferred_materials check from ComfortProfile
+        $preferredMaterials = array_values(array_filter(array_map(
+            static fn ($v) => strtolower(trim((string) $v)),
+            is_array($profile?->preferred_materials) ? $profile->preferred_materials : []
+        )));
+        foreach ($preferredMaterials as $preferred) {
+            $terms = $fiberAliases[$preferred] ?? [$preferred];
+            foreach ($terms as $term) {
+                if ($term !== '' && str_contains($haystack, $term)) {
+                    $reasons[] = "Selaras dengan bahan favorit yang kamu pilih ({$preferred}) di Profil Kenyamanan.";
+                    $weight += 4;
+                    break 2;
+                }
             }
         }
 
@@ -275,6 +334,8 @@ class MaterialMatchingService
 
         if ($avoidRecommended) {
             $status = MaterialMatchStatus::AvoidRecommended->value;
+        } elseif ($conflicts > 0 && $status === MaterialMatchStatus::Compatible->value) {
+            $status = MaterialMatchStatus::Partial->value;
         }
 
         return [

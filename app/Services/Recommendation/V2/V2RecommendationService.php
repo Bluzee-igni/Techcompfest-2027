@@ -282,6 +282,20 @@ class V2RecommendationService
                         $adaptiveEval
                     );
 
+                    // Apply sportswear priority bonus for light_exercise after full scoring.
+                    // This ensures sportswear ranks above casual even when other scoring signals
+                    // (material match, color, price) are equal or absent.
+                    if ($chosenActivity === 'light_exercise') {
+                        $actTier = LightExerciseEligibility::evaluate(
+                            is_string($product->subcategory) ? $product->subcategory : null,
+                            is_array($product->style_tags) ? $product->style_tags : [],
+                            (string) ($product->category ?? '')
+                        );
+                        if ($actTier === LightExerciseEligibility::TIER_SPORTSWEAR) {
+                            $itemScore['score'] += LightExerciseEligibility::SPORTSWEAR_BONUS;
+                        }
+                    }
+
                     $this->insertCandidateIntoPool($poolsByCategory[$catKey], [
                         'product' => $product,
                         'gate' => $gate,
@@ -299,7 +313,8 @@ class V2RecommendationService
                 $poolsByCategory,
                 $supportedCats,
                 $preferredMaterials,
-                $avoidedMaterials
+                $avoidedMaterials,
+                $chosenActivity
             );
         }
 
@@ -394,7 +409,8 @@ class V2RecommendationService
         array $poolsByCategory,
         array $supportedCats,
         array $preferredMaterials,
-        array $avoidedMaterials
+        array $avoidedMaterials,
+        string $activity = 'casual_outdoor'
     ): array {
         $flattened = [];
         foreach ($supportedCats as $cat) {
@@ -453,15 +469,32 @@ class V2RecommendationService
             $decorated = [];
             foreach ($entries as $index => $entry) {
                 $productId = $entry['product']->product_id;
-                $entry['score_data']['score'] = (float) ($total - $positionById[$productId]);
+                $baseScore = (float) ($total - $positionById[$productId]);
+
+                // Re-apply sportswear bonus after Python reordering so Python scoring
+                // cannot demote sportswear below casual for light_exercise.
+                if ($activity === 'light_exercise') {
+                    $p = $entry['product'];
+                    $tier = LightExerciseEligibility::evaluate(
+                        is_string($p->subcategory) ? $p->subcategory : null,
+                        is_array($p->style_tags) ? $p->style_tags : [],
+                        (string) ($p->category ?? '')
+                    );
+                    if ($tier === LightExerciseEligibility::TIER_SPORTSWEAR) {
+                        $baseScore += LightExerciseEligibility::SPORTSWEAR_BONUS;
+                    }
+                }
+
+                $entry['score_data']['score'] = $baseScore;
                 $decorated[] = [
                     'entry' => $entry,
                     'position' => $positionById[$productId],
+                    'score' => $baseScore,
                     'index' => $index,
                 ];
             }
 
-            usort($decorated, static fn (array $a, array $b): int => ($a['position'] <=> $b['position']) ?: ($a['index'] <=> $b['index']));
+            usort($decorated, static fn (array $a, array $b): int => ($b['score'] <=> $a['score']) ?: ($a['index'] <=> $b['index']));
 
             $poolsByCategory[$cat] = array_values(array_map(static fn (array $d): array => $d['entry'], $decorated));
         }
@@ -699,6 +732,27 @@ class V2RecommendationService
             $candidates[] = ['type' => 'one_piece', 'items' => [$onePiece]];
         }
 
+        // 3. Final eligibility invariant: for light_exercise, every item in every
+        //    assembled outfit must still pass the activity eligibility check.
+        //    This guards against any item that entered the pool via a path that
+        //    did not apply the activity filter (e.g. Python re-ranking fallback).
+        if ($activity === 'light_exercise') {
+            $candidates = array_values(array_filter($candidates, function (array $outfit): bool {
+                foreach ($outfit['items'] as $item) {
+                    /** @var V2Product $product */
+                    $product = $item['product'];
+                    if (! LightExerciseEligibility::isEligible(
+                        is_string($product->subcategory) ? $product->subcategory : null,
+                        is_array($product->style_tags) ? $product->style_tags : [],
+                        (string) ($product->category ?? '')
+                    )) {
+                        return false;
+                    }
+                }
+                return true;
+            }));
+        }
+
         return $candidates;
     }
 
@@ -784,6 +838,7 @@ class V2RecommendationService
                     'product_id',
                     'category',
                     'subcategory',
+                    'style_tags',
                     'price_amount',
                     'color_families',
                     'fit_type',
@@ -866,6 +921,37 @@ class V2RecommendationService
                     continue;
                 }
 
+                // 1a. Light-exercise activity eligibility (hard exclusion + sportswear bonus).
+                $activityTier = null;
+                if ($activity === 'light_exercise') {
+                    $rawStyleTags = $row->style_tags;
+                    $decodedTags = [];
+                    if (is_string($rawStyleTags) && $rawStyleTags !== '' && $rawStyleTags !== '[]') {
+                        $decoded = json_decode($rawStyleTags, true);
+                        if (is_array($decoded)) {
+                            foreach ($decoded as $t) {
+                                if (is_string($t) && $t !== '') {
+                                    $decodedTags[] = $t;
+                                }
+                            }
+                        }
+                    } elseif (is_array($rawStyleTags)) {
+                        foreach ($rawStyleTags as $t) {
+                            if (is_string($t) && $t !== '') {
+                                $decodedTags[] = $t;
+                            }
+                        }
+                    }
+                    $activityTier = LightExerciseEligibility::evaluate(
+                        is_string($row->subcategory) ? $row->subcategory : null,
+                        $decodedTags,
+                        (string) ($row->category ?? '')
+                    );
+                    if ($activityTier === LightExerciseEligibility::TIER_UNSUITABLE) {
+                        continue;
+                    }
+                }
+
                 // 2. Mandatory fit hard filter (never guesses when fit_type is null)
                 $normFit = is_string($row->fit_type) ? strtolower(trim($row->fit_type)) : '';
                 if ($hasAvoidFit && $normFit !== '' && isset($avoidFitSet[$normFit])) {
@@ -946,6 +1032,14 @@ class V2RecommendationService
                     + $matScore
                     + ($hasUnknownContact ? $unknownContactPenalty : 0.0)
                     + ($hasUnlikelyAvoided ? $unlikelyPenalty : 0.0);
+
+                // 4a. Sportswear priority bonus for light_exercise.
+                // Applied after material scoring but before color/price/fit adjustments
+                // so it ranks sportswear above casual without overriding hard exclusions
+                // or avoided-material constraints (those already fired above).
+                if ($activityTier === LightExerciseEligibility::TIER_SPORTSWEAR) {
+                    $score += LightExerciseEligibility::SPORTSWEAR_BONUS;
+                }
 
                 // 4. Decode colors once only when needed for color bonus or adaptive weights
                 $prodColors = [];
@@ -1161,11 +1255,11 @@ class V2RecommendationService
                 'reason' => 'Potongan tertutup dan lapisan nyaman cocok untuk ruangan ber-AC.',
             ],
             'light_exercise' => [
-                'strong' => ['legging shorts', 't-shirt dress', 'sports top', 'sports', 'sport', 'activewear', 'leggings', 'legging', 'joggers', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 't-shirts', 't-shirt', 'vest'],
-                'mild' => ['gilet', 'tops', 'top'],
-                'mismatch' => ['shirt dress', 'maxi dress', 'midi dress', 'mini dress', 'blazer', 'suit', 'coat', 'coats', 'trousers', 'blouse', 'flares', 'dress', 'dresses', 'jeans'],
-                'strong_score' => 8.0,
-                'mismatch_score' => -8.0,
+                'strong' => [],
+                'mild' => [],
+                'mismatch' => ['shirt dress', 'maxi dress', 'midi dress', 'blazer', 'suit', 'coat', 'coats'],
+                'strong_score' => 0.0,
+                'mismatch_score' => -6.0,
                 'reason' => 'Potongan aktif mendukung ruang gerak bebas untuk olahraga ringan.',
             ],
             'casual_outdoor' => [
@@ -1318,6 +1412,18 @@ class V2RecommendationService
             $activityReasons = [];
             foreach ($items as $it) {
                 $prod = $it['product'];
+                if ($activity === 'light_exercise') {
+                    $lightTier = LightExerciseEligibility::evaluate(
+                        is_string($prod->subcategory) ? $prod->subcategory : null,
+                        is_array($prod->style_tags) ? $prod->style_tags : [],
+                        (string) ($prod->category ?? '')
+                    );
+                    if ($lightTier === LightExerciseEligibility::TIER_SPORTSWEAR) {
+                        $activityScores[] = LightExerciseEligibility::SPORTSWEAR_BONUS;
+                        $activityReasons[] = 'Potongan aktif mendukung ruang gerak bebas untuk olahraga ringan.';
+                        continue;
+                    }
+                }
                 $actEval = $this->scoreActivitySuitability($prod->category, $prod->subcategory ?? null, $activity, $weatherTag);
                 $activityScores[] = $actEval['score'];
                 if ($actEval['reason'] !== null) {
@@ -1498,15 +1604,15 @@ class V2RecommendationService
             'light_exercise' => 'Olahraga Ringan',
             'formal' => 'Pertemuan Formal',
         ];
-        $activityLabel = $activityLabels[$activity] ?? $activity;
+        $activityLabel = $activityLabels[$activity] ?? ucwords(str_replace('_', ' ', $activity));
 
         return [
             'outfit_type' => $outfit['type'],
             'evaluation_mode' => $evaluationMode,
             'products' => $productsPayload,
             'headline' => $mode === 'browse'
-                ? "Padu Padan {$activityLabel}"
-                : "Rekomendasi {$activityLabel}",
+                ? "Pilihan Katalog untuk Aktivitas {$activityLabel}"
+                : "Rekomendasi Outfit untuk Aktivitas {$activityLabel}",
             'reasons' => array_values(array_unique($reasons)),
             'harmony_reasons' => array_values(array_unique($harmonyReasons)),
             'warnings' => array_values(array_unique($warnings)),

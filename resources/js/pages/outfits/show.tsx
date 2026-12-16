@@ -41,6 +41,36 @@ import {
     Package,
 } from 'lucide-react';
 
+function humanizeSavedReason(reason: string): string {
+    return reason
+        .replace(/\(primary_shell,\s*kontak:\s*likely_direct\)/gi, '(lapisan utama, menyentuh kulit langsung)')
+        .replace(/\(primary_shell,\s*kontak:\s*possible_direct\)/gi, '(lapisan utama, berpotensi menyentuh kulit)')
+        .replace(/\(primary_shell,\s*kontak:\s*unlikely_direct\)/gi, '(lapisan luar, tidak menyentuh kulit langsung)')
+        .replace(/\blikely_direct\b/gi, 'menyentuh kulit langsung')
+        .replace(/\bpossible_direct\b/gi, 'berpotensi menyentuh kulit')
+        .replace(/\bunlikely_direct\b/gi, 'lapisan luar / tidak langsung')
+        .replace(/\bprimary_shell\b/gi, 'lapisan utama')
+        .replace(/\btrim_or_detail\b/gi, 'detail aksen');
+}
+
+const ACTIVITY_LABELS: Record<string, string> = {
+    casual_outdoor: 'Kasual Luar Ruangan',
+    campus_work: 'Kampus / Bekerja',
+    indoor_ac: 'Ruangan Ber-AC',
+    light_exercise: 'Olahraga Ringan',
+    formal: 'Pertemuan Formal',
+};
+
+const OUTFIT_TYPE_LABELS: Record<string, string> = {
+    top_bottom: 'Atasan & Bawahan',
+    top_bottom_outer: 'Atasan, Bawahan & Luaran',
+    one_piece: 'Terusan',
+    one_piece_outer: 'Terusan & Luaran',
+    top: 'Atasan',
+    bottom: 'Bawahan',
+    outer: 'Luaran',
+};
+
 interface Props {
     outfit: SavedOutfitDetail;
 }
@@ -140,7 +170,7 @@ export default function OutfitShow({ outfit }: Props) {
         >
             <Head title={`Detail Outfit #${outfit.id}`} />
 
-            <div className="mx-auto max-w-4xl space-y-6">
+            <div className="mx-auto w-full max-w-5xl space-y-6">
                 {/* Top Navigation */}
                 <div className="flex items-center justify-between gap-4">
                     <Link href="/outfits">
@@ -164,13 +194,12 @@ export default function OutfitShow({ outfit }: Props) {
                 <Card>
                     <CardHeader className="pb-3">
                         <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                            <Badge variant="default" className="capitalize">
-                                {outfit.activity.replace('_', ' ')}
+                            <Badge variant="default">
+                                {ACTIVITY_LABELS[outfit.activity] ?? outfit.activity.replace(/_/g, ' ')}
                             </Badge>
                             {outfit.region && (
                                 <Badge variant="outline" className="text-xs">
                                     <MapPin className="mr-1 h-3 w-3" />
-                                    {outfit.region.village_name},{' '}
                                     {outfit.region.city_name}
                                 </Badge>
                             )}
@@ -220,11 +249,8 @@ export default function OutfitShow({ outfit }: Props) {
                                 /* V2 Product rendering */
                                 <div className="space-y-4">
                                     {outfit.v2_context?.outfit_type && (
-                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                            <Badge variant="outline" className="border-blue-300 text-blue-600 text-[10px]">
-                                                Berbasis Katalog Produk
-                                            </Badge>
-                                            <span className="capitalize">{outfit.v2_context.outfit_type.replace(/_/g, ' ')}</span>
+                                        <div className="text-xs font-medium text-muted-foreground">
+                                            {OUTFIT_TYPE_LABELS[outfit.v2_context.outfit_type] ?? outfit.v2_context.outfit_type.replace(/_/g, ' ')}
                                         </div>
                                     )}
                                     <div className="grid gap-3 sm:grid-cols-2">
@@ -263,11 +289,6 @@ export default function OutfitShow({ outfit }: Props) {
                                                             : <Badge variant="secondary" className="text-[10px]">Komposisi dari klaim vendor</Badge>
                                                         }
                                                     </div>
-                                                    {product.price_amount != null && (
-                                                        <div className="text-xs font-medium text-foreground">
-                                                            {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(product.price_amount)}
-                                                        </div>
-                                                    )}
                                                 </div>
                                                 {product.sections.length > 0 && (
                                                     <div className="space-y-2 border-t border-border/40 pt-3">
@@ -302,10 +323,6 @@ export default function OutfitShow({ outfit }: Props) {
                                                                 </ul>
                                                             </div>
                                                         ))}
-                                                        <div className="flex items-start gap-1.5 rounded-lg border border-sky-200 bg-sky-50/50 p-2 text-[10px] text-sky-800 dark:border-sky-800 dark:bg-sky-950/20 dark:text-sky-200">
-                                                            <Info className="mt-0.5 h-3 w-3 shrink-0" />
-                                                            <span>Komposisi diekstrak dari sumber vendor, belum diverifikasi secara formal atau laboratorium.</span>
-                                                        </div>
                                                     </div>
                                                 )}
                                             </div>
@@ -338,11 +355,12 @@ export default function OutfitShow({ outfit }: Props) {
                                 <div className="space-y-2 rounded-xl border border-border/60 bg-muted/40 p-4 text-xs">
                                     <h5 className="flex items-center gap-1.5 font-semibold text-foreground">
                                         <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                                        Alasan Transparansi Rekomendasi:
+                                        Kenapa Outfit Ini Cocok:
                                     </h5>
                                     <ul className="space-y-1 text-muted-foreground">
-                                        {outfit.recommendation_reasons.map(
-                                            (reason, idx) => (
+                                        {outfit.recommendation_reasons
+                                            .filter((r) => !/batas anggaran|harga/i.test(r))
+                                            .map((reason, idx) => (
                                                 <li
                                                     key={idx}
                                                     className="flex items-start gap-1.5 leading-relaxed"
@@ -350,10 +368,9 @@ export default function OutfitShow({ outfit }: Props) {
                                                     <span className="font-bold text-primary">
                                                         &bull;
                                                     </span>
-                                                    <span>{reason}</span>
+                                                    <span>{humanizeSavedReason(reason)}</span>
                                                 </li>
-                                            ),
-                                        )}
+                                            ))}
                                     </ul>
                                 </div>
                             )}

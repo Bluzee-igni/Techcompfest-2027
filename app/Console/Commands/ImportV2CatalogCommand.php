@@ -150,7 +150,7 @@ class ImportV2CatalogCommand extends Command
                 'price_amount' => $rec['price_amount'] ?? null,
                 'price_currency' => $rec['price_currency'] ?? null,
                 'color_families' => json_encode($rec['color_families'] ?? [], JSON_UNESCAPED_UNICODE),
-                'fit_type' => $rec['fit_type'] ?? null,
+                'fit_type' => $this->resolveFitType($rec['fit_type'] ?? null, $rec['product_name'] ?? null),
                 'pattern' => $rec['pattern'] ?? null,
                 'style_tags' => json_encode($rec['style_tags'] ?? [], JSON_UNESCAPED_UNICODE),
                 'seasons' => json_encode($rec['seasons'] ?? [], JSON_UNESCAPED_UNICODE),
@@ -296,5 +296,35 @@ class ImportV2CatalogCommand extends Command
                 V2MaterialComponent::insert($compBatch);
             }
         }
+    }
+
+    /**
+     * Preserve explicit catalog fit_type or deterministically extract only unambiguous fit keywords from product title.
+     */
+    protected function resolveFitType(mixed $sourceFitType, mixed $productName): ?string
+    {
+        if (is_string($sourceFitType) && trim($sourceFitType) !== '') {
+            return trim($sourceFitType);
+        }
+
+        if (! is_string($productName) || trim($productName) === '') {
+            return null;
+        }
+
+        $title = strtolower($productName);
+
+        if (preg_match('/\b(oversized|oversize|relaxed|loose|baggy|boyfriend|slouchy|wide[\s-]leg|floaty)\b/', $title) === 1) {
+            return 'loose';
+        }
+
+        if (preg_match('/\b(slim[\s-]fit|slim|skinny|bodycon|fitted|muscle[\s-]fit|tight|compression)\b/', $title) === 1) {
+            return 'fitted';
+        }
+
+        if (preg_match('/\b(regular[\s-]fit|regular|classic[\s-]fit|straight[\s-]fit|straight[\s-]leg)\b/', $title) === 1) {
+            return 'regular';
+        }
+
+        return null;
     }
 }

@@ -194,12 +194,11 @@ class SkinAwareHttpTest extends TestCase
     {
         $user = User::where('email', 'demo@skinaware.test')->first();
 
-        $response = $this->actingAs($user)->get(route('outfits.recommend', [
-            'region_code' => '33.74.10.1001',
-            'activity' => 'casual_outdoor',
-        ]));
+        $response = $this->actingAs($user)->get(route('outfits.recommend'));
+        $response->assertRedirect('/planner/v2');
 
-        $response->assertOk();
+        $v2Response = $this->actingAs($user)->get('/planner/v2');
+        $v2Response->assertOk();
     }
 
     public function test_outfit_store_saves_outfit_and_redirects(): void

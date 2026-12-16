@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
+import { isActualMaterialMissingNotice } from '@/components/skin-aware/missing-data-alert';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -312,18 +313,6 @@ export default function PlannerV2({
         [saveState.status, v2Data, activity, recordInteractions],
     );
 
-    const formatPrice = (amount: number | null, currency: string | null): string => {
-        if (amount == null) return 'Harga tidak tersedia';
-        if (!currency) {
-            return `${amount.toLocaleString('id-ID')} (mata uang sumber tidak tercatat)`;
-        }
-        try {
-            return new Intl.NumberFormat('id-ID', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
-        } catch {
-            return `${currency} ${amount.toLocaleString('id-ID')}`;
-        }
-    };
-
     const categoryLabel = (cat: string): string => {
         if (cat === 'top') return 'Atasan';
         if (cat === 'bottom') return 'Bawahan';
@@ -348,7 +337,7 @@ export default function PlannerV2({
         >
             <Head title="Rencana Outfit — SkinFit" />
 
-            <div className="mx-auto max-w-5xl space-y-6">
+            <div className="mx-auto w-full max-w-5xl space-y-6">
                 {/* Header */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
@@ -361,18 +350,13 @@ export default function PlannerV2({
                         {!hasComfortProfile && (
                             <Link
                                 href="/onboarding"
-                                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                                className="mt-2 inline-flex items-center text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80"
                             >
-                                Atur preferensi kenyamananmu lewat kuis singkat &rarr;
+                                Atur preferensi kenyamananmu lewat kuis singkat
                             </Link>
                         )}
                     </div>
                     <div className="flex items-center gap-2">
-                        <Link href="/planner">
-                            <Button variant="ghost" size="sm" className="text-muted-foreground">
-                                Versi Klasik
-                            </Button>
-                        </Link>
                         <Link href="/outfits">
                             <Button variant="outline" size="sm" className="rounded-xl">
                                 Riwayat Outfit <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
@@ -421,9 +405,19 @@ export default function PlannerV2({
                                 }}
                                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
                             >
-                                {regions.map((reg) => (
+                                {Array.from(
+                                    regions
+                                        .reduce((map, reg) => {
+                                            const prev = map.get(reg.city_name);
+                                            if (!prev || reg.adm4_code === regionCode) {
+                                                map.set(reg.city_name, reg);
+                                            }
+                                            return map;
+                                        }, new Map<string, Region>())
+                                        .values(),
+                                ).map((reg) => (
                                     <option key={reg.adm4_code} value={reg.adm4_code}>
-                                        {reg.city_name} — {reg.village_name}
+                                        {reg.city_name} · {reg.province_name}
                                     </option>
                                 ))}
                             </select>
@@ -782,9 +776,6 @@ export default function PlannerV2({
                                                                     <span className="line-clamp-2 block text-sm font-semibold leading-snug text-foreground">
                                                                         {product.product_name}
                                                                     </span>
-                                                                    <div className="text-xs font-medium text-foreground">
-                                                                        {formatPrice(product.price_amount, product.price_currency)}
-                                                                    </div>
                                                                 </div>
                                                             </div>
 
@@ -793,9 +784,9 @@ export default function PlannerV2({
                                                                     href={product.source_url}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
-                                                                    className="inline-block text-[11px] font-medium text-primary underline-offset-2 hover:underline"
+                                                                    className="inline-block text-[11px] font-medium text-primary underline underline-offset-4 hover:opacity-80"
                                                                 >
-                                                                    Lihat produk &rarr;
+                                                                    Lihat produk
                                                                 </a>
                                                             )}
                                                         </div>
@@ -804,36 +795,48 @@ export default function PlannerV2({
                                             </div>
 
                                             {/* Calm Single Explanation Block */}
-                                            {(rec.reasons.length > 0 || rec.warnings.length > 0 || rec.missing_data_notices.length > 0) && (
-                                                <div className="space-y-2 rounded-xl bg-secondary/75 p-4 text-xs">
-                                                    {rec.reasons.length > 0 && (
-                                                        <div>
-                                                            <span className="mb-1.5 block font-semibold text-foreground">
-                                                                Kenapa outfit ini pas untukmu:
-                                                            </span>
-                                                            <ul className="space-y-1 text-muted-foreground">
-                                                                {rec.reasons.map((reason, rIdx) => (
-                                                                    <li key={rIdx} className="leading-relaxed">
-                                                                        &bull; {reason}
-                                                                    </li>
-                                                                ))}
-                                                            </ul>
-                                                        </div>
-                                                    )}
+                                            {(() => {
+                                                const cleanReasons = rec.reasons.filter((r) => !/batas anggaran|harga/i.test(r));
+                                                const cleanWarnings = rec.warnings.filter(
+                                                    (w) => !/batas preferensi lunak|harga|data bobot kain|kerapatan tenunan|pengujian laboratorium/i.test(w),
+                                                );
+                                                const materialMissing = rec.missing_data_notices.filter(isActualMaterialMissingNotice);
 
-                                                    {rec.warnings.length > 0 && (
-                                                        <p className="border-t border-border/50 pt-2 text-[11px] text-amber-800 dark:text-amber-300">
-                                                            Catatan: {rec.warnings.join(' · ')}
-                                                        </p>
-                                                    )}
+                                                if (cleanReasons.length === 0 && cleanWarnings.length === 0 && materialMissing.length === 0) {
+                                                    return null;
+                                                }
 
-                                                    {rec.missing_data_notices.length > 0 && (
-                                                        <p className="text-[11px] italic text-muted-foreground">
-                                                            Info bahan belum lengkap: {rec.missing_data_notices.join(' · ')}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            )}
+                                                return (
+                                                    <div className="space-y-2 rounded-xl bg-secondary/75 p-4 text-xs">
+                                                        {cleanReasons.length > 0 && (
+                                                            <div>
+                                                                <span className="mb-1.5 block font-semibold text-foreground">
+                                                                    Kenapa outfit ini pas untukmu:
+                                                                </span>
+                                                                <ul className="space-y-1 text-muted-foreground">
+                                                                    {cleanReasons.map((reason, rIdx) => (
+                                                                        <li key={rIdx} className="leading-relaxed">
+                                                                            &bull; {reason}
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </div>
+                                                        )}
+
+                                                        {cleanWarnings.length > 0 && (
+                                                            <p className="border-t border-border/50 pt-2 text-[11px] text-amber-800 dark:text-amber-300">
+                                                                Catatan: {cleanWarnings.join(' · ')}
+                                                            </p>
+                                                        )}
+
+                                                        {materialMissing.length > 0 && (
+                                                            <p className="text-[11px] italic text-muted-foreground">
+                                                                Info bahan belum lengkap: {materialMissing.join(' · ')}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })()}
                                         </CardContent>
                                     </Card>
                                 );

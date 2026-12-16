@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
+import { Palette, Shield, User } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
@@ -12,19 +11,19 @@ import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
     {
-        title: 'Profil',
+        title: 'Profil Akun',
         href: edit(),
-        icon: null,
+        icon: User,
     },
     {
         title: 'Keamanan',
         href: editSecurity(),
-        icon: null,
+        icon: Shield,
     },
     {
         title: 'Tampilan',
         href: editAppearance(),
-        icon: null,
+        icon: Palette,
     },
 ];
 
@@ -32,45 +31,48 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
-        <div className="mx-auto max-w-5xl">
-            <Heading
-                title="Pengaturan"
-                description="Kelola profil dan pengaturan akun Anda"
-            />
+        <div className="mx-auto w-full max-w-5xl space-y-6">
+            <div className="space-y-1">
+                <h1 className="font-editorial-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                    Pengaturan Akun
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                    Kelola informasi profil, keamanan kata sandi, dan preferensi tampilan SkinFit.
+                </p>
+            </div>
 
-            <div className="flex flex-col lg:flex-row lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+                <aside className="lg:col-span-3">
                     <nav
-                        className="flex flex-col space-y-1 space-x-0"
+                        className="flex flex-row gap-1.5 overflow-x-auto rounded-2xl border border-border/80 bg-card p-2 shadow-xs lg:flex-col"
                         aria-label="Navigasi pengaturan"
                     >
-                        {sidebarNavItems.map((item, index) => (
-                            <Button
-                                key={`${toUrl(item.href)}-${index}`}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted': isCurrentOrParentUrl(item.href),
-                                })}
-                            >
-                                <Link href={item.href}>
-                                    {item.icon && (
-                                        <item.icon className="h-4 w-4" />
+                        {sidebarNavItems.map((item, index) => {
+                            const active = isCurrentOrParentUrl(item.href);
+
+                            return (
+                                <Link
+                                    key={`${toUrl(item.href)}-${index}`}
+                                    href={item.href}
+                                    className={cn(
+                                        'flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
+                                        active
+                                            ? 'bg-primary text-primary-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:bg-secondary/80 hover:text-foreground',
                                     )}
-                                    {item.title}
+                                >
+                                    {item.icon && <item.icon className="h-4 w-4 shrink-0" />}
+                                    <span>{item.title}</span>
                                 </Link>
-                            </Button>
-                        ))}
+                            );
+                        })}
                     </nav>
                 </aside>
 
-                <Separator className="my-6 lg:hidden" />
+                <Separator className="lg:hidden" />
 
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">
-                        {children}
-                    </section>
+                <div className="lg:col-span-9">
+                    <section className="space-y-6">{children}</section>
                 </div>
             </div>
         </div>

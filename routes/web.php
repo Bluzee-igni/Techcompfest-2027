@@ -87,6 +87,7 @@ Route::middleware(['auth', EnforcePilotRespondentLock::class])->group(function (
 
     // F2: Materials Catalog & Matching (/materials)
     Route::get('/materials', [MaterialController::class, 'index'])->name('materials.index');
+    Route::get('/materials/{material}', [MaterialController::class, 'show'])->name('materials.show');
     Route::post('/materials/match', [MaterialController::class, 'match'])
         ->middleware('throttle:30,1')
         ->name('materials.match');
@@ -104,8 +105,8 @@ Route::middleware(['auth', EnforcePilotRespondentLock::class])->group(function (
     Route::get('/weather/{adm4Code}', [WeatherController::class, 'current'])
         ->middleware('throttle:20,1');
 
-    // F4: Planner & Recommendations (/planner)
-    Route::get('/planner', [OutfitRecommendationController::class, 'index'])->name('outfits.recommend');
+    // F4: Planner & Recommendations (/planner/v2)
+    Route::redirect('/planner', '/planner/v2')->name('outfits.recommend');
     Route::get('/planner/v2', [OutfitRecommendationController::class, 'plannerV2'])->name('outfits.planner-v2');
     Route::post('/planner/recommendations', [OutfitRecommendationController::class, 'recommend'])
         ->middleware('throttle:30,1')
@@ -115,7 +116,7 @@ Route::middleware(['auth', EnforcePilotRespondentLock::class])->group(function (
         ->name('outfits.v2.generate');
     Route::post('/outfits/recommend', [OutfitRecommendationController::class, 'recommend'])
         ->middleware('throttle:30,1');
-    Route::redirect('/outfits/recommend', '/planner');
+    Route::redirect('/outfits/recommend', '/planner/v2');
 
     // F4: Outfits History & Persistence (/outfits)
     Route::get('/outfits', [OutfitHistoryController::class, 'index'])->name('outfits.history');

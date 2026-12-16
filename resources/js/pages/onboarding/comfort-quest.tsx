@@ -100,13 +100,6 @@ const COLOR_OPTIONS: { value: string; label: string; swatch: string }[] = [
     { value: 'purple', label: 'Ungu', swatch: 'bg-purple-600' },
 ];
 
-const PRICE_PRESETS: { label: string; value: number | null }[] = [
-    { label: 'Bebas / Semua Harga', value: null },
-    { label: '< Rp300 rb', value: 300000 },
-    { label: '< Rp500 rb', value: 500000 },
-    { label: '< Rp1 jt', value: 1000000 },
-];
-
 export default function ComfortQuestOnboarding({
     profile,
     regions,
@@ -164,15 +157,26 @@ export default function ComfortQuestOnboarding({
         }
     };
 
+    const cityRegions = useMemo(() => {
+        const byCity = new Map<string, Region>();
+        for (const r of regions) {
+            const existing = byCity.get(r.city_name);
+            if (!existing || r.adm4_code === data.default_region_code) {
+                byCity.set(r.city_name, r);
+            }
+        }
+        return Array.from(byCity.values());
+    }, [regions, data.default_region_code]);
+
     const filteredRegions = useMemo(() => {
         const q = regionQuery.trim().toLowerCase();
-        if (!q) return regions;
-        return regions.filter((r) =>
-            `${r.city_name} ${r.village_name} ${r.district_name} ${r.province_name}`
+        if (!q) return cityRegions;
+        return cityRegions.filter((r) =>
+            `${r.city_name} ${r.province_name}`
                 .toLowerCase()
                 .includes(q),
         );
-    }, [regions, regionQuery]);
+    }, [cityRegions, regionQuery]);
 
     const selectedRegion = regions.find(
         (r) => r.adm4_code === data.default_region_code,
@@ -303,7 +307,7 @@ export default function ComfortQuestOnboarding({
         >
             <Head title="Kuis Profil — SkinFit" />
 
-            <form onSubmit={handleSubmit} className="mx-auto max-w-3xl space-y-6">
+            <form onSubmit={handleSubmit} className="mx-auto w-full max-w-5xl space-y-6">
                 {/* Header & Progress */}
                 <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -710,9 +714,9 @@ export default function ComfortQuestOnboarding({
                 {step === 6 && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-lg">6. Warna Favorit, Anggaran & Catatan Opsional</CardTitle>
+                            <CardTitle className="text-lg">6. Warna Favorit &amp; Catatan Opsional</CardTitle>
                             <CardDescription>
-                                Bagian ini opsional — pilih warna yang kamu suka atau lewati jika ingin melihat semua pilihan.
+                                Bagian ini opsional. Pilih warna yang sering kamu pakai atau lewati untuk melihat semua pilihan.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-5">
@@ -738,44 +742,6 @@ export default function ComfortQuestOnboarding({
                                         );
                                     })}
                                 </div>
-                            </div>
-
-                            <div className="space-y-2 border-t pt-4">
-                                <p className="text-sm font-medium text-foreground">Batas harga maksimal item (opsional):</p>
-                                <div className="flex flex-wrap gap-2">
-                                    {PRICE_PRESETS.map((preset) => {
-                                        const active = data.max_price === preset.value;
-                                        return (
-                                            <button
-                                                key={preset.label}
-                                                type="button"
-                                                onClick={() => setData('max_price', preset.value)}
-                                                className={`rounded-full border px-3.5 py-2 text-xs font-medium transition-all ${
-                                                    active
-                                                        ? 'border-primary bg-primary/10 text-primary ring-1 ring-primary'
-                                                        : 'border-border hover:bg-muted/50'
-                                                }`}
-                                            >
-                                                {preset.label}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                                {data.max_price !== null && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setData('strict_price_filter', !data.strict_price_filter)}
-                                        className={`mt-2 rounded-lg border px-3 py-1.5 text-xs transition-all ${
-                                            data.strict_price_filter
-                                                ? 'border-primary bg-primary/10 text-primary'
-                                                : 'border-border text-muted-foreground'
-                                        }`}
-                                    >
-                                        {data.strict_price_filter
-                                            ? '✓ Batas harga ketat aktif (produk di atas batas tidak ditampilkan)'
-                                            : 'Jadikan batas harga ketat (klik untuk aktifkan)'}
-                                    </button>
-                                )}
                             </div>
 
                             <div className="space-y-2 border-t pt-4">
@@ -855,16 +821,16 @@ export default function ComfortQuestOnboarding({
                             <Input
                                 value={regionQuery}
                                 onChange={(e) => setRegionQuery(e.target.value)}
-                                placeholder="Cari kota atau kecamatan (contoh: Jakarta, Bandung, Semarang, Surabaya)..."
+                                placeholder="Cari kota atau provinsi (contoh: Jakarta, Bandung, Semarang, Surabaya)..."
                             />
 
                             {selectedRegion && (
                                 <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs">
                                     <MapPin className="h-4 w-4 shrink-0 text-primary" />
                                     <span>
-                                        Lokasi default terpilih:{' '}
+                                        Kota default terpilih:{' '}
                                         <strong>
-                                            {selectedRegion.city_name} — {selectedRegion.village_name}
+                                            {selectedRegion.city_name}
                                         </strong>{' '}
                                         ({selectedRegion.province_name})
                                     </span>
@@ -889,7 +855,7 @@ export default function ComfortQuestOnboarding({
                                                 {reg.city_name}
                                             </span>
                                             <span className="block text-xs text-muted-foreground">
-                                                {reg.village_name}, Kec. {reg.district_name} · {reg.province_name}
+                                                {reg.province_name}
                                             </span>
                                         </button>
                                     );

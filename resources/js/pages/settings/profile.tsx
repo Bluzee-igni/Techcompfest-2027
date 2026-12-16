@@ -4,7 +4,6 @@ import { Link } from '@inertiajs/react';
 /* @end-chisel-email-verification */
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,108 +30,129 @@ export default function Profile(
     /* @end-chisel-email-verification */
 ) {
     const { auth } = usePage<PageProps>().props;
+    const initials = auth.user.name
+        .split(' ')
+        .map((part) => part[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
 
     return (
         <>
             <Head title="Pengaturan Profil" />
 
-            <h1 className="sr-only">Pengaturan Profil</h1>
-
             <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Pengaturan Profil"
-                    description="Perbarui nama dan alamat email Anda"
-                />
+                <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
+                    <div className="flex items-center gap-4 border-b border-border/70 bg-secondary/40 px-6 py-5">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                            {initials}
+                        </div>
+                        <div className="min-w-0">
+                            <h2 className="font-editorial-serif truncate text-xl font-semibold text-foreground">
+                                {auth.user.name}
+                            </h2>
+                            <p className="truncate text-xs text-muted-foreground">
+                                {auth.user.email}
+                            </p>
+                        </div>
+                    </div>
 
-                <div className="rounded-xl border border-border bg-card p-6 shadow-xs">
-                    <Form
-                        {...ProfileController.update.form()}
-                        options={{
-                            preserveScroll: true,
-                        }}
-                        className="space-y-6"
-                    >
-                        {({ processing, errors }) => (
-                            <>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="name">Nama Lengkap</Label>
+                    <div className="p-6">
+                        <Form
+                            {...ProfileController.update.form()}
+                            options={{
+                                preserveScroll: true,
+                            }}
+                            className="space-y-5"
+                        >
+                            {({ processing, errors, recentlySuccessful }) => (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="name" className="text-xs font-medium text-foreground">
+                                            Nama Lengkap
+                                        </Label>
 
-                                    <Input
-                                        id="name"
-                                        className="mt-1 block w-full"
-                                        defaultValue={auth.user.name}
-                                        name="name"
-                                        required
-                                        autoComplete="name"
-                                        placeholder="Nama lengkap"
-                                    />
+                                        <Input
+                                            id="name"
+                                            className="h-10 rounded-xl bg-background"
+                                            defaultValue={auth.user.name}
+                                            name="name"
+                                            required
+                                            autoComplete="name"
+                                            placeholder="Nama lengkap"
+                                        />
 
-                                    <InputError
-                                        className="mt-2"
-                                        message={errors.name}
-                                    />
-                                </div>
+                                        <InputError message={errors.name} />
+                                    </div>
 
-                                <div className="grid gap-2">
-                                    <Label htmlFor="email">Alamat Email</Label>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="email" className="text-xs font-medium text-foreground">
+                                            Alamat Email
+                                        </Label>
 
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        className="mt-1 block w-full"
-                                        defaultValue={auth.user.email}
-                                        name="email"
-                                        required
-                                        autoComplete="username"
-                                        placeholder="Alamat email"
-                                    />
+                                        <Input
+                                            id="email"
+                                            type="email"
+                                            className="h-10 rounded-xl bg-background"
+                                            defaultValue={auth.user.email}
+                                            name="email"
+                                            required
+                                            autoComplete="username"
+                                            placeholder="Alamat email"
+                                        />
 
-                                    <InputError
-                                        className="mt-2"
-                                        message={errors.email}
-                                    />
-                                </div>
+                                        <InputError message={errors.email} />
+                                    </div>
 
-                                {/* @chisel-email-verification */}
-                                {mustVerifyEmail &&
-                                    auth.user.email_verified_at === null && (
-                                        <div>
-                                            <p className="-mt-4 text-sm text-muted-foreground">
-                                                Alamat email Anda belum diverifikasi.{' '}
-                                                <Link
-                                                    href={send()}
-                                                    as="button"
-                                                    className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                                                >
-                                                    Klik di sini untuk mengirim ulang email verifikasi.
-                                                </Link>
-                                            </p>
+                                    {/* @chisel-email-verification */}
+                                    {mustVerifyEmail &&
+                                        auth.user.email_verified_at === null && (
+                                            <div className="rounded-xl border border-amber-300/70 bg-amber-50/70 p-3.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
+                                                <p>
+                                                    Alamat email Anda belum diverifikasi.{' '}
+                                                    <Link
+                                                        href={send()}
+                                                        as="button"
+                                                        className="font-medium underline underline-offset-4 hover:opacity-80"
+                                                    >
+                                                        Kirim ulang email verifikasi
+                                                    </Link>
+                                                </p>
 
-                                            {status === 'verification-link-sent' && (
-                                                <div className="mt-2 text-sm font-medium text-green-600">
-                                                    Tautan verifikasi baru telah dikirim ke alamat email Anda.
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                {/* @end-chisel-email-verification */}
+                                                {status === 'verification-link-sent' && (
+                                                    <p className="mt-1.5 font-medium text-emerald-700 dark:text-emerald-300">
+                                                        Tautan verifikasi baru telah dikirim ke alamat email Anda.
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    {/* @end-chisel-email-verification */}
 
-                                <div className="flex items-center gap-4">
-                                    <Button
-                                        disabled={processing}
-                                        data-test="update-profile-button"
-                                    >
-                                        Simpan
-                                    </Button>
-                                </div>
-                            </>
-                        )}
-                    </Form>
+                                    <div className="flex items-center gap-3 pt-1">
+                                        <Button
+                                            disabled={processing}
+                                            data-test="update-profile-button"
+                                            className="rounded-xl px-5"
+                                        >
+                                            Simpan Perubahan
+                                        </Button>
+
+                                        {recentlySuccessful && (
+                                            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                                                Profil berhasil diperbarui.
+                                            </span>
+                                        )}
+                                    </div>
+                                </>
+                            )}
+                        </Form>
+                    </div>
+                </div>
+
+                <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-xs">
+                    <DeleteUser />
                 </div>
             </div>
-
-            <DeleteUser />
         </>
     );
 }
