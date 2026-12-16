@@ -45,7 +45,7 @@ Route::middleware(['auth', EnforcePilotRespondentLock::class])->group(function (
             'district_name',
             'city_name',
             'province_name',
-        ]) ?? Region::orderBy('id')->first([
+        ]) ?? Region::orderBy('adm4_code')->first([
             'adm4_code',
             'village_name',
             'district_name',
