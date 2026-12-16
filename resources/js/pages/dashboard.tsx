@@ -1,9 +1,11 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
+import { OutfitCarousel } from '@/components/skin-aware/outfit-carousel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
     ArrowRight,
     X,
@@ -11,11 +13,12 @@ import {
     MapPin,
     CalendarCheck2,
     Gamepad2,
-    CheckCircle2,
-    Info,
+    AlertCircle,
+    RefreshCw,
 } from 'lucide-react';
+import { generate as generateV2Route } from '@/routes/outfits/v2';
 import type { Auth } from '@/types';
-import type { Region } from '@/types/skin-aware';
+import type { Region, V2RecommendationResponse } from '@/types/skin-aware';
 
 type ProfileSummary = {
     trigger_preferences: string[];
@@ -63,27 +66,6 @@ const ACTIVITY_CHIPS = [
     { id: 'formal', label: 'Formal' },
 ];
 
-const CURATED_INSPIRATIONS = [
-    {
-        id: 'linen',
-        title: 'Set Kemeja Linen',
-        subtitle: 'Kemeja Linen Alami · Celana Katun Longgar',
-        reason: 'Tenunan linen cepat melepas panas saat udara lembap, sementara potongannya yang longgar terasa lega di kulit.',
-        image: '/images/rec-linen.webp',
-        status: 'Adem & Ringan',
-        isPartial: false,
-    },
-    {
-        id: 'tencel',
-        title: 'Atasan Rajut Tencel',
-        subtitle: 'Atasan Tencel Lyocell · Celana Lebar Katun',
-        reason: 'Permukaan kainnya licin dan lembut, lebih nyaman dipakai seharian di ruangan ber-AC.',
-        image: '/images/rec-tencel.webp',
-        status: 'Cocok untuk AC',
-        isPartial: true,
-    },
-];
-
 export default function Dashboard({
     hasComfortProfile = false,
     profileSummary = null,
@@ -96,6 +78,19 @@ export default function Dashboard({
     const [onboardingDismissed, setOnboardingDismissed] = useState(true);
     const [selectedActivity, setSelectedActivity] = useState('campus_work');
     const [weatherData, setWeatherData] = useState<DashboardWeatherPayload['weather'] | null>(null);
+    const [recommendationsByKey, setRecommendationsByKey] = useState<Record<string, V2RecommendationResponse>>({});
+    const recommendationsCacheRef = useRef<Record<string, V2RecommendationResponse>>({});
+    const [isLoadingRecs, setIsLoadingRecs] = useState(true);
+    const [recError, setRecError] = useState<string | null>(null);
+    const [reloadNonce, setReloadNonce] = useState(0);
+
+    const activeRegionCode =
+        defaultRegion?.adm4_code ?? profileSummary?.default_region_code ?? '';
+    const cacheKey = `${activeRegionCode}:${selectedActivity}`;
+    const activeRecommendationData = recommendationsByKey[cacheKey] ?? null;
+    const activeActivityLabel =
+        ACTIVITY_CHIPS.find((c) => c.id === selectedActivity)?.label ??
+        'Kerja / Kampus';
 
     useEffect(() => {
         const dismissed = localStorage.getItem(DISMISS_KEY) === '1';
@@ -122,6 +117,82 @@ export default function Dashboard({
             cancelled = true;
         };
     }, [defaultRegion?.adm4_code]);
+
+    useEffect(() => {
+        if (recommendationsCacheRef.current[cacheKey]) {
+            setIsLoadingRecs(false);
+            setRecError(null);
+            return;
+        }
+
+        const controller = new AbortController();
+        setIsLoadingRecs(true);
+        setRecError(null);
+
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const csrfToken = csrfMeta ? (csrfMeta as HTMLMetaElement).content : '';
+
+        fetch(generateV2Route.url(), {
+            method: 'POST',
+            signal: controller.signal,
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                region_code: activeRegionCode || null,
+                activity: selectedActivity,
+                limit: 5,
+            }),
+        })
+            .then(async (res) => {
+                if (!res.ok) {
+                    if (res.status === 429) {
+                        throw new Error('Terlalu banyak permintaan. Mohon tunggu sebentar lalu coba lagi.');
+                    }
+                    throw new Error(`Gagal memuat rekomendasi (${res.status}).`);
+                }
+                return (await res.json()) as V2RecommendationResponse;
+            })
+            .then((json) => {
+                recommendationsCacheRef.current[cacheKey] = json;
+                setRecommendationsByKey((prev) => ({
+                    ...prev,
+                    [cacheKey]: json,
+                }));
+            })
+            .catch((err: unknown) => {
+                if (err instanceof DOMException && err.name === 'AbortError') {
+                    return;
+                }
+                const message =
+                    err instanceof Error && err.message
+                        ? err.message
+                        : 'Gagal terhubung ke server rekomendasi.';
+                setRecError(message);
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) {
+                    setIsLoadingRecs(false);
+                }
+            });
+
+        return () => {
+            controller.abort();
+        };
+    }, [activeRegionCode, selectedActivity, cacheKey, reloadNonce]);
+
+    const handleRetryRecommendations = useCallback(() => {
+        delete recommendationsCacheRef.current[cacheKey];
+        setRecommendationsByKey((prev) => {
+            const next = { ...prev };
+            delete next[cacheKey];
+            return next;
+        });
+        setReloadNonce((n) => n + 1);
+    }, [cacheKey]);
 
     const dismissOnboarding = () => {
         localStorage.setItem(DISMISS_KEY, '1');
@@ -363,15 +434,26 @@ export default function Dashboard({
                     </div>
                 </div>
 
-                {/* 2 Clean Editorial Outfit Cards (matching Figma Dashboard Utama.png) */}
+                {/* Live Activity Recommendations Carousel (5 Outfits, 2 Visible on Desktop) */}
                 <div className="space-y-3">
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <div>
-                            <h2 className="font-editorial-serif text-xl font-semibold text-foreground">
-                                Inspirasi Outfit Nyaman
-                            </h2>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h2 className="font-editorial-serif text-xl font-semibold text-foreground">
+                                    Rekomendasi untuk {activeActivityLabel}
+                                </h2>
+                                {activeRecommendationData?.status === 'success' && (
+                                    <Badge variant="outline" className="text-[11px] font-medium">
+                                        {activeRecommendationData.mode === 'personalized'
+                                            ? activeRecommendationData.ranking_source === 'python'
+                                                ? 'Personalisasi AI & Profil'
+                                                : 'Personalisasi Profil'
+                                            : 'Mode Jelajah · Cuaca & Aktivitas'}
+                                    </Badge>
+                                )}
+                            </div>
                             <p className="text-xs text-muted-foreground">
-                                Contoh padu padan serat alami yang populer untuk iklim tropis.
+                                Disusun langsung dari katalog bahan, skenario aktivitas, dan cuaca BMKG setempat.
                             </p>
                         </div>
                         <Link
@@ -382,64 +464,85 @@ export default function Dashboard({
                         </Link>
                     </div>
 
-                    <div className="grid gap-5 md:grid-cols-2">
-                        {CURATED_INSPIRATIONS.map((item) => (
-                            <Card key={item.id} className="overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs">
-                                <div className="p-4 pb-0">
-                                    <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-muted">
-                                        <img
-                                            src={item.image}
-                                            alt={item.title}
-                                            className="h-full w-full object-cover"
-                                            loading="lazy"
-                                        />
+                    {isLoadingRecs && !activeRecommendationData ? (
+                        <div className="grid gap-5 md:grid-cols-2">
+                            {[0, 1].map((idx) => (
+                                <Card
+                                    key={idx}
+                                    className="overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs"
+                                >
+                                    <div className="p-4 pb-0">
+                                        <Skeleton className="aspect-[16/10] w-full rounded-xl" />
+                                    </div>
+                                    <CardContent className="space-y-3 p-5">
+                                        <div className="flex justify-between">
+                                            <Skeleton className="h-5 w-28 rounded-full" />
+                                            <Skeleton className="h-4 w-20" />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <Skeleton className="h-6 w-3/4" />
+                                            <Skeleton className="h-3.5 w-1/2" />
+                                        </div>
+                                        <Skeleton className="h-8 w-full" />
+                                        <div className="flex gap-2.5 pt-1">
+                                            <Skeleton className="h-8 flex-1 rounded-xl" />
+                                            <Skeleton className="h-8 flex-1 rounded-xl" />
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+                    ) : recError && !activeRecommendationData ? (
+                        <Card className="rounded-2xl border border-destructive/30 bg-destructive/5">
+                            <CardContent className="flex flex-col items-start justify-between gap-3 p-5 sm:flex-row sm:items-center">
+                                <div className="flex items-start gap-2.5 text-xs text-destructive">
+                                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                    <div>
+                                        <p className="font-semibold">
+                                            Rekomendasi belum berhasil dimuat
+                                        </p>
+                                        <p className="mt-0.5">{recError}</p>
                                     </div>
                                 </div>
-                                <CardContent className="space-y-3 p-5">
-                                    <span
-                                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
-                                            item.isPartial
-                                                ? 'border-[#EED8AE] bg-[#FDF5E6] text-[#7A5114] dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300'
-                                                : 'border-[#CBE5D4] bg-[#ECF6EF] text-[#1E5B3A] dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                        }`}
-                                    >
-                                        {item.isPartial ? (
-                                            <Info className="h-3 w-3" />
-                                        ) : (
-                                            <CheckCircle2 className="h-3 w-3" />
-                                        )}
-                                        {item.status}
-                                    </span>
-
-                                    <div>
-                                        <h3 className="font-editorial-serif text-xl font-semibold text-foreground">
-                                            {item.title}
-                                        </h3>
-                                        <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-                                            {item.subtitle}
-                                        </p>
-                                    </div>
-
-                                    <p className="text-xs leading-relaxed text-muted-foreground">
-                                        {item.reason}
-                                    </p>
-
-                                    <div className="flex gap-2.5 pt-1">
-                                        <Link href="/materials" className="flex-1">
-                                            <Button variant="outline" size="sm" className="w-full rounded-xl">
-                                                Lihat Bahan
-                                            </Button>
-                                        </Link>
-                                        <Link href={`/planner/v2?activity=${selectedActivity}`} className="flex-1">
-                                            <Button size="sm" className="w-full rounded-xl">
-                                                Coba di Rencana
-                                            </Button>
-                                        </Link>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={handleRetryRecommendations}
+                                >
+                                    <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                                    Muat Ulang
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    ) : activeRecommendationData?.status === 'success' &&
+                      activeRecommendationData.recommendations.length > 0 ? (
+                        <OutfitCarousel
+                            recommendations={activeRecommendationData.recommendations}
+                            selectedActivity={selectedActivity}
+                            activityLabel={activeActivityLabel}
+                            resetKey={cacheKey}
+                        />
+                    ) : activeRecommendationData?.status === 'empty' ? (
+                        <Card className="rounded-2xl border border-amber-300 bg-amber-50/50 dark:border-amber-800/60 dark:bg-amber-950/20">
+                            <CardContent className="space-y-2 p-5 text-xs">
+                                <p className="font-semibold text-foreground">
+                                    Belum ada kombinasi yang lolos filter ketatmu untuk aktivitas {activeActivityLabel}
+                                </p>
+                                <p className="text-muted-foreground">
+                                    {activeRecommendationData.limiting_factors?.[0] ??
+                                        'Coba ubah aktivitas atau sesuaikan batasan bahan/harga di profil kenyamananmu.'}
+                                </p>
+                                <div className="pt-1">
+                                    <Link href="/profile/comfort">
+                                        <Button size="sm" variant="outline" className="rounded-xl">
+                                            Sesuaikan Profil Kenyamanan
+                                        </Button>
+                                    </Link>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ) : null}
                 </div>
 
                 <p className="text-xs text-muted-foreground">

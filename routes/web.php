@@ -45,6 +45,12 @@ Route::middleware(['auth', EnforcePilotRespondentLock::class])->group(function (
             'district_name',
             'city_name',
             'province_name',
+        ]) ?? Region::orderBy('id')->first([
+            'adm4_code',
+            'village_name',
+            'district_name',
+            'city_name',
+            'province_name',
         ]);
 
         return Inertia::render('dashboard', [
