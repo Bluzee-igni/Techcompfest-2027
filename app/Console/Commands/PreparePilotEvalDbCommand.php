@@ -61,10 +61,11 @@ class PreparePilotEvalDbCommand extends Command
             return self::FAILURE;
         }
 
-        // Guard 2: Refuse targeting configured default sqlite DB or DB_DATABASE env
+        // Guard 2: Refuse targeting configured default sqlite DB or active default DB path
         $configuredSqlite = (string) config('database.connections.sqlite.database', '');
-        $envDb = (string) env('DB_DATABASE', '');
-        foreach ([$configuredSqlite, $envDb] as $protected) {
+        $defaultConnection = (string) config('database.default', 'sqlite');
+        $activeDb = (string) config("database.connections.{$defaultConnection}.database", '');
+        foreach ([$configuredSqlite, $activeDb] as $protected) {
             if ($protected !== '' && $protected !== ':memory:' && $this->isAbsolutePath($protected)) {
                 if ($this->normalizePath($protected) === $targetPath) {
                     $this->error("Refusing to target active/configured database path: {$targetPath}");

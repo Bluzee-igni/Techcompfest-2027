@@ -209,8 +209,8 @@ export default function Dashboard({
 
     const activeTags = [
         ...(profileSummary?.trigger_preferences ?? []).map((t) => TRIGGER_LABELS[t] ?? t),
-        ...(profileSummary?.fit_preferences ?? []).slice(0, 1).map((f) => FIT_LABELS[f] ?? f),
-    ].slice(0, 4);
+        ...(profileSummary?.fit_preferences ?? []).map((f) => FIT_LABELS[f] ?? f),
+    ];
 
     return (
         <AppLayout
@@ -442,15 +442,6 @@ export default function Dashboard({
                                 <h2 className="font-editorial-serif text-xl font-semibold text-foreground">
                                     Rekomendasi untuk {activeActivityLabel}
                                 </h2>
-                                {activeRecommendationData?.status === 'success' && (
-                                    <Badge variant="outline" className="text-[11px] font-medium">
-                                        {activeRecommendationData.mode === 'personalized'
-                                            ? activeRecommendationData.ranking_source === 'python'
-                                                ? 'Personalisasi AI & Profil'
-                                                : 'Personalisasi Profil'
-                                            : 'Mode Jelajah · Cuaca & Aktivitas'}
-                                    </Badge>
-                                )}
                             </div>
                             <p className="text-xs text-muted-foreground">
                                 Disusun langsung dari katalog bahan, skenario aktivitas, dan cuaca BMKG setempat.

@@ -391,7 +391,7 @@ export default function PlannerV2({
                     <Card className="rounded-2xl md:col-span-1">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-1.5 text-sm font-semibold">
-                                <MapPin className="h-4 w-4 text-primary" /> 1. Lokasi &amp; Cuaca
+                                <MapPin className="h-4 w-4 text-primary" /> Lokasi &amp; Cuaca
                             </CardTitle>
                             <CardDescription className="text-xs">
                                 Otomatis memakai wilayah default profilmu, bisa diganti kapan saja:
@@ -474,7 +474,7 @@ export default function PlannerV2({
                     <Card className="rounded-2xl md:col-span-2">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-1.5 text-sm font-semibold">
-                                <Briefcase className="h-4 w-4 text-primary" /> 2. Aktivitasmu Hari Ini
+                                <Briefcase className="h-4 w-4 text-primary" /> Aktivitasmu Hari Ini
                             </CardTitle>
                             <CardDescription className="text-xs">
                                 Pilih agenda utama agar potongan dan bahan lebih sesuai:
@@ -734,14 +734,14 @@ export default function PlannerV2({
                                                                             onError={(e) => {
                                                                                 const target = e.currentTarget;
                                                                                 const fallbackMap: Record<string, string> = {
-                                                                                    top: '/images/materials/katun-combed.webp',
-                                                                                    bottom: '/images/materials/linen-murni.webp',
-                                                                                    outer: '/images/materials/denim-tebal.webp',
+                                                                                    top: '/images/materials/cotton-combed.webp',
+                                                                                    bottom: '/images/materials/linen.webp',
+                                                                                    outer: '/images/materials/denim.webp',
                                                                                     one_piece: '/images/materials/cotton-poplin.webp',
                                                                                 };
                                                                                 if (!target.dataset.fallbackApplied) {
                                                                                     target.dataset.fallbackApplied = '1';
-                                                                                    target.src = fallbackMap[product.category] ?? '/images/materials/katun-combed.webp';
+                                                                                    target.src = fallbackMap[product.category] ?? '/images/materials/cotton-combed.webp';
                                                                                 }
                                                                             }}
                                                                         />
@@ -749,12 +749,12 @@ export default function PlannerV2({
                                                                         <img
                                                                             src={
                                                                                 product.category === 'bottom'
-                                                                                    ? '/images/materials/linen-murni.webp'
+                                                                                    ? '/images/materials/linen.webp'
                                                                                     : product.category === 'outer'
-                                                                                      ? '/images/materials/denim-tebal.webp'
+                                                                                      ? '/images/materials/denim.webp'
                                                                                       : product.category === 'one_piece'
                                                                                         ? '/images/materials/cotton-poplin.webp'
-                                                                                        : '/images/materials/katun-combed.webp'
+                                                                                        : '/images/materials/cotton-combed.webp'
                                                                             }
                                                                             alt={`Tekstur kategori ${product.category}`}
                                                                             className="h-full w-full rounded-md object-cover opacity-85"

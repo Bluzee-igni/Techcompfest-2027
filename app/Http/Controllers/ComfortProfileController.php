@@ -90,6 +90,7 @@ class ComfortProfileController extends Controller
             'strict_exclude_all_layers' => (bool) $profile->strict_exclude_all_layers,
             'notes' => $profile->notes,
             'default_region_code' => $profile->default_region_code,
+            'catalog_scope' => $profile->catalog_scope ?? 'all',
         ];
     }
 
@@ -146,6 +147,10 @@ class ComfortProfileController extends Controller
             ? ($validated['default_region_code'] ?: null)
             : $existing?->default_region_code;
 
+        $catalogScope = array_key_exists('catalog_scope', $validated)
+            ? ($validated['catalog_scope'] ?: 'all')
+            : ($existing?->catalog_scope ?? 'all');
+
         return ComfortProfile::updateOrCreate(
             ['user_id' => $user->id],
             [
@@ -162,6 +167,7 @@ class ComfortProfileController extends Controller
                 'strict_exclude_all_layers' => $strictExcludeAllLayers,
                 'notes' => $notes,
                 'default_region_code' => $defaultRegionCode,
+                'catalog_scope' => $catalogScope,
             ]
         );
     }

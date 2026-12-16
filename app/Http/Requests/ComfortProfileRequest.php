@@ -72,6 +72,11 @@ class ComfortProfileRequest extends FormRequest
                 'max:32',
                 Rule::exists('regions', 'adm4_code'),
             ],
+            'catalog_scope' => [
+                'nullable',
+                'string',
+                Rule::in(['all', 'unisex']),
+            ],
         ];
     }
 }
