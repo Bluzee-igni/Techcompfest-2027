@@ -205,6 +205,16 @@ class CatalogScopeFilterTest extends TestCase
                 'material_provenance' => ['formal_verification' => ['status' => 'not_ratified']],
                 'material_sections' => [],
             ],
+            [
+                'product_id' => 'imp-u-inferred',
+                'source_dataset' => 'asos',
+                'source_url' => 'https://example.test/imp-u-inferred',
+                'product_name' => 'Reclaimed Vintage Unisex Shirt',
+                'category' => 'top',
+                'eligibility' => ['material_eligibility' => 'valid_unverified', 'catalog_eligibility' => 'eligible'],
+                'material_provenance' => ['formal_verification' => ['status' => 'not_ratified']],
+                'material_sections' => [],
+            ],
         ]));
 
         try {
@@ -213,6 +223,7 @@ class CatalogScopeFilterTest extends TestCase
 
             $this->assertSame('unisex', V2Product::where('product_id', 'imp-u-1')->value('target_gender'));
             $this->assertSame('women', V2Product::where('product_id', 'imp-w-1')->value('target_gender'));
+            $this->assertSame('unisex', V2Product::where('product_id', 'imp-u-inferred')->value('target_gender'));
         } finally {
             @unlink($tmpPath);
         }

@@ -138,12 +138,10 @@ class ImportV2CatalogCommand extends Command
             $eligibilityCounts[$elig] = ($eligibilityCounts[$elig] ?? 0) + 1;
 
             $formal = $rec['material_provenance']['formal_verification'] ?? [];
-            $rawTargetGender = is_string($rec['target_gender'] ?? null)
-                ? strtolower(trim((string) $rec['target_gender']))
-                : '';
-            $targetGender = in_array($rawTargetGender, ['women', 'unisex', 'men'], true)
-                ? $rawTargetGender
-                : 'women';
+            $targetGender = $this->resolveTargetGender(
+                $rec['target_gender'] ?? null,
+                $rec['product_name'] ?? null,
+            );
 
             $productRows[] = [
                 'product_id' => $productId,
@@ -334,5 +332,24 @@ class ImportV2CatalogCommand extends Command
         }
 
         return null;
+    }
+
+    /**
+     * Preserve explicit target_gender or deterministically infer unisex items from product title.
+     */
+    protected function resolveTargetGender(mixed $sourceTargetGender, mixed $productName): string
+    {
+        if (is_string($sourceTargetGender)) {
+            $normalized = strtolower(trim($sourceTargetGender));
+            if (in_array($normalized, ['women', 'unisex', 'men'], true)) {
+                return $normalized;
+            }
+        }
+
+        if (is_string($productName) && preg_match('/\bunisex\b/i', $productName) === 1) {
+            return 'unisex';
+        }
+
+        return 'women';
     }
 }
