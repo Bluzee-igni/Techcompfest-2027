@@ -1276,13 +1276,22 @@ class V2RecommendationService
                 'message' => 'Komposisi diekstrak otomatis dari sumber vendor dan belum diverifikasi secara formal/laboratorium.',
             ];
 
+        $activityLabels = [
+            'casual_outdoor' => 'Kasual Luar Ruangan',
+            'campus_work' => 'Kampus / Bekerja',
+            'indoor_ac' => 'Ruangan Ber-AC',
+            'light_exercise' => 'Olahraga Ringan',
+            'formal' => 'Pertemuan Formal',
+        ];
+        $activityLabel = $activityLabels[$activity] ?? ucwords(str_replace('_', ' ', $activity));
+
         return [
             'outfit_type' => $outfit['type'],
             'evaluation_mode' => $evaluationMode,
             'products' => $productsPayload,
             'headline' => $mode === 'browse'
-                ? "Pilihan katalog umum untuk aktivitas {$activity}"
-                : "Rekomendasi terkurasi untuk aktivitas {$activity}",
+                ? "Pilihan Katalog untuk Aktivitas {$activityLabel}"
+                : "Rekomendasi Outfit untuk Aktivitas {$activityLabel}",
             'reasons' => array_values(array_unique($reasons)),
             'harmony_reasons' => array_values(array_unique($harmonyReasons)),
             'warnings' => array_values(array_unique($warnings)),

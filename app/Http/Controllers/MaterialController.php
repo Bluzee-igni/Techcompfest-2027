@@ -51,6 +51,9 @@ class MaterialController extends Controller
                 'weight_class' => $material->weight_class,
                 'breathability_note' => $material->breathability_note,
                 'care_notes' => $material->care_notes,
+                'image_url' => $material->image_url,
+                'image_attribution' => $material->image_attribution,
+                'description' => $material->description,
                 'source_url' => $material->source_url,
                 'source_checked_at' => $material->source_checked_at?->format('Y-m-d'),
                 'source_conflict_note' => $material->source_conflict_note,
@@ -65,10 +68,23 @@ class MaterialController extends Controller
                     'missing_data' => $eval['missing_data'],
                 ],
             ];
-        });
+        })
+            ->filter(fn ($item) => $item['evaluation']['status'] !== 'insufficient_data')
+            ->sortBy(function ($item) {
+                return match ($item['evaluation']['status']) {
+                    'compatible' => 0,
+                    'partial' => 1,
+                    'avoid_recommended' => 2,
+                    default => 3,
+                };
+            })
+            ->values();
 
         if ($statusFilter !== '') {
             $evaluatedMaterials = $evaluatedMaterials->filter(function ($item) use ($statusFilter) {
+                if ($statusFilter === 'consider') {
+                    return in_array($item['evaluation']['status'], ['partial', 'avoid_recommended'], true);
+                }
                 if ($statusFilter === 'conflict') {
                     return $item['evaluation']['has_source_conflict'] === true;
                 }
@@ -84,6 +100,46 @@ class MaterialController extends Controller
                 'status' => $statusFilter,
                 'texture' => $textureFilter,
             ],
+            'hasComfortProfile' => $profile !== null && (! empty($profile->trigger_preferences) || ! empty($profile->fit_preferences)),
+        ]);
+    }
+
+    /**
+     * Display the detail page for a single material with full user comfort evaluation.
+     */
+    public function show(Request $request, Material $material): Response
+    {
+        $user = $request->user();
+        $profile = $user?->comfortProfile;
+        $eval = $this->materialMatcher->evaluateMaterial($material, $profile);
+
+        return Inertia::render('materials/show', [
+            'material' => [
+                'id' => $material->id,
+                'name' => $material->name,
+                'composition' => $material->composition,
+                'texture' => $material->texture,
+                'weight_class' => $material->weight_class,
+                'breathability_note' => $material->breathability_note,
+                'care_notes' => $material->care_notes,
+                'image_url' => $material->image_url,
+                'image_attribution' => $material->image_attribution,
+                'description' => $material->description,
+                'source_url' => $material->source_url,
+                'source_checked_at' => $material->source_checked_at?->format('Y-m-d'),
+                'source_conflict_note' => $material->source_conflict_note,
+                'evaluation' => [
+                    'status' => $eval['status'],
+                    'is_compatible' => $eval['is_compatible'],
+                    'avoid_recommended' => $eval['avoid_recommended'],
+                    'avoid_reason' => $eval['avoid_reason'],
+                    'has_source_conflict' => $eval['has_source_conflict'],
+                    'source_conflict_note' => $eval['source_conflict_note'],
+                    'reasons' => $eval['reasons'],
+                    'missing_data' => $eval['missing_data'],
+                ],
+            ],
+            'userTriggers' => $profile?->trigger_preferences ?? [],
             'hasComfortProfile' => $profile !== null && (! empty($profile->trigger_preferences) || ! empty($profile->fit_preferences)),
         ]);
     }

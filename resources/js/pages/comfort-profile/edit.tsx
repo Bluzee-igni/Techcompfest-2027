@@ -230,19 +230,14 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
         >
             <Head title="Profil Kenyamanan Berpakaian" />
 
-            <div className="mx-auto max-w-4xl space-y-6">
+            <div className="mx-auto w-full max-w-5xl space-y-6">
                 <div>
-                    <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                        <Badge
-                            variant="outline"
-                            className="border-primary/30 text-primary"
+                    <div className="mb-1 flex flex-wrap items-center justify-end gap-2">
+                        <Link
+                            href="/onboarding"
+                            className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
                         >
-                            Preferensi Kenyamanan Pribadi
-                        </Badge>
-                        <Link href="/onboarding">
-                            <Badge variant="secondary" className="cursor-pointer hover:bg-secondary/80">
-                                Isi Ulang via Kuis Cepat (Ya/Tidak) &rarr;
-                            </Badge>
+                            Isi ulang lewat kuis cepat
                         </Link>
                     </div>
                     <h1 className="font-editorial-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
@@ -720,15 +715,23 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                                         <option value="">
                                             Pilih di perencana nanti (tanpa default)
                                         </option>
-                                        {regions.map((reg) => (
+                                        {Array.from(
+                                            regions
+                                                .reduce((map, reg) => {
+                                                    const prev = map.get(reg.city_name);
+                                                    if (!prev || reg.adm4_code === data.default_region_code) {
+                                                        map.set(reg.city_name, reg);
+                                                    }
+                                                    return map;
+                                                }, new Map<string, (typeof regions)[number]>())
+                                                .values(),
+                                        ).map((reg) => (
                                             <option
                                                 key={reg.adm4_code}
                                                 value={reg.adm4_code}
                                             >
-                                                {reg.city_name} —{' '}
-                                                {reg.district_name},{' '}
-                                                {reg.village_name} (
-                                                {reg.province_name})
+                                                {reg.city_name} ·{' '}
+                                                {reg.province_name}
                                             </option>
                                         ))}
                                     </select>
@@ -807,52 +810,6 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                                         ))}
                                     </div>
                                 )}
-                            </div>
-
-                            <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
-                                <div className="space-y-1.5">
-                                    <Label
-                                        htmlFor="max_price"
-                                        className="text-xs font-medium"
-                                    >
-                                        Batas Harga Maksimal per Item (Opsional)
-                                    </Label>
-                                    <Input
-                                        id="max_price"
-                                        type="number"
-                                        min={0}
-                                        step={10000}
-                                        value={data.max_price}
-                                        onChange={(e) =>
-                                            setData('max_price', e.target.value)
-                                        }
-                                        placeholder="Kosongkan jika tanpa batas"
-                                    />
-                                    {errors.max_price && (
-                                        <p className="text-xs text-destructive">
-                                            {errors.max_price}
-                                        </p>
-                                    )}
-                                </div>
-
-                                <label
-                                    htmlFor="strict_price_filter"
-                                    className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border/80 px-3 py-2.5 text-xs transition-colors hover:bg-muted/30"
-                                >
-                                    <Checkbox
-                                        id="strict_price_filter"
-                                        checked={data.strict_price_filter}
-                                        onCheckedChange={(checked) =>
-                                            setData(
-                                                'strict_price_filter',
-                                                Boolean(checked),
-                                            )
-                                        }
-                                    />
-                                    <span className="font-medium text-foreground">
-                                        Batasi ketat sesuai harga maksimal
-                                    </span>
-                                </label>
                             </div>
                         </CardContent>
                     </Card>

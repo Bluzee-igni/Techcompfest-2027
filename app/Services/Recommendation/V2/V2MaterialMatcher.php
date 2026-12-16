@@ -56,6 +56,7 @@ class V2MaterialMatcher
             ? $normalized
             : 'unknown';
     }
+
     /**
      * Evaluate V2 product material_sections[] against avoided/preferred materials and contact_likelihood.
      *
@@ -131,7 +132,9 @@ class V2MaterialMatcher
                     $evidence[] = $evidenceItem;
                     if (! $strictExcludeAllLayers && $contact === 'unlikely_direct') {
                         $hasUnlikelyAvoided = true;
-                        $warnings[] = "Mengandung {$comp->canonical_material} ({$pct}%) pada bagian luar/terlapis ({$section->section_role}, kontak: unlikely_direct).";
+                        $roleLabel = $this->humanizeSectionRole($section->section_role);
+                        $pctLabel = $this->formatPercentage($pct);
+                        $warnings[] = "Mengandung {$comp->canonical_material} ({$pctLabel}%) pada {$roleLabel} (lapisan luar yang tidak menyentuh kulit langsung).";
                     } else {
                         $hardExcluded = true;
                         $excludeReasons[] = "Mengandung {$comp->canonical_material} ({$pct}%) pada bagian {$section->section_role} (kontak: {$contact}) yang masuk daftar hindari.";
@@ -142,7 +145,10 @@ class V2MaterialMatcher
                 if (! empty($preferred) && ! empty(array_intersect($preferred, $matchKeys))) {
                     $secPreferredScore += $pctRatio * $contactWeight * $scale;
                     $evidence[] = $evidenceItem;
-                    $reasons[] = "Bagian {$section->section_name} ({$section->section_role}, kontak: {$contact}) menggunakan {$pct}% {$comp->canonical_material}.";
+                    $roleLabel = $this->humanizeSectionRole($section->section_role);
+                    $contactLabel = $this->humanizeContactLikelihood($contact);
+                    $pctLabel = $this->formatPercentage($pct);
+                    $reasons[] = "Bagian {$section->section_name} ({$roleLabel}, {$contactLabel}) menggunakan {$pctLabel}% {$comp->canonical_material}.";
                 }
             }
 
@@ -201,5 +207,32 @@ class V2MaterialMatcher
         }
 
         return array_values(array_unique($keys));
+    }
+
+    protected function humanizeSectionRole(?string $role): string
+    {
+        return match (strtolower((string) $role)) {
+            'primary_shell' => 'lapisan utama',
+            'lining' => 'lapisan dalam',
+            'trim_or_detail' => 'detail aksen',
+            'insulation' => 'lapisan penghangat',
+            'secondary_panel' => 'panel tambahan',
+            default => 'bagian pakaian',
+        };
+    }
+
+    protected function humanizeContactLikelihood(string $contact): string
+    {
+        return match (strtolower($contact)) {
+            'likely_direct' => 'menyentuh kulit langsung',
+            'possible_direct' => 'berpotensi menyentuh kulit',
+            'unlikely_direct' => 'lapisan luar / tidak langsung',
+            default => 'kontak kulit belum dipastikan',
+        };
+    }
+
+    protected function formatPercentage(float $pct): string
+    {
+        return floor($pct) === $pct ? (string) (int) $pct : (string) round($pct, 1);
     }
 }

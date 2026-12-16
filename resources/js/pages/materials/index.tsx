@@ -26,6 +26,9 @@ interface EvaluatedMaterial {
     weight_class?: string | null;
     breathability_note?: string | null;
     care_notes?: string | null;
+    image_url?: string | null;
+    image_attribution?: string | null;
+    description?: string | null;
     source_url?: string | null;
     source_checked_at?: string | null;
     source_conflict_note?: string | null;
@@ -167,7 +170,7 @@ export default function MaterialsIndex({
         >
             <Head title="Panduan Bahan — SkinFit" />
 
-            <div className="mx-auto max-w-6xl space-y-6">
+            <div className="mx-auto w-full max-w-5xl space-y-6">
                 {/* Header */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
@@ -181,9 +184,9 @@ export default function MaterialsIndex({
                     {hasComfortProfile && (
                         <Link
                             href="/profile/comfort"
-                            className="text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+                            className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
                         >
-                            Sesuaikan preferensi &rarr;
+                            Sesuaikan preferensi
                         </Link>
                     )}
                 </div>
@@ -237,9 +240,7 @@ export default function MaterialsIndex({
                             {[
                                 { id: '', label: 'Semua' },
                                 { id: 'compatible', label: 'Cocok' },
-                                { id: 'avoid_recommended', label: 'Perlu Dipertimbangkan' },
-                                { id: 'insufficient_data', label: 'Data Belum Cukup' },
-                                { id: 'conflict', label: 'Konflik Sumber' },
+                                { id: 'consider', label: 'Perlu Dipertimbangkan' },
                             ].map((item) => (
                                 <button
                                     key={item.id}
@@ -310,10 +311,13 @@ export default function MaterialsIndex({
                                             ) : (
                                                 <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
                                                     <img
-                                                        src={imageSrc}
+                                                        src={mat.image_url || imageSrc}
                                                         alt={`Tekstur kain ${mat.name}`}
                                                         className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
                                                         loading="lazy"
+                                                        onError={(e) => {
+                                                            e.currentTarget.src = imageSrc;
+                                                        }}
                                                     />
                                                 </div>
                                             )}
@@ -340,8 +344,15 @@ export default function MaterialsIndex({
                                                 </Badge>
                                             </div>
 
-                                            <div className="pt-1 text-xs font-semibold text-primary">
-                                                {isSelected ? 'Sedang ditampilkan' : 'Lihat detail'}
+                                            <div className="flex items-center justify-between pt-1 text-xs font-semibold text-primary">
+                                                <span>{isSelected ? 'Sedang ditampilkan' : 'Lihat ringkasan'}</span>
+                                                <Link
+                                                    href={`/materials/${mat.id}`}
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    className="underline underline-offset-4 hover:opacity-80"
+                                                >
+                                                    Buka halaman bahan
+                                                </Link>
                                             </div>
                                         </CardContent>
                                     </Card>
@@ -437,22 +448,30 @@ export default function MaterialsIndex({
                                             </div>
                                         )}
 
-                                        <div className="flex items-center justify-between border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
-                                            <span>
-                                                Dicek: {activeMaterial.source_checked_at || 'Berkala'}
-                                            </span>
-                                            {activeMaterial.source_url ? (
-                                                <a
-                                                    href={activeMaterial.source_url}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                                                >
-                                                    Sumber Tekstil <ExternalLink className="h-3 w-3" />
-                                                </a>
-                                            ) : (
-                                                <span>Sumber internal</span>
-                                            )}
+                                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs">
+                                            <Link
+                                                href={`/materials/${activeMaterial.id}`}
+                                                className="font-semibold text-primary underline underline-offset-4 hover:opacity-80"
+                                            >
+                                                Buka halaman detail lengkap
+                                            </Link>
+                                            <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                                                <span>
+                                                    Dicek: {activeMaterial.source_checked_at || 'Berkala'}
+                                                </span>
+                                                {activeMaterial.source_url ? (
+                                                    <a
+                                                        href={activeMaterial.source_url}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-4"
+                                                    >
+                                                        Sumber Tekstil <ExternalLink className="h-3 w-3" />
+                                                    </a>
+                                                ) : (
+                                                    <span>Sumber internal</span>
+                                                )}
+                                            </div>
                                         </div>
                                     </CardContent>
                                 </Card>

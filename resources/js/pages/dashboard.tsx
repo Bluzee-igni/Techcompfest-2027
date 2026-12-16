@@ -152,7 +152,7 @@ export default function Dashboard({
         >
             <Head title="Dashboard — SkinFit" />
 
-            <div className="mx-auto max-w-5xl space-y-7">
+            <div className="mx-auto w-full max-w-5xl space-y-6">
                 {/* Hero Header */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
@@ -259,16 +259,16 @@ export default function Dashboard({
                                     </span>
                                 </div>
                                 <div>
-                                    <span className="block text-[11px] text-muted-foreground">Kecamatan</span>
+                                    <span className="block text-[11px] text-muted-foreground">Provinsi</span>
                                     <span className="block truncate font-semibold text-foreground">
-                                        {defaultRegion?.district_name ?? 'Tembalang'}
+                                        {defaultRegion?.province_name ?? 'Jawa Tengah'}
                                     </span>
                                 </div>
                             </div>
 
                             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                                <Link href="/onboarding" className="hover:text-foreground hover:underline">
-                                    Ganti wilayah default &rarr;
+                                <Link href="/onboarding" className="underline underline-offset-4 hover:text-foreground">
+                                    Ganti kota default
                                 </Link>
                                 <span>Data cuaca BMKG</span>
                             </div>
@@ -376,9 +376,9 @@ export default function Dashboard({
                         </div>
                         <Link
                             href={`/planner/v2?activity=${selectedActivity}`}
-                            className="text-xs font-semibold text-primary hover:underline"
+                            className="text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80"
                         >
-                            Buka Rencana Outfit &rarr;
+                            Buka Rencana Outfit
                         </Link>
                     </div>
 

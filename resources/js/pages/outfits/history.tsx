@@ -25,6 +25,24 @@ import {
     ChevronRight,
 } from 'lucide-react';
 
+const ACTIVITY_LABELS: Record<string, string> = {
+    casual_outdoor: 'Kasual Luar Ruangan',
+    campus_work: 'Kampus / Bekerja',
+    indoor_ac: 'Ruangan Ber-AC',
+    light_exercise: 'Olahraga Ringan',
+    formal: 'Pertemuan Formal',
+};
+
+const OUTFIT_TYPE_LABELS: Record<string, string> = {
+    top_bottom: 'Atasan & Bawahan',
+    top_bottom_outer: 'Atasan, Bawahan & Luaran',
+    one_piece: 'Terusan',
+    one_piece_outer: 'Terusan & Luaran',
+    top: 'Atasan',
+    bottom: 'Bawahan',
+    outer: 'Luaran',
+};
+
 interface Props {
     outfits: {
         data: SavedOutfitItem[];
@@ -64,7 +82,7 @@ export default function OutfitHistory({ outfits }: Props) {
         >
             <Head title="Riwayat Outfit — SkinFit" />
 
-            <div className="mx-auto max-w-5xl space-y-6">
+            <div className="mx-auto w-full max-w-5xl space-y-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <h1 className="font-editorial-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
@@ -112,12 +130,13 @@ export default function OutfitHistory({ outfits }: Props) {
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <Badge
                                                     variant="secondary"
-                                                    className="text-xs capitalize"
+                                                    className="text-xs"
                                                 >
-                                                    {item.activity.replace(
-                                                        /_/g,
-                                                        ' ',
-                                                    )}
+                                                    {ACTIVITY_LABELS[item.activity] ??
+                                                        item.activity.replace(
+                                                            /_/g,
+                                                            ' ',
+                                                        )}
                                                 </Badge>
 
                                                 {item.feedback && (
@@ -153,11 +172,6 @@ export default function OutfitHistory({ outfits }: Props) {
                                                 {item.region && (
                                                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
                                                         <MapPin className="h-3 w-3" />
-                                                        {
-                                                            item.region
-                                                                .village_name
-                                                        }
-                                                        ,{' '}
                                                         {item.region.city_name}
                                                     </span>
                                                 )}
@@ -174,16 +188,13 @@ export default function OutfitHistory({ outfits }: Props) {
                                                 {/* V2 outfit card body */}
                                                 {item.catalog_version === 'v2' ? (
                                                     <>
-                                                        <div className="flex items-center gap-1.5 mb-1">
-                                                            <Badge variant="outline" className="text-[10px] border-blue-300 text-blue-600">
-                                                                Berbasis Katalog Produk
-                                                            </Badge>
-                                                            {item.v2_context?.outfit_type && (
-                                                                <Badge variant="secondary" className="text-[10px] capitalize">
-                                                                    {item.v2_context.outfit_type.replace(/_/g, ' ')}
+                                                        {item.v2_context?.outfit_type && (
+                                                            <div className="mb-1">
+                                                                <Badge variant="secondary" className="text-[10px]">
+                                                                    {OUTFIT_TYPE_LABELS[item.v2_context.outfit_type] ?? item.v2_context.outfit_type.replace(/_/g, ' ')}
                                                                 </Badge>
-                                                            )}
-                                                        </div>
+                                                            </div>
+                                                        )}
                                                         <h4 className="text-sm font-semibold text-foreground sm:text-base">
                                                             {item.selected_v2_product_ids && item.selected_v2_product_ids.length > 0
                                                                 ? `${item.selected_v2_product_ids.length} Produk Tersimpan`

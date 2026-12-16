@@ -572,13 +572,9 @@ class V2OutfitPersistenceTest extends TestCase
                 ->has('outfit.v2_products.0.sections.0.components')
             );
 
-        // 7. V0 Planner remains compatible
+        // 7. Legacy /planner URL redirects cleanly to V2 Planner
         $this->actingAs($user)
             ->get('/planner')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('outfits/recommend')
-                ->has('regions')
-            );
+            ->assertRedirect('/planner/v2');
     }
 }
