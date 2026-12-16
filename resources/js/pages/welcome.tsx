@@ -1,12 +1,10 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowDown,
-    CalendarCheck2,
-    CloudSun,
-    Leaf,
+    Brain,
+    HeartHandshake,
     Menu,
-    SlidersHorizontal,
-    Sparkles,
+    ShieldCheck,
     X,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -32,36 +30,50 @@ const RecommendationShowcase = lazy(
     () => import('@/components/editorial/recommendation-showcase'),
 );
 
-type ApproachFeature = {
+type WellbeingPillar = {
+    step: string;
+    aspect: string;
+    metric: string;
     title: string;
     description: string;
-    icon: typeof SlidersHorizontal;
+    basis: string;
+    basisUrl: string;
+    icon: typeof Brain;
 };
 
-const APPROACH_FEATURES: ApproachFeature[] = [
+const WELLBEING_PILLARS: WellbeingPillar[] = [
     {
-        title: 'Kenali Batas Nyamanmu',
+        step: '01',
+        aspect: 'Psikologi Berpakaian',
+        metric: '40 Studi · 3.789 Partisipan',
+        title: 'Busana Memengaruhi Rasa Percaya Diri',
         description:
-            'Catat bahan atau potongan yang sering bikin gerah, gatal, atau terlalu menekan kulitmu.',
-        icon: SlidersHorizontal,
+            'Pakaian yang pas dengan aktivitas membantu kamu melangkah lebih tenang, mantap, dan siap berinteraksi.',
+        basis: 'Horton, Adam, & Galinsky (2023)',
+        basisUrl: 'https://journals.sagepub.com/doi/full/10.1177/01461672231182478',
+        icon: Brain,
     },
     {
-        title: 'Cek Karakter Kain',
+        step: '02',
+        aspect: 'Kenyamanan Fisik',
+        metric: '3.050 Responden Dewasa',
+        title: 'Bebas Distraksi Gerah & Gesekan',
         description:
-            'Lihat tingkat adem, kehalusan serat, dan bobot kain sebelum kamu memutuskan memakainya.',
-        icon: Sparkles,
+            'Menyesuaikan karakter kain dengan profil kulit dan cuaca BMKG menjaga fokusmu sepanjang hari.',
+        basis: 'Fawkes et al. (2021)',
+        basisUrl: 'https://pubmed.ncbi.nlm.nih.gov/34526797/',
+        icon: ShieldCheck,
     },
     {
-        title: 'Ikuti Cuaca Hari Ini',
+        step: '03',
+        aspect: 'Inklusif & Kendali Penuh',
+        metric: '0 Standar Kecantikan Tunggal',
+        title: 'Tanpa Tekanan Standar Penampilan',
         description:
-            'Saran baju otomatis menyesuaikan suhu, kelembapan, dan prakiraan cuaca dari BMKG.',
-        icon: CloudSun,
-    },
-    {
-        title: 'Atur Sendiri Pilihannya',
-        description:
-            'Bandingkan beberapa opsi outfit sesuai kegiatanmu, lalu simpan atau ganti jika kurang pas.',
-        icon: CalendarCheck2,
+            'Tidak ada peringkat penampilan atau label warna kulit ideal—setiap keputusan tetap berada di tanganmu.',
+        basis: 'Prinsip SDG 3 & Do-No-Harm',
+        basisUrl: 'https://sdgs.un.org/goals/goal3',
+        icon: HeartHandshake,
     },
 ];
 
@@ -112,7 +124,7 @@ export default function Welcome() {
     }, []);
 
     useEffect(() => {
-        const sectionIds = ['beranda', 'cara-kerja', 'fitur'];
+        const sectionIds = ['beranda', 'dampak', 'fitur'];
         const elements = sectionIds
             .map((id) => document.getElementById(id))
             .filter((el): el is HTMLElement => el !== null);
@@ -147,8 +159,8 @@ export default function Welcome() {
 
     const navItems: NavLinkItem[] = [
         { id: 'beranda', label: 'Beranda', href: '#beranda' },
-        { id: 'cara-kerja', label: 'Cara Kerja', href: '#cara-kerja' },
-        { id: 'fitur', label: 'Fitur', href: '#fitur' },
+        { id: 'dampak', label: 'Mengapa SkinFit', href: '#dampak' },
+        { id: 'fitur', label: 'Contoh Outfit', href: '#fitur' },
     ];
 
     const fadeUpVariants = {
@@ -309,16 +321,16 @@ export default function Welcome() {
                                     Beranda
                                 </a>
                                 <a
-                                    href="#cara-kerja"
+                                    href="#dampak"
                                     onClick={() => setMobileMenuOpen(false)}
                                     className={cn(
                                         'flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-[#F4F0E8] dark:hover:bg-[#162133]',
-                                        activeSection === 'cara-kerja'
+                                        activeSection === 'dampak'
                                             ? 'bg-[#F4F0E8] font-semibold text-[#1C2940] dark:bg-[#162133] dark:text-[#EBF0F7]'
                                             : 'text-[#5C6B80] dark:text-[#9FB0C7]',
                                     )}
                                 >
-                                    Cara Kerja
+                                    Mengapa SkinFit
                                 </a>
                                 <a
                                     href="#fitur"
@@ -330,7 +342,7 @@ export default function Welcome() {
                                             : 'text-[#5C6B80] dark:text-[#9FB0C7]',
                                     )}
                                 >
-                                    Fitur
+                                    Contoh Outfit
                                 </a>
                             </nav>
                         </div>
@@ -384,47 +396,56 @@ export default function Welcome() {
                 <main id="main-content">
                     <section
                         id="beranda"
-                        className="flex min-h-[calc(100svh-80px)] scroll-mt-20 flex-col justify-center bg-[#F4F0E8] py-12 lg:py-16 dark:bg-[#131D2E]"
+                        className="flex min-h-[calc(100svh-80px)] scroll-mt-20 flex-col justify-center bg-[#F4F0E8] py-8 lg:py-10 dark:bg-[#131D2E]"
                     >
-                        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-10 px-6 sm:px-10 lg:grid-cols-12 lg:gap-14 xl:px-20">
+                        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-8 px-5 sm:px-10 lg:grid-cols-12 lg:gap-12 xl:px-20">
                             <motion.div
                                 initial="hidden"
                                 animate="visible"
                                 variants={gridContainerVariants}
                                 className="lg:col-span-5"
                             >
-                                <motion.div variants={fadeUpVariants}>
-                                    <span className="inline-flex items-center gap-2 rounded-full border border-[#D8DEE6] bg-[#E9EDF2] px-4 py-1.5 text-xs font-semibold tracking-wide text-[#1C2940] dark:border-[#273752] dark:bg-[#1B283D] dark:text-[#EBF0F7]">
-                                        <Leaf
-                                            className="size-3.5 text-[#1C2940] dark:text-[#EBF0F7]"
-                                            aria-hidden="true"
-                                        />
-                                        Berpakaian Lebih Nyaman, Setiap Hari.
-                                    </span>
-                                </motion.div>
-
                                 <motion.h1
                                     variants={fadeUpVariants}
-                                    className="font-editorial-serif mt-6 text-[clamp(2.75rem,4.6vw,5rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-[#1C2940] dark:text-[#EBF0F7]"
+                                    className="font-editorial-serif text-[clamp(2.35rem,4.1vw,4.35rem)] leading-[1.06] font-semibold tracking-[-0.02em] text-[#1C2940] dark:text-[#EBF0F7]"
                                 >
-                                    Your Comfort,
+                                    Nyaman Dipakai,
                                     <br />
-                                    Your Style.
+                                    Yakin Melangkah.
                                 </motion.h1>
 
                                 <motion.p
                                     variants={fadeUpVariants}
-                                    className="mt-6 max-w-xl text-base leading-relaxed text-[#5C6B80] lg:text-lg dark:text-[#9FB0C7]"
+                                    className="mt-4 max-w-lg text-sm leading-relaxed text-[#5C6B80] sm:text-base lg:text-lg dark:text-[#9FB0C7]"
                                 >
-                                    <strong>SkinFit</strong> membantumu memilih
-                                    pakaian yang pas di kulit. Disusun dari
-                                    preferensi bahan, kondisi cuaca setempat,
-                                    dan kegiatan harianmu.
+                                    Asisten busana harian yang memadukan
+                                    kenyamanan kulitmu, karakter kain, dan cuaca
+                                    BMKG—agar kamu memilih baju lebih cepat dan
+                                    melangkah tanpa ragu.
                                 </motion.p>
 
                                 <motion.div
                                     variants={fadeUpVariants}
-                                    className="mt-9 flex flex-col gap-3.5 sm:flex-row sm:items-center"
+                                    className="mt-4 flex flex-wrap gap-2"
+                                >
+                                    {[
+                                        'Profil Kenyamanan',
+                                        'Panduan & Pencocokan Bahan',
+                                        'Prakiraan Cuaca BMKG',
+                                        'Perencana Outfit + Alasan Jelas',
+                                    ].map((pill) => (
+                                        <span
+                                            key={pill}
+                                            className="rounded-full border border-[#D8DEE6] bg-white/85 px-3 py-1 text-xs font-medium text-[#1C2940] dark:border-[#273752] dark:bg-[#1B283D] dark:text-[#EBF0F7]"
+                                        >
+                                            {pill}
+                                        </span>
+                                    ))}
+                                </motion.div>
+
+                                <motion.div
+                                    variants={fadeUpVariants}
+                                    className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center"
                                 >
                                     <Link
                                         href={
@@ -442,12 +463,12 @@ export default function Welcome() {
                                         </MorphButton>
                                     </Link>
 
-                                    <a href="#cara-kerja">
+                                    <a href="#dampak">
                                         <MorphButton
                                             variant="secondary"
                                             className="min-h-12 w-full px-7 text-[15px] sm:w-auto lg:min-h-[52px]"
                                         >
-                                            Pelajari Cara Kerja
+                                            Kenapa Ini Penting?
                                         </MorphButton>
                                     </a>
                                 </motion.div>
@@ -479,10 +500,10 @@ export default function Welcome() {
                             )}
                         >
                             <a
-                                href="#cara-kerja"
+                                href="#dampak"
                                 className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#5C6B80] transition-colors hover:text-[#1C2940] focus-visible:ring-2 focus-visible:ring-[#1C2940] focus-visible:outline-none dark:text-[#9FB0C7] dark:hover:text-[#EBF0F7]"
                             >
-                                <span>Gulir untuk mempelajari cara kerja</span>
+                                <span>Gulir untuk melihat dampaknya pada keseharianmu</span>
                                 <ArrowDown
                                     className="size-3.5"
                                     aria-hidden="true"
@@ -491,51 +512,127 @@ export default function Welcome() {
                         </div>
                     </section>
 
+                    {/* Section: Hook + Visual Flow Vertikal + 3 Pilar Riset Ringkas */}
                     <section
-                        id="cara-kerja"
-                        className="flex min-h-[82svh] scroll-mt-24 items-center bg-white py-24 lg:py-28 dark:bg-[#0F1725]"
+                        id="dampak"
+                        className="scroll-mt-24 border-t border-[#E6E1D6] bg-white py-14 sm:py-20 lg:py-24 dark:border-[#273752] dark:bg-[#0F1725]"
                     >
-                        <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-10 lg:px-14 xl:px-20">
+                        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-10 lg:px-14 xl:px-20">
+                            {/* Clear Visual Hook */}
                             <div className="max-w-2xl">
-                                <h2 className="font-editorial-serif text-[clamp(2rem,3vw,3.125rem)] leading-[1.12] font-semibold tracking-tight text-[#1C2940] dark:text-[#EBF0F7]">
-                                    Cara Kerja SkinFit untuk
+                                <h2 className="font-editorial-serif text-[clamp(1.75rem,2.75vw,2.75rem)] leading-[1.15] font-semibold tracking-tight text-[#1C2940] dark:text-[#EBF0F7]">
+                                    Nyaman di Kulit,
                                     <br className="hidden sm:block" />{' '}
-                                    Kenyamanan Berpakaian
+                                    Lebih Yakin Menjalani Hari
                                 </h2>
-                                <p className="mt-4 text-base leading-relaxed text-[#5C6B80] lg:text-lg dark:text-[#9FB0C7]">
-                                    Setiap saran outfit menyertakan alasan bahan,
-                                    potongan, dan kesesuaian cuaca hari itu.
+                                <p className="mt-2.5 text-sm leading-relaxed text-[#5C6B80] sm:text-base dark:text-[#9FB0C7]">
+                                    Satu tempat untuk mengecek karakter kain,
+                                    mencocokkan cuaca setempat, dan menyusun
+                                    outfit harian tanpa salah pilih.
                                 </p>
                             </div>
 
+                            {/* Visual Split: Gambar & Kain (Kiri) + Alur Vertikal Langkah 1-3 (Kanan) */}
+                            <div className="mt-8 grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+                                <div className="lg:col-span-5">
+                                    <div className="overflow-hidden rounded-3xl border border-[#E6E1D6] bg-[#F4F0E8] p-2.5 shadow-xs dark:border-[#273752] dark:bg-[#162133]">
+                                        <div className="aspect-[16/10] max-h-[260px] overflow-hidden rounded-2xl bg-muted sm:max-h-[300px]">
+                                            <img
+                                                src="/images/auth-showcase.webp"
+                                                alt="Ilustrasi pemilihan busana nyaman harian"
+                                                className="h-full w-full object-cover"
+                                                loading="lazy"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Vertical 3-Step Flow (never cramped horizontally on mobile/desktop) */}
+                                <div className="space-y-4 lg:col-span-7">
+                                    {[
+                                        {
+                                            num: '1',
+                                            title: 'Atur Profil Nyaman & Cuaca',
+                                            text: 'Tandai bahan yang membuatmu gerah atau gatal, lalu padukan dengan cuaca BMKG wilayahmu.',
+                                        },
+                                        {
+                                            num: '2',
+                                            title: 'Cek Karakter Kain Secara Jujur',
+                                            text: 'Lihat kehalusan serat, bobot, dan sirkulasi udara kain tanpa menebak data yang kosong.',
+                                        },
+                                        {
+                                            num: '3',
+                                            title: 'Pilih Outfit dengan Alasan Jelas',
+                                            text: 'Bandingkan opsi sesuai kegiatanmu, lalu simpan, ganti, atau tolak sesuai kendalimu.',
+                                        },
+                                    ].map((step) => (
+                                        <div
+                                            key={step.num}
+                                            className="flex items-start gap-4 rounded-2xl border border-[#E6E1D6] bg-[#FFFEFA] p-5 transition-colors hover:border-[#1C2940]/30 dark:border-[#273752] dark:bg-[#131D2E]"
+                                        >
+                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#1C2940] text-sm font-semibold text-white dark:bg-[#EBF0F7] dark:text-[#0F1725]">
+                                                {step.num}
+                                            </div>
+                                            <div>
+                                                <h3 className="font-editorial-serif text-lg font-semibold text-[#1C2940] dark:text-[#EBF0F7]">
+                                                    {step.title}
+                                                </h3>
+                                                <p className="mt-1 text-sm leading-relaxed text-[#5C6B80] dark:text-[#9FB0C7]">
+                                                    {step.text}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* 3 Concise Research-Backed Cards */}
                             <motion.div
                                 variants={gridContainerVariants}
                                 initial="hidden"
                                 whileInView="visible"
-                                viewport={{ once: true, amount: 0.22 }}
-                                className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-8"
+                                viewport={{ once: true, amount: 0.2 }}
+                                className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3 lg:gap-7"
                             >
-                                {APPROACH_FEATURES.map((feature) => {
-                                    const Icon = feature.icon;
+                                {WELLBEING_PILLARS.map((pillar) => {
+                                    const Icon = pillar.icon;
                                     return (
-                                        <motion.div
-                                            key={feature.title}
+                                        <motion.article
+                                            key={pillar.step}
                                             variants={fadeUpVariants}
-                                            className="editorial-card-elevation-hover rounded-2xl border border-[#E6E1D6] bg-[#F4F0E8] p-8 transition-all duration-300 lg:p-10 dark:border-[#273752] dark:bg-[#162133]"
+                                            className="editorial-card-elevation-hover flex flex-col justify-between rounded-2xl border border-[#E6E1D6] bg-[#F4F0E8]/60 p-6 transition-all duration-300 dark:border-[#273752] dark:bg-[#162133]"
                                         >
-                                            <div className="flex size-12 items-center justify-center rounded-xl border border-[#E6E1D6] bg-white text-[#1C2940] shadow-xs dark:border-[#273752] dark:bg-[#1E2C42] dark:text-[#EBF0F7]">
-                                                <Icon
-                                                    className="size-5"
-                                                    aria-hidden="true"
-                                                />
+                                            <div>
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#1C2940] shadow-2xs dark:bg-[#1E2C42] dark:text-[#EBF0F7]">
+                                                        {pillar.metric}
+                                                    </span>
+                                                    <Icon
+                                                        className="size-4 text-[#5C6B80] dark:text-[#9FB0C7]"
+                                                        aria-hidden="true"
+                                                    />
+                                                </div>
+
+                                                <h3 className="font-editorial-serif mt-4 text-lg font-semibold leading-snug text-[#1C2940] dark:text-[#EBF0F7]">
+                                                    {pillar.title}
+                                                </h3>
+                                                <p className="mt-2 text-sm leading-relaxed text-[#5C6B80] dark:text-[#9FB0C7]">
+                                                    {pillar.description}
+                                                </p>
                                             </div>
-                                            <h3 className="font-editorial-serif mt-6 text-xl font-semibold text-[#1C2940] lg:text-2xl dark:text-[#EBF0F7]">
-                                                {feature.title}
-                                            </h3>
-                                            <p className="mt-2.5 text-sm leading-relaxed text-[#5C6B80] lg:text-base dark:text-[#9FB0C7]">
-                                                {feature.description}
+
+                                            <p className="mt-4 border-t border-[#E6E1D6] pt-3 text-[11px] text-[#5C6B80] dark:border-[#273752] dark:text-[#9FB0C7]">
+                                                Sumber:{' '}
+                                                <a
+                                                    href={pillar.basisUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="font-medium text-[#1C2940] underline underline-offset-4 hover:opacity-80 dark:text-[#EBF0F7]"
+                                                >
+                                                    {pillar.basis}
+                                                </a>
                                             </p>
-                                        </motion.div>
+                                        </motion.article>
                                     );
                                 })}
                             </motion.div>
@@ -549,6 +646,53 @@ export default function Welcome() {
                     <Suspense fallback={<ShowcaseSkeleton />}>
                         <RecommendationShowcase />
                     </Suspense>
+
+                    {/* Closing Editorial CTA Band */}
+                    <section className="border-t border-[#E6E1D6] bg-white py-20 lg:py-24 dark:border-[#273752] dark:bg-[#0F1725]">
+                        <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-10 lg:px-14 xl:px-20">
+                            <div className="relative overflow-hidden rounded-3xl bg-[#1C2940] px-7 py-12 text-white shadow-sm sm:px-12 sm:py-16 dark:border dark:border-[#273752] dark:bg-[#162133]">
+                                <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
+                                    <div className="lg:col-span-8">
+                                        <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-white/90">
+                                            Smart Lifestyle &amp; Digital Wellbeing
+                                        </span>
+                                        <h2 className="font-editorial-serif mt-4 text-[clamp(1.85rem,3vw,2.85rem)] leading-[1.12] font-semibold tracking-tight text-white">
+                                            Mulai Hari Lebih Tenang,
+                                            <br className="hidden sm:block" />{' '}
+                                            Mulai dari Apa yang Kamu Kenakan.
+                                        </h2>
+                                        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base">
+                                            Susun profil kenyamananmu dalam hitungan
+                                            menit, bandingkan atribut kain secara
+                                            terbuka, dan temukan kombinasi pakaian
+                                            yang sesuai dengan cuacamu hari ini.
+                                        </p>
+                                    </div>
+
+                                    <div className="flex flex-col gap-3 sm:flex-row lg:col-span-4 lg:justify-end">
+                                        <Link
+                                            href={
+                                                isAuthenticated
+                                                    ? dashboard().url
+                                                    : register().url
+                                            }
+                                            prefetch="hover"
+                                            viewTransition
+                                        >
+                                            <MorphButton
+                                                variant="secondary"
+                                                className="min-h-12 w-full border-white bg-white px-7 text-[15px] text-[#1C2940] hover:bg-[#F4F0E8] sm:w-auto"
+                                            >
+                                                {isAuthenticated
+                                                    ? 'Buka Dashboard'
+                                                    : 'Susun Profil Sekarang'}
+                                            </MorphButton>
+                                        </Link>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
                 </main>
 
                 <SiteFooter />

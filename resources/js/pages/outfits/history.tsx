@@ -226,16 +226,6 @@ export default function OutfitHistory({ outfits }: Props) {
                                                     </>
                                                 )}
                                             </div>
-
-                                            {item.has_missing_data && (
-                                                <div className="flex items-center gap-1 pt-1 text-[11px] text-amber-600 dark:text-amber-400">
-                                                    <AlertCircle className="h-3 w-3" />
-                                                    <span>
-                                                        Memiliki data bahan yang
-                                                        belum lengkap
-                                                    </span>
-                                                </div>
-                                            )}
                                         </div>
 
                                         <div className="flex items-center gap-2 sm:self-center">

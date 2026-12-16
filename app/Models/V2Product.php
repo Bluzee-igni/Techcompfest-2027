@@ -16,6 +16,7 @@ class V2Product extends Model
         'source_url',
         'product_name',
         'category',
+        'target_gender',
         'subcategory',
         'brand',
         'price_amount',

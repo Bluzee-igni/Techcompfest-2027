@@ -54,7 +54,22 @@ class OutfitHistoryController extends Controller
                         ];
                     }),
                     'reasons_count' => count($outfit->recommendation_reasons ?? []),
-                    'has_missing_data' => ! empty($outfit->missing_data),
+                    'has_missing_data' => collect($outfit->missing_data ?? [])->contains(function ($entry): bool {
+                        $text = is_string($entry)
+                            ? $entry
+                            : (is_array($entry) ? (string) ($entry['message'] ?? $entry['field'] ?? '') : '');
+                        $lower = strtolower(trim($text));
+                        if ($lower === '') {
+                            return false;
+                        }
+
+                        return ! str_contains($lower, 'fit_type')
+                            && ! str_contains($lower, 'atribut potongan')
+                            && ! str_contains($lower, 'informasi harga')
+                            && ! str_contains($lower, 'mata uang')
+                            && ! str_contains($lower, 'price_')
+                            && $lower !== 'brand';
+                    }),
                     'feedback' => $outfit->feedback ? [
                         'id' => $outfit->feedback->id,
                         'comfort_status' => $outfit->feedback->comfort_status,

@@ -96,6 +96,7 @@ export interface ComfortProfile {
     strict_exclude_all_layers?: boolean;
     notes?: string | null;
     default_region_code?: string | null;
+    catalog_scope?: 'all' | 'unisex';
 }
 
 // ============================================================

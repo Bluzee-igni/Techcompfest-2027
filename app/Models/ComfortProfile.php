@@ -27,6 +27,7 @@ class ComfortProfile extends Model
         'strict_exclude_all_layers',
         'notes',
         'default_region_code',
+        'catalog_scope',
     ];
 
     /**

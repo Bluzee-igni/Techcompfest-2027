@@ -391,7 +391,7 @@ export default function PlannerV2({
                     <Card className="rounded-2xl md:col-span-1">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-1.5 text-sm font-semibold">
-                                <MapPin className="h-4 w-4 text-primary" /> 1. Lokasi &amp; Cuaca
+                                <MapPin className="h-4 w-4 text-primary" /> Lokasi &amp; Cuaca
                             </CardTitle>
                             <CardDescription className="text-xs">
                                 Otomatis memakai wilayah default profilmu, bisa diganti kapan saja:
@@ -474,7 +474,7 @@ export default function PlannerV2({
                     <Card className="rounded-2xl md:col-span-2">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-1.5 text-sm font-semibold">
-                                <Briefcase className="h-4 w-4 text-primary" /> 2. Aktivitasmu Hari Ini
+                                <Briefcase className="h-4 w-4 text-primary" /> Aktivitasmu Hari Ini
                             </CardTitle>
                             <CardDescription className="text-xs">
                                 Pilih agenda utama agar potongan dan bahan lebih sesuai:
@@ -621,7 +621,7 @@ export default function PlannerV2({
                                 const otherSaving = saveState.status === 'saving' && saveState.outfitIndex !== index;
 
                                 return (
-                                    <Card key={index} className="overflow-hidden rounded-2xl border border-border/90 shadow-xs">
+                                    <Card key={index} className="gap-0 overflow-hidden rounded-2xl border border-border/90 p-0 shadow-xs">
                                         {/* Card Header */}
                                         <div className="flex flex-col gap-2 border-b border-border/60 bg-muted/30 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                                             <div className="flex flex-wrap items-baseline gap-2.5">
@@ -659,17 +659,11 @@ export default function PlannerV2({
                                                     )}
                                                 </Button>
                                                 {isSavedThis ? (
-                                                    <div className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
-                                                        <CheckCircle className="h-4 w-4" />
-                                                        <span className="text-xs font-medium">
-                                                            {saveState.isDuplicate ? 'Sudah tersimpan' : 'Tersimpan!'}
-                                                        </span>
-                                                        <Link href={`/outfits/${saveState.outfitId}`}>
-                                                            <Button size="sm" variant="outline" className="h-7 text-xs">
-                                                                Lihat Detail
-                                                            </Button>
-                                                        </Link>
-                                                    </div>
+                                                    <Link href={`/outfits/${saveState.outfitId}`}>
+                                                        <Button size="sm" variant="outline" className="h-8 text-xs text-foreground">
+                                                            Lihat Detail
+                                                        </Button>
+                                                    </Link>
                                                 ) : (
                                                     <Button
                                                         size="sm"
@@ -729,13 +723,13 @@ export default function PlannerV2({
                                                             className="flex flex-col justify-between space-y-2.5 rounded-xl border border-border/70 bg-card p-3"
                                                         >
                                                             <div className="space-y-2.5">
-                                                                {/* Product image with clean open-source swatch fallback */}
-                                                                <div className="relative h-36 w-full overflow-hidden rounded-lg bg-muted/40">
+                                                                {/* Product image: uniform 3:4 portrait frame with object-contain so full garment is visible without cropping */}
+                                                                <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg bg-secondary/45 p-2">
                                                                     {product.image_urls && product.image_urls.length > 0 ? (
                                                                         <img
                                                                             src={product.image_urls[0]}
                                                                             alt={product.product_name}
-                                                                            className="h-full w-full object-cover"
+                                                                            className="h-full w-full object-contain"
                                                                             loading="lazy"
                                                                             onError={(e) => {
                                                                                 const target = e.currentTarget;
@@ -763,7 +757,7 @@ export default function PlannerV2({
                                                                                         : '/images/materials/cotton-combed.webp'
                                                                             }
                                                                             alt={`Tekstur kategori ${product.category}`}
-                                                                            className="h-full w-full object-cover opacity-85"
+                                                                            className="h-full w-full rounded-md object-cover opacity-85"
                                                                             loading="lazy"
                                                                         />
                                                                     )}

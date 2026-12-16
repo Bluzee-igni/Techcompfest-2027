@@ -79,6 +79,7 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
             ),
             notes: profile?.notes ?? '',
             default_region_code: profile?.default_region_code ?? '',
+            catalog_scope: (profile?.catalog_scope ?? 'all') as 'all' | 'unisex',
         });
 
     const triggerOptions: {
@@ -468,6 +469,36 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                                         Sirkulasi Standar (Seimbang)
                                     </option>
                                 </select>
+                            </div>
+
+                            <div className="space-y-2 border-t pt-4">
+                                <Label
+                                    htmlFor="catalog_scope"
+                                    className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                                >
+                                    Katalog pakaian yang ditampilkan
+                                </Label>
+                                <select
+                                    id="catalog_scope"
+                                    value={data.catalog_scope}
+                                    onChange={(e) =>
+                                        setData(
+                                            'catalog_scope',
+                                            e.target.value as 'all' | 'unisex',
+                                        )
+                                    }
+                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden sm:max-w-sm"
+                                >
+                                    <option value="all">
+                                        Semua (wanita dan unisex)
+                                    </option>
+                                    <option value="unisex">
+                                        Unisex saja
+                                    </option>
+                                </select>
+                                <p className="text-xs text-muted-foreground">
+                                    Katalog pria khusus belum tersedia.
+                                </p>
                             </div>
                         </CardContent>
                     </Card>

@@ -253,21 +253,21 @@ export default function OutfitShow({ outfit }: Props) {
                                             {OUTFIT_TYPE_LABELS[outfit.v2_context.outfit_type] ?? outfit.v2_context.outfit_type.replace(/_/g, ' ')}
                                         </div>
                                     )}
-                                    <div className="grid gap-3 sm:grid-cols-2">
+                                    <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
                                         {outfit.v2_products.map((product) => (
                                             <div key={product.product_id} className="rounded-xl border border-border/70 bg-card p-4 space-y-3">
                                                 {product.image_urls && product.image_urls.length > 0 ? (
-                                                    <div className="relative h-32 w-full overflow-hidden rounded-lg bg-muted/30">
+                                                    <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg bg-secondary/45 p-2">
                                                         <img
                                                             src={product.image_urls[0]}
                                                             alt={product.product_name}
-                                                            className="h-full w-full object-cover"
+                                                            className="h-full w-full object-contain"
                                                             loading="lazy"
                                                             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                                         />
                                                     </div>
                                                 ) : (
-                                                    <div className="flex h-20 items-center justify-center rounded-lg bg-muted/30">
+                                                    <div className="flex aspect-[3/4] w-full items-center justify-center rounded-lg bg-secondary/45">
                                                         <Package className="h-8 w-8 text-muted-foreground/40" />
                                                     </div>
                                                 )}

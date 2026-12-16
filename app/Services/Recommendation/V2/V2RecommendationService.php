@@ -66,6 +66,22 @@ class V2RecommendationService
             $overrides['exclude_product_ids'] ?? [],
             static fn ($id): bool => is_string($id) && trim($id) !== ''
         )));
+
+        // Persistent hard-blacklist: never re-surface items the user explicitly rejected, disliked, or replaced
+        if ($user !== null && ! $isBaseline && V2Product::count() > 20) {
+            $persistedRejectedIds = \App\Models\RecommendationInteraction::query()
+                ->where('user_id', $user->id)
+                ->whereIn('interaction_type', ['rejected', 'disliked', 'replaced'])
+                ->latest('id')
+                ->limit(100)
+                ->pluck('item_identifier')
+                ->filter(static fn ($id): bool => is_string($id) && trim($id) !== '')
+                ->all();
+
+            if (! empty($persistedRejectedIds)) {
+                $excludeProductIds = array_values(array_unique(array_merge($excludeProductIds, $persistedRejectedIds)));
+            }
+        }
         $requestedCategory = $overrides['category'] ?? null;
         if (is_string($requestedCategory)) {
             $normCat = strtolower(trim($requestedCategory));
@@ -854,6 +870,9 @@ class V2RecommendationService
 
             if (! empty($excludeProductIds)) {
                 $q->whereNotIn('product_id', $excludeProductIds);
+            }
+            if (($profile?->catalog_scope ?? 'all') === 'unisex') {
+                $q->where('target_gender', 'unisex');
             }
             if ($strictPriceFilter && $maxPrice !== null) {
                 $q->whereNotNull('price_amount')

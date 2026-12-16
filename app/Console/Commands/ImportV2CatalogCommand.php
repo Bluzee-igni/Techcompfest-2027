@@ -138,6 +138,12 @@ class ImportV2CatalogCommand extends Command
             $eligibilityCounts[$elig] = ($eligibilityCounts[$elig] ?? 0) + 1;
 
             $formal = $rec['material_provenance']['formal_verification'] ?? [];
+            $rawTargetGender = is_string($rec['target_gender'] ?? null)
+                ? strtolower(trim((string) $rec['target_gender']))
+                : '';
+            $targetGender = in_array($rawTargetGender, ['women', 'unisex', 'men'], true)
+                ? $rawTargetGender
+                : 'women';
 
             $productRows[] = [
                 'product_id' => $productId,
@@ -145,6 +151,7 @@ class ImportV2CatalogCommand extends Command
                 'source_url' => $rec['source_url'] ?? '',
                 'product_name' => $rec['product_name'] ?? '',
                 'category' => $rec['category'] ?? null,
+                'target_gender' => $targetGender,
                 'subcategory' => $rec['subcategory'] ?? null,
                 'brand' => $rec['brand'] ?? null,
                 'price_amount' => $rec['price_amount'] ?? null,
@@ -179,6 +186,7 @@ class ImportV2CatalogCommand extends Command
                 'source_url',
                 'product_name',
                 'category',
+                'target_gender',
                 'subcategory',
                 'brand',
                 'price_amount',

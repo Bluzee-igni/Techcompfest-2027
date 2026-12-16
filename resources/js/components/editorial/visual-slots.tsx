@@ -20,7 +20,7 @@ export function HeroVisualSlot({ className }: SlotProps) {
             <LazyImage
                 src="/images/hero-showcase.webp"
                 alt="Pratinjau kombinasi busana katun dan linen lembut"
-                aspectClass="aspect-[5/4] min-h-[340px] sm:min-h-[420px] lg:min-h-[500px] xl:min-h-[540px]"
+                aspectClass="aspect-[16/11] max-h-[250px] sm:max-h-[320px] lg:max-h-[390px] xl:max-h-[420px]"
                 priority
                 className="rounded-3xl bg-white dark:bg-[#162133]"
                 fallback={
