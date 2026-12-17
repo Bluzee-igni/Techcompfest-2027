@@ -1,0 +1,12 @@
+python_weight,laravel_weight,ranking,top_product
+0.0,1.0,P-B > P-D > P-C > P-E > P-A,P-B
+0.1,0.9,P-B > P-D > P-C > P-E > P-A,P-B
+0.2,0.8,P-B > P-C > P-D > P-E > P-A,P-B
+0.3,0.7,P-B > P-C > P-D > P-E > P-A,P-B
+0.4,0.6,P-B > P-C > P-D > P-A > P-E,P-B
+0.5,0.5,P-C > P-B > P-A > P-D > P-E,P-C
+0.6,0.4,P-C > P-B > P-A > P-D > P-E,P-C
+0.7,0.3,P-C > P-A > P-B > P-E > P-D,P-C
+0.8,0.2,P-C > P-A > P-B > P-E > P-D,P-C
+0.9,0.1,P-C > P-A > P-B > P-E > P-D,P-C
+1.0,0.0,P-A > P-C > P-B > P-E > P-D,P-A

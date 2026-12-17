@@ -21,6 +21,7 @@ interface OutfitCarouselProps {
     selectedActivity: string;
     activityLabel: string;
     resetKey: string;
+    onInspectOutfit?: (rec: V2RecommendationItem, index: number) => void;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -43,6 +44,7 @@ export function OutfitCarousel({
     selectedActivity,
     activityLabel,
     resetKey,
+    onInspectOutfit,
 }: OutfitCarouselProps) {
     const items = recommendations.slice(0, 5);
     const [currentIndex, setCurrentIndex] = useState(0);
@@ -337,17 +339,33 @@ export function OutfitCarousel({
                                                         Lihat Bahan
                                                     </Button>
                                                 </Link>
-                                                <Link
-                                                    href={`/planner/v2?activity=${selectedActivity}`}
-                                                    className="flex-1"
-                                                >
+                                                {onInspectOutfit ? (
                                                     <Button
+                                                        type="button"
                                                         size="sm"
-                                                        className="w-full rounded-xl"
+                                                        className="flex-1 rounded-xl"
+                                                        onClick={() =>
+                                                            onInspectOutfit(
+                                                                rec,
+                                                                index,
+                                                            )
+                                                        }
                                                     >
-                                                        Coba di Rencana
+                                                        Lihat Lebih Detail
                                                     </Button>
-                                                </Link>
+                                                ) : (
+                                                    <Link
+                                                        href={`/planner/v2?activity=${selectedActivity}`}
+                                                        className="flex-1"
+                                                    >
+                                                        <Button
+                                                            size="sm"
+                                                            className="w-full rounded-xl"
+                                                        >
+                                                            Lihat Lebih Detail
+                                                        </Button>
+                                                    </Link>
+                                                )}
                                             </div>
                                         </CardContent>
                                     </Card>

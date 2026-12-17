@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -19,7 +19,16 @@ import {
 } from 'lucide-react';
 import { generate as generateV2Route } from '@/routes/outfits/v2';
 import type { Auth } from '@/types';
-import type { Region, V2RecommendationResponse } from '@/types/skin-aware';
+import type {
+    Region,
+    SuitableActivity,
+    V2RecommendationItem,
+    V2RecommendationResponse,
+} from '@/types/skin-aware';
+import {
+    CUSTOMIZE_OPTION_STORAGE_KEY,
+    type CustomizeSessionPayload,
+} from './outfits/customize-v2';
 
 type ProfileSummary = {
     trigger_preferences: string[];
@@ -213,6 +222,37 @@ export default function Dashboard({
         });
         setReloadNonce((n) => n + 1);
     }, [cacheKey]);
+
+    const handleInspectOutfit = useCallback(
+        (rec: V2RecommendationItem, index: number) => {
+            if (!activeRecommendationData || typeof window === 'undefined') {
+                return;
+            }
+            const activeRegionCode =
+                activeRecommendationData.region_code ??
+                defaultRegion?.adm4_code ??
+                '33.74.10.1001';
+            const payload: CustomizeSessionPayload = {
+                option: rec,
+                v2Data: activeRecommendationData,
+                regionCode: activeRegionCode,
+                activity: selectedActivity as SuitableActivity,
+                optionIndex: index,
+            };
+            try {
+                window.sessionStorage.setItem(
+                    CUSTOMIZE_OPTION_STORAGE_KEY,
+                    JSON.stringify(payload),
+                );
+            } catch {
+                // Ignore storage quota errors.
+            }
+            router.visit(
+                `/planner/v2/customize?activity=${encodeURIComponent(selectedActivity)}&region_code=${encodeURIComponent(activeRegionCode)}&from=dashboard`,
+            );
+        },
+        [activeRecommendationData, defaultRegion?.adm4_code, selectedActivity],
+    );
 
     const dismissOnboarding = () => {
         localStorage.setItem(DISMISS_KEY, '1');
@@ -587,6 +627,7 @@ export default function Dashboard({
                                     selectedActivity={selectedActivity}
                                     activityLabel={activeActivityLabel}
                                     resetKey={cacheKey}
+                                    onInspectOutfit={handleInspectOutfit}
                                 />
                             </motion.div>
                         ) : activeRecommendationData?.status === 'empty' ? (

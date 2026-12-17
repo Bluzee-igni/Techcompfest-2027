@@ -1,0 +1,11 @@
+user_id,material,positive_count,negative_count,days_since_last_interaction,total_evidence,positive_ratio,negative_ratio,tier,eligible_for_python_bucket
+U001,Cotton,8,1,5,9,0.8888888888888888,0.1111111111111111,Strong positive,True
+U001,Linen,5,0,10,5,1.0,0.0,Strong positive,True
+U001,Polyester,1,5,3,6,0.16666666666666666,0.8333333333333334,Strong negative,True
+U001,Nylon,2,3,20,5,0.4,0.6,Weak,False
+U001,Rayon,1,1,2,2,0.5,0.5,Insufficient,False
+U002,Cotton,3,0,140,3,1.0,0.0,Stale,False
+U002,Linen,4,1,15,5,0.8,0.2,Strong positive,True
+U002,Wool,0,5,12,5,0.0,1.0,Strong negative,True
+U003,Denim,6,2,30,8,0.75,0.25,Weak,False
+U003,Silk,2,0,7,2,1.0,0.0,Insufficient,False

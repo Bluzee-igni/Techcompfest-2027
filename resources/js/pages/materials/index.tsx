@@ -433,26 +433,32 @@ export default function MaterialsIndex({
                                         </div>
 
                                         {/* Soft Blue Gray Explanation Box */}
-                                        {activeMaterial.evaluation.reasons.length > 0 && (
-                                            <div className="space-y-1.5 rounded-xl bg-secondary/80 p-3.5 text-xs">
-                                                <span className="block font-semibold text-foreground">
-                                                    Mengapa bahan ini sesuai atau perlu diperhatikan?
-                                                </span>
-                                                <ul className="space-y-1 text-muted-foreground">
-                                                    {activeMaterial.evaluation.reasons.map((r, rIdx) => (
-                                                        <li key={rIdx} className="leading-relaxed">
-                                                            &bull; {r}
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            </div>
-                                        )}
+                                        {(() => {
+                                            const displayReasons = activeMaterial.evaluation.reasons.filter(
+                                                (r) => !(activeMaterial.evaluation.has_source_conflict && /^catatan konflik sumber:/i.test(r)),
+                                            );
+                                            if (displayReasons.length === 0) return null;
+                                            return (
+                                                <div className="space-y-1.5 rounded-xl bg-secondary/80 p-3.5 text-xs">
+                                                    <span className="block font-semibold text-foreground">
+                                                        Mengapa bahan ini sesuai atau perlu diperhatikan?
+                                                    </span>
+                                                    <ul className="space-y-1 text-muted-foreground">
+                                                        {displayReasons.map((r, rIdx) => (
+                                                            <li key={rIdx} className="leading-relaxed">
+                                                                &bull; {r}
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            );
+                                        })()}
 
                                         {activeMaterial.evaluation.has_source_conflict && (
                                             <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300">
                                                 <div className="flex items-center gap-1.5 font-semibold">
                                                     <AlertTriangle className="h-3.5 w-3.5" />
-                                                    Penanda Konflik Sumber:
+                                                    Perlu Diketahui (Perbedaan Referensi)
                                                 </div>
                                                 <p className="text-[11px] leading-relaxed">
                                                     {activeMaterial.evaluation.source_conflict_note ||

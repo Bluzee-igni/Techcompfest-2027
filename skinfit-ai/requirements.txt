@@ -1,0 +1,6 @@
+# Runtime dependencies only (Vercel Python Function).
+# Versions mirror pyproject.toml project dependencies; uvicorn excluded
+# (Vercel serves the ASGI app directly), plus no etl/evaluation/dev groups.
+fastapi>=0.115.0,<1.0.0
+pydantic>=2.10.0,<3.0.0
+pydantic-settings>=2.7.0,<3.0.0

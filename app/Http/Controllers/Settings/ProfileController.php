@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\Region;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,9 +20,26 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+        $comfortProfile = $user->comfortProfile()->first();
+        $cityName = $comfortProfile?->default_region_code
+            ? Region::where('adm4_code', $comfortProfile->default_region_code)->value('city_name')
+            : null;
+
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'comfortSummary' => [
+                'has_profile' => $comfortProfile !== null,
+                'city_name' => $cityName,
+                'trigger_preferences' => $comfortProfile?->trigger_preferences ?? [],
+                'fit_preferences' => $comfortProfile?->fit_preferences ?? [],
+                'preferred_materials' => $comfortProfile?->preferred_materials ?? [],
+                'avoided_materials' => $comfortProfile?->avoided_materials ?? [],
+                'catalog_scope' => $comfortProfile?->catalog_scope ?? 'all',
+                'saved_outfits_count' => $user->outfits()->count(),
+                'checkins_count' => $user->feedback()->count(),
+            ],
         ]);
     }
 

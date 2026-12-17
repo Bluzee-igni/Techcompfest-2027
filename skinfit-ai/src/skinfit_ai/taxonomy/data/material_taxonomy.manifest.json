@@ -1,0 +1,28 @@
+{
+  "baseline": {
+    "laravel_branch": "feat/data-normalization",
+    "laravel_commit": "3ef5047e39e21ffe109ae8fcff92845dd6cc5858",
+    "source_blobs": {
+      "app/Services/Normalization/MaterialTextNormalizer.php": "c771734c94147bb2ba5be6e04502bc2527ae5a49",
+      "app/Services/Recommendation/V2/V2MaterialMatcher.php": "9ff31b504304dc3e13a86afd92651f4e99637088",
+      "config/material_aliases.php": "89e694c202f61e643c0916ea14a2c45a15e480e6",
+      "data-pipeline/mappings.py": "fcc5476229e73db9a1a60dcad3b66aefb84c0f15"
+    }
+  },
+  "entry_counts": {
+    "aliases_en": 24,
+    "aliases_id": 8,
+    "canonical_taxonomy": 50,
+    "decompositions": 8,
+    "material_class_map": 55,
+    "material_classes": 9,
+    "non_fiber_materials": 12,
+    "uncertain_canonical_decompositions": 2,
+    "uncertain_terms": 5
+  },
+  "file": "material_taxonomy.json",
+  "manifest_schema": "skinfit_material_taxonomy_manifest_v1",
+  "ownership": "laravel",
+  "sha256": "a3db3d9b92cb66e6699379697ea9860eb8f0376ee678d1da88db2c615061a130",
+  "taxonomy_version": "1.0.0"
+}

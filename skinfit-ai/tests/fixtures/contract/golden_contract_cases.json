@@ -1,0 +1,173 @@
+{
+  "version": "stage-4.2-golden-1",
+  "description": "Golden contract fixtures (synthetic ids only). Kinds: ranked (engine direct), http_error (via TestClient), validation_error (schema rejects). Scores are the documented v1 heuristic; percentage/modifiers are transport-only in v1.",
+  "cases": [
+    {
+      "id": "01-single-material-preferred-match",
+      "purpose": "One-material candidate matching a preferred material ranks first with boost.",
+      "request": {
+        "allowed_product_ids": ["golden-a", "golden-b"],
+        "inline_candidates": [
+          {"product_id": "golden-a", "category": "top", "materials": [{"raw_label": "Cotton", "canonical_material": "cotton", "material_class": "fiber"}]},
+          {"product_id": "golden-b", "category": "top", "materials": [{"raw_label": "Wool", "canonical_material": "wool", "material_class": "fiber"}]}
+        ],
+        "preferences": {"preferred_materials": ["cotton"], "avoided_materials": []}
+      },
+      "expect": {"kind": "ranked", "order": ["golden-a", "golden-b"], "scores": {"golden-a": 0.8, "golden-b": 0.5}, "reasons": {"golden-a": ["preferred_material_match"]}}
+    },
+    {
+      "id": "02-multi-material-candidate",
+      "purpose": "Candidate with several materials matches via any resolved component.",
+      "request": {
+        "allowed_product_ids": ["golden-mix", "golden-wool"],
+        "inline_candidates": [
+          {"product_id": "golden-wool", "materials": [{"raw_label": "Wool"}]},
+          {"product_id": "golden-mix", "materials": [{"raw_label": "Cotton"}, {"raw_label": "Wool"}]}
+        ],
+        "preferences": {"preferred_materials": ["cotton"], "avoided_materials": []}
+      },
+      "expect": {"kind": "ranked", "order": ["golden-mix", "golden-wool"], "scores": {"golden-mix": 0.8}}
+    },
+    {
+      "id": "03-percentage-composition-transported-not-scored",
+      "purpose": "Percentage validates (0..100) and is transported. Stage 7 update: the experimental engine now scales the preferred boost by relative composition share (cotton 80/100 -> 0.5 + 0.30*0.8 = 0.74); order unchanged. Id retained for cross-repository harness stability.",
+      "request": {
+        "allowed_product_ids": ["golden-pct", "golden-wool"],
+        "inline_candidates": [
+          {"product_id": "golden-pct", "materials": [
+            {"raw_label": "Cotton", "canonical_material": "cotton", "percentage": 80.0},
+            {"raw_label": "Wool", "canonical_material": "wool", "percentage": 20.0}
+          ]},
+          {"product_id": "golden-wool", "materials": [{"raw_label": "Wool", "percentage": 100.0}]}
+        ],
+        "preferences": {"preferred_materials": ["cotton"], "avoided_materials": []}
+      },
+      "expect": {"kind": "ranked", "order": ["golden-pct", "golden-wool"], "scores": {"golden-pct": 0.74}}
+    },
+    {
+      "id": "04-multiple-sections-flattened-by-sender",
+      "purpose": "Sender flattens Laravel sections (lining/body) into one materials list; Python sees the merged list.",
+      "request": {
+        "allowed_product_ids": ["golden-sections", "golden-linen"],
+        "inline_candidates": [
+          {"product_id": "golden-sections", "materials": [{"raw_label": "Cotton"}, {"raw_label": "Linen"}]},
+          {"product_id": "golden-linen", "materials": [{"raw_label": "Linen"}]}
+        ],
+        "preferences": {"preferred_materials": ["cotton"], "avoided_materials": []}
+      },
+      "expect": {"kind": "ranked", "order": ["golden-sections", "golden-linen"]}
+    },
+    {
+      "id": "05-material-unknown",
+      "purpose": "Unresolvable material never counts as a match and is penalized, with reason.",
+      "request": {
+        "allowed_product_ids": ["golden-unknown"],
+        "inline_candidates": [{"product_id": "golden-unknown", "materials": [{"raw_label": "Unobtanium"}]}],
+        "preferences": {"preferred_materials": ["cotton"], "avoided_materials": []}
+      },
+      "expect": {"kind": "ranked", "order": ["golden-unknown"], "scores": {"golden-unknown": 0.3}, "reasons": {"golden-unknown": ["material_unknown"]}}
+    },
+    {
+      "id": "06-partially-resolved-materials",
+      "purpose": "Known preferred component boosts; unknown remainder flagged without penalty.",
+      "request": {
+        "allowed_product_ids": ["golden-partial"],
+        "inline_candidates": [{"product_id": "golden-partial", "materials": [{"raw_label": "Cotton"}, {"raw_label": "Unobtanium"}]}],
+        "preferences": {"preferred_materials": ["cotton"], "avoided_materials": []}
+      },
+      "expect": {"kind": "ranked", "order": ["golden-partial"], "scores": {"golden-partial": 0.8}, "reasons": {"golden-partial": ["partial_material_unknown", "preferred_material_match"]}}
+    },
+    {
+      "id": "07-preferred-alias-raw-only",
+      "purpose": "Raw-label-only candidate (Indonesian alias) resolves to canonical and matches.",
+      "request": {
+        "allowed_product_ids": ["golden-alias"],
+        "inline_candidates": [{"product_id": "golden-alias", "materials": [{"raw_label": "Katun"}]}],
+        "preferences": {"preferred_materials": ["cotton"], "avoided_materials": []}
+      },
+      "expect": {"kind": "ranked", "order": ["golden-alias"], "scores": {"golden-alias": 0.8}}
+    },
+    {
+      "id": "08-avoided-material-exclusion",
+      "purpose": "Hard constraint: avoided-match candidate is excluded regardless of preference score.",
+      "request": {
+        "allowed_product_ids": ["golden-cotton", "golden-wool"],
+        "inline_candidates": [
+          {"product_id": "golden-wool", "materials": [{"raw_label": "Wool"}]},
+          {"product_id": "golden-cotton", "materials": [{"raw_label": "Cotton"}]}
+        ],
+        "preferences": {"preferred_materials": ["cotton", "wool"], "avoided_materials": ["wool"]}
+      },
+      "expect": {"kind": "ranked", "order": ["golden-cotton"]}
+    },
+    {
+      "id": "09-missing-material-data-neutral",
+      "purpose": "Candidate without materials stays neutral (never treated as match) with reason.",
+      "request": {
+        "allowed_product_ids": ["golden-cotton", "golden-none"],
+        "inline_candidates": [
+          {"product_id": "golden-none"},
+          {"product_id": "golden-cotton", "materials": [{"raw_label": "Cotton"}]}
+        ],
+        "preferences": {"preferred_materials": ["cotton"], "avoided_materials": []}
+      },
+      "expect": {"kind": "ranked", "order": ["golden-cotton", "golden-none"], "scores": {"golden-none": 0.5}, "reasons": {"golden-none": ["missing_material_data"]}}
+    },
+    {
+      "id": "10-empty-ranking-result",
+      "purpose": "All candidates avoided -> 200 with empty ranked list (not an error).",
+      "request": {
+        "allowed_product_ids": ["golden-wool"],
+        "inline_candidates": [{"product_id": "golden-wool", "materials": [{"raw_label": "Wool"}]}],
+        "preferences": {"preferred_materials": [], "avoided_materials": ["wool"]}
+      },
+      "expect": {"kind": "ranked", "order": []}
+    },
+    {
+      "id": "11-category-nullable",
+      "purpose": "Category omitted (nullable in Laravel) remains valid; engine is neutral.",
+      "request": {
+        "allowed_product_ids": ["golden-nocat"],
+        "inline_candidates": [{"product_id": "golden-nocat", "materials": [{"raw_label": "Cotton"}]}]
+      },
+      "expect": {"kind": "ranked", "order": ["golden-nocat"], "scores": {"golden-nocat": 0.5}}
+    },
+    {
+      "id": "12-taxonomy-version-mismatch",
+      "purpose": "Pinned taxonomy version differs from loaded taxonomy -> HTTP 409.",
+      "request": {
+        "allowed_product_ids": ["golden-a"],
+        "inline_candidates": [{"product_id": "golden-a", "materials": [{"raw_label": "Cotton"}]}],
+        "expected_taxonomy_version": "9.9.9"
+      },
+      "expect": {"kind": "http_error", "status": 409, "code": "taxonomy_version_mismatch"}
+    },
+    {
+      "id": "13-invalid-product-id-too-long",
+      "purpose": "Product ID longer than the contract limit (255) is rejected at schema level. NOTE: id below is generated by the test to exceed the limit.",
+      "request": {
+        "allowed_product_ids": ["golden-a"],
+        "inline_candidates": [{"product_id": "PLACEHOLDER_TOO_LONG", "materials": [{"raw_label": "Cotton"}]}]
+      },
+      "expect": {"kind": "validation_error"}
+    },
+    {
+      "id": "14-invalid-material-percentage",
+      "purpose": "Percentage outside 0..100 is rejected at schema level.",
+      "request": {
+        "allowed_product_ids": ["golden-a"],
+        "inline_candidates": [{"product_id": "golden-a", "materials": [{"raw_label": "Cotton", "percentage": 101.0}]}]
+      },
+      "expect": {"kind": "validation_error"}
+    },
+    {
+      "id": "15-candidate-not-in-allowed",
+      "purpose": "Inline candidate outside allowed_product_ids -> HTTP 422 candidate_not_allowed.",
+      "request": {
+        "allowed_product_ids": ["golden-allowed"],
+        "inline_candidates": [{"product_id": "golden-intruder", "materials": [{"raw_label": "Cotton"}]}]
+      },
+      "expect": {"kind": "http_error", "status": 422, "code": "candidate_not_allowed"}
+    }
+  ]
+}

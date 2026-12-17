@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "synthetic": true,
+    "description": "Synthetic extraction-shaped sample (pseudonyms only). Not real user data.",
+    "pseudonymization": "hmac-sha256-truncated-32",
+    "schema_version": "evidence-export-1",
+    "provenance": "synthetic-fixture"
+  },
+  "records": [
+    {
+      "user_id": "u_a2deb32852f3d9713bb4ea08b154b562",
+      "item_id": "synthetic-prod-a",
+      "interaction_type": "liked",
+      "timestamp": "2026-01-01T10:00:00+00:00",
+      "event_id": "e_1fc03d82275e117ed0228d3eaf44194b"
+    },
+    {
+      "user_id": "u_a2deb32852f3d9713bb4ea08b154b562",
+      "item_id": "synthetic-prod-a",
+      "interaction_type": "replaced",
+      "timestamp": "2026-01-02T10:00:00+00:00",
+      "event_id": "e_9aa03d82275e117ed0228d3eaf4419"
+    },
+    {
+      "user_id": "u_77deb32852f3d9713bb4ea08b154b562",
+      "item_id": "synthetic-prod-b",
+      "interaction_type": "disliked",
+      "timestamp": "2026-01-03T10:00:00+00:00",
+      "event_id": "e_2fc03d82275e117ed0228d3eaf44194b"
+    },
+    {
+      "user_id": "u_77deb32852f3d9713bb4ea08b154b562",
+      "item_id": "synthetic-prod-b",
+      "interaction_type": "viewed",
+      "timestamp": "2026-01-04T10:00:00+00:00",
+      "event_id": null
+    }
+  ]
+}

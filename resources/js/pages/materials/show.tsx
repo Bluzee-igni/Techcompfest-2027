@@ -267,25 +267,30 @@ export default function MaterialShow({ material, userTriggers, hasComfortProfile
                             </div>
                         )}
 
-                        {evaluation.reasons.length > 0 ? (
-                            <ul className="space-y-2 rounded-xl bg-secondary/60 p-4 text-sm text-foreground">
-                                {evaluation.reasons.map((reason, idx) => (
-                                    <li key={idx} className="leading-relaxed">
-                                        &bull; {reason}
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">
-                                Belum ada alasan pencocokan khusus. Lengkapi Profil Kenyamanan agar sistem dapat menilai bahan ini secara personal.
-                            </p>
-                        )}
+                        {(() => {
+                            const displayReasons = evaluation.reasons.filter(
+                                (r) => !(evaluation.has_source_conflict && /^catatan konflik sumber:/i.test(r)),
+                            );
+                            return displayReasons.length > 0 ? (
+                                <ul className="space-y-2 rounded-xl bg-secondary/60 p-4 text-sm text-foreground">
+                                    {displayReasons.map((reason, idx) => (
+                                        <li key={idx} className="leading-relaxed">
+                                            &bull; {reason}
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    Belum ada alasan pencocokan khusus. Lengkapi Profil Kenyamanan agar sistem dapat menilai bahan ini secara personal.
+                                </p>
+                            );
+                        })()}
 
                         {evaluation.has_source_conflict && evaluation.source_conflict_note && (
                             <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                                 <div>
-                                    <span className="font-semibold">Catatan Perbedaan Sumber: </span>
+                                    <span className="font-semibold">Perlu Diketahui (Perbedaan Referensi): </span>
                                     {evaluation.source_conflict_note}
                                 </div>
                             </div>
