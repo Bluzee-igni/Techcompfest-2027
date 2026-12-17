@@ -9,7 +9,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
-    ArrowRight,
     X,
     CloudSun,
     MapPin,
@@ -299,7 +298,7 @@ export default function Dashboard({
                             <div className="flex shrink-0 items-center gap-2">
                                 <Link href="/onboarding">
                                     <Button size="sm" className="w-full rounded-xl sm:w-auto">
-                                        Mulai Sekarang <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                        Mulai Sekarang
                                     </Button>
                                 </Link>
                                 <button
@@ -433,10 +432,9 @@ export default function Dashboard({
                             <div className="border-t border-border/60 pt-3">
                                 <Link
                                     href="/materials"
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground hover:underline"
+                                    className="inline-block text-xs font-semibold text-foreground underline underline-offset-4 hover:opacity-80"
                                 >
-                                    <span>Jelajahi Panduan Bahan</span>
-                                    <ArrowRight className="h-3.5 w-3.5" />
+                                    Jelajahi Panduan Bahan
                                 </Link>
                             </div>
                         </CardContent>
@@ -480,10 +478,9 @@ export default function Dashboard({
                         })}
                         <Link
                             href={`/planner/v2?activity=${selectedActivity}`}
-                            className="ml-1 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                            className="ml-1 inline-block text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80"
                         >
-                            <span>Cari outfit untuk aktivitas ini</span>
-                            <ArrowRight className="h-3.5 w-3.5" />
+                            Cari outfit untuk aktivitas ini
                         </Link>
                     </div>
                 </div>

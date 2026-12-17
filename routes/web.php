@@ -112,6 +112,7 @@ Route::middleware(['auth', EnforcePilotRespondentLock::class])->group(function (
     // F4: Planner & Recommendations (/planner/v2)
     Route::redirect('/planner', '/planner/v2')->name('outfits.recommend');
     Route::get('/planner/v2', [OutfitRecommendationController::class, 'plannerV2'])->name('outfits.planner-v2');
+    Route::get('/planner/v2/customize', [OutfitRecommendationController::class, 'customizeV2'])->name('outfits.planner-v2.customize');
     Route::post('/planner/recommendations', [OutfitRecommendationController::class, 'recommend'])
         ->middleware('throttle:30,1')
         ->name('outfits.generate');

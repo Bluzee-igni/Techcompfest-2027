@@ -13,7 +13,6 @@ import {
     AlertCircle,
     CheckCircle2,
     ExternalLink,
-    ArrowRight,
     Info,
     HelpCircle,
 } from 'lucide-react';
@@ -224,8 +223,7 @@ export default function MaterialsIndex({
                                 variant="outline"
                                 className="shrink-0 rounded-xl border-amber-400 bg-background text-xs text-amber-900 dark:text-amber-200"
                             >
-                                Mulai Kuis Profil{' '}
-                                <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                                Mulai Kuis Profil
                             </Button>
                         </Link>
                     </div>
@@ -534,7 +532,7 @@ export default function MaterialsIndex({
                                         <div className="pt-1">
                                             <Link href="/planner/v2">
                                                 <Button type="button" size="sm" className="w-full rounded-xl">
-                                                    Gunakan di Perencana Outfit <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                                    Gunakan di Perencana Outfit
                                                 </Button>
                                             </Link>
                                         </div>

@@ -335,11 +335,13 @@ class V2RecommendationService
         }
 
         // 5. Outfit Assembly (with strict anti-duplication)
+        $isHeatSensitive = in_array('heat_sensitive', $triggerPreferences, true);
         $candidates = $this->assembleOutfits(
             $poolsByCategory,
             $requestedCategory,
             $chosenActivity,
-            $weatherTag
+            $weatherTag,
+            $isHeatSensitive
         );
 
         if (empty($candidates)) {
@@ -691,7 +693,8 @@ class V2RecommendationService
         array $poolsByCategory,
         ?string $requestedCategory,
         string $activity,
-        string $weatherTag
+        string $weatherTag,
+        bool $isHeatSensitive = false
     ): array {
         if ($requestedCategory !== null) {
             return array_map(
@@ -705,7 +708,10 @@ class V2RecommendationService
         $outers = $poolsByCategory['outer'] ?? [];
         $onePieces = $poolsByCategory['one_piece'] ?? [];
 
-        $suggestOuter = in_array($weatherTag, ['cool_windy', 'rainy'], true) || $activity === 'indoor_ac';
+        $heatSensitiveFormal = $activity === 'formal' && ($weatherTag === 'hot_humid' || $isHeatSensitive);
+        $suggestOuter = in_array($weatherTag, ['cool_windy', 'rainy'], true)
+            || $activity === 'indoor_ac'
+            || ($activity === 'formal' && ! $heatSensitiveFormal);
         $candidates = [];
 
         $topCount = count($tops);
@@ -845,6 +851,10 @@ class V2RecommendationService
             $pools[$cat] = [];
         }
 
+        $excludeDemoLocal = DB::table('v2_products')
+            ->where('source_dataset', '!=', 'demo_local')
+            ->exists();
+
         $lastId = 0;
 
         while (true) {
@@ -852,6 +862,7 @@ class V2RecommendationService
                 ->select([
                     'id',
                     'product_id',
+                    'product_name',
                     'category',
                     'subcategory',
                     'style_tags',
@@ -867,6 +878,10 @@ class V2RecommendationService
                 ->where('id', '>', $lastId)
                 ->orderBy('id')
                 ->limit($chunkSize);
+
+            if ($excludeDemoLocal) {
+                $q->where('source_dataset', '!=', 'demo_local');
+            }
 
             if (! empty($excludeProductIds)) {
                 $q->whereNotIn('product_id', $excludeProductIds);
@@ -1109,7 +1124,8 @@ class V2RecommendationService
                 }
 
                 $subcat = is_string($row->subcategory ?? null) ? $row->subcategory : null;
-                $score += $this->scoreActivitySuitability($cat, $subcat, $activity, $weatherTag)['score'];
+                $prodName = is_string($row->product_name ?? null) ? $row->product_name : null;
+                $score += $this->scoreActivitySuitability($cat, $subcat, $activity, $weatherTag, $prodName)['score'];
 
                 if (isset($pools[$cat])) {
                     $this->insertRawCandidateIntoPool($pools[$cat], [
@@ -1240,27 +1256,48 @@ class V2RecommendationService
         ?string $category,
         ?string $subcategory,
         string $activity,
-        string $weatherTag = 'mild'
+        string $weatherTag = 'mild',
+        ?string $productName = null
     ): array {
         $sub = strtolower(trim((string) $subcategory));
-        if ($sub === '') {
+        $name = strtolower(trim((string) $productName));
+        $haystack = trim($sub.' '.$name);
+        if ($haystack === '') {
             return ['score' => 0.0, 'matched' => false, 'reason' => null];
         }
+
+        $officePositive = config('activity_keywords.office_positive', [
+            'blazer', 'suit', 'tailored', 'trouser', 'trousers',
+            'chino', 'oxford', 'shirt', 'blouse', 'polo', 'cardigan',
+        ]);
+        $officeNegative = config('activity_keywords.office_negative', [
+            't-shirt', 't-shirts', 'jogger', 'joggers', 'beach',
+            'scoop back', 'checkerboard', 'satin maxi', 'slip', 'mini',
+        ]);
+        $dressParty = config('activity_keywords.dress_party', ['maxi', 'midi', 'satin', 'slip', 'mini']);
+        $officeDressExceptions = config('activity_keywords.office_dress_exceptions', ['shirt dress', 'blazer dress']);
 
         // Longest tokens first so "t-shirt" does not match "shirt" and "shirt dress" precedes "dress".
         $activityTokens = [
             'formal' => [
-                'strong' => ['shirt dress', 'maxi dress', 'blazer', 'suit', 'tailored', 'trousers', 'blouse', 'shirt'],
-                'mild' => ['midi dress', 'skirt', 'skirts', 'cardigan', 'coat', 'coats'],
-                'mismatch' => ['t-shirt dress', 'legging shorts', 'sports top', 'sports', 'sport', 'activewear', 't-shirts', 't-shirt', 'joggers', 'jogger', 'leggings', 'legging', 'hoodie', 'sweatshirt', 'shorts', 'crop tops', 'crop', 'vest'],
+                'strong' => $officePositive,
+                'mild' => array_merge($officeDressExceptions, ['skirt', 'skirts', 'coat', 'coats']),
+                'mismatch' => array_merge($officeNegative, [
+                    't-shirt dress', 'legging shorts', 'sports top', 'sports', 'sport',
+                    'activewear', 'leggings', 'legging', 'hoodie', 'sweatshirt', 'shorts',
+                    'crop tops', 'crop', 'vest', 'cami',
+                ]),
                 'strong_score' => 9.0,
                 'mismatch_score' => -10.0,
                 'reason' => 'Siluet dan potongan busana selaras untuk pertemuan formal.',
             ],
             'campus_work' => [
-                'strong' => ['shirt dress', 'midi dress', 'trousers', 'cardigan', 'jumper', 'blouse', 'shirt', 'shacket', 'chino', 'oxford', 'polo'],
-                'mild' => ['blazer', 'jeans', 'flares', 't-shirts', 't-shirt', 'jacket', 'jackets', 'dress', 'dresses'],
-                'mismatch' => ['legging shorts', 'sports top', 'sports', 'sport', 'activewear', 'crop tops', 'crop', 'cami top', 'cami', 'joggers', 'jogger'],
+                'strong' => $officePositive,
+                'mild' => array_merge($officeDressExceptions, ['shacket', 'jumper', 'jeans', 'skirt', 'skirts']),
+                'mismatch' => array_merge($officeNegative, [
+                    'legging shorts', 'sports top', 'sports', 'sport', 'activewear',
+                    'crop tops', 'crop', 'cami top', 'cami', 'vest',
+                ]),
                 'strong_score' => 6.0,
                 'mismatch_score' => -6.0,
                 'reason' => 'Potongan rapi dan nyaman dipakai untuk mobilitas kerja atau kampus.',
@@ -1300,9 +1337,13 @@ class V2RecommendationService
         $matched = false;
         $reason = null;
 
-        $checkList = static function (string $haystack, array $tokens): bool {
+        $checkList = static function (string $target, array $tokens): bool {
             foreach ($tokens as $token) {
-                if ($haystack === $token || preg_match('/(?:^|[\s,&\/-])'.preg_quote($token, '/').'(?:$|[\s,&\/-])/i', $haystack) === 1) {
+                $t = strtolower(trim((string) $token));
+                if ($t === '') {
+                    continue;
+                }
+                if ($target === $t || preg_match('/(?<![a-z0-9-])'.preg_quote($t, '/').'(?![a-z0-9-])/i', $target) === 1) {
                     return true;
                 }
             }
@@ -1310,16 +1351,37 @@ class V2RecommendationService
             return false;
         };
 
-        if ($checkList($sub, $rules['strong'])) {
-            $score = (float) $rules['strong_score'];
-            $matched = true;
-            $reason = $rules['reason'];
-        } elseif ($checkList($sub, $rules['mismatch'])) {
-            $score = (float) $rules['mismatch_score'];
-        } elseif ($checkList($sub, $rules['mild'])) {
-            $score = 2.0;
-            $matched = true;
-            $reason = $rules['reason'];
+        if (in_array($activity, ['formal', 'campus_work'], true)) {
+            $isOfficeDressException = $checkList($haystack, $officeDressExceptions);
+            $isOnePieceParty = strtolower((string) $category) === 'one_piece'
+                && ! $isOfficeDressException
+                && $checkList($haystack, $dressParty);
+
+            if ($isOnePieceParty) {
+                $score = -12.0;
+            } elseif ($checkList($haystack, $rules['mismatch'])) {
+                $score = (float) $rules['mismatch_score'];
+            } elseif ($checkList($haystack, $rules['strong'])) {
+                $score = (float) $rules['strong_score'];
+                $matched = true;
+                $reason = $rules['reason'];
+            } elseif ($checkList($haystack, $rules['mild'])) {
+                $score = 2.0;
+                $matched = true;
+                $reason = $rules['reason'];
+            }
+        } elseif ($sub !== '') {
+            if ($checkList($sub, $rules['strong'])) {
+                $score = (float) $rules['strong_score'];
+                $matched = true;
+                $reason = $rules['reason'];
+            } elseif ($checkList($sub, $rules['mismatch'])) {
+                $score = (float) $rules['mismatch_score'];
+            } elseif ($checkList($sub, $rules['mild'])) {
+                $score = 2.0;
+                $matched = true;
+                $reason = $rules['reason'];
+            }
         }
 
         if ($activity === 'casual_outdoor' && $weatherTag === 'hot_humid' && strtolower((string) $category) === 'outer') {
@@ -1443,7 +1505,7 @@ class V2RecommendationService
                         continue;
                     }
                 }
-                $actEval = $this->scoreActivitySuitability($prod->category, $prod->subcategory ?? null, $activity, $weatherTag);
+                $actEval = $this->scoreActivitySuitability($prod->category, $prod->subcategory ?? null, $activity, $weatherTag, $prod->product_name ?? null);
                 $activityScores[] = $actEval['score'];
                 if ($actEval['reason'] !== null) {
                     $activityReasons[] = $actEval['reason'];
@@ -1457,6 +1519,16 @@ class V2RecommendationService
                 $contextBonus = $layerBonus;
             } elseif (! $suggestOuter && $weatherTag === 'hot_humid' && ! $hasOuter) {
                 $contextBonus = $layerBonus;
+            }
+
+            if (in_array($activity, ['formal', 'campus_work'], true)) {
+                if ($cand['type'] === 'top_bottom_outer') {
+                    $contextBonus += ($activity === 'formal' && $suggestOuter) ? 8.0 : 5.0;
+                } elseif ($cand['type'] === 'top_bottom') {
+                    $contextBonus += 5.0;
+                } else {
+                    $contextBonus -= 5.0;
+                }
             }
 
             $harmonyEval = $isBaseline

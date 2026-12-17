@@ -23,7 +23,6 @@ import { Badge } from '@/components/ui/badge';
 import {
     Sparkles,
     BookmarkPlus,
-    ArrowRight,
     MapPin,
     Briefcase,
     AlertCircle,
@@ -31,6 +30,7 @@ import {
     CheckCircle,
     Loader2,
     RefreshCw,
+    SlidersHorizontal,
 } from 'lucide-react';
 import {
     Region,
@@ -48,6 +48,10 @@ import {
     store as storeV2Route,
 } from '@/routes/outfits/v2';
 import { store as storeInteractionRoute } from '@/routes/recommendations/interactions';
+import {
+    CUSTOMIZE_OPTION_STORAGE_KEY,
+    type CustomizeSessionPayload,
+} from './customize-v2';
 
 interface Props {
     regions: Region[];
@@ -152,6 +156,13 @@ export default function PlannerV2({
             if (excludeIdsOverride === undefined) {
                 setExcludedProductIds([]);
                 setV2Data(null);
+                if (typeof window !== 'undefined') {
+                    try {
+                        window.sessionStorage.removeItem(CUSTOMIZE_OPTION_STORAGE_KEY);
+                    } catch {
+                        // Ignore storage errors.
+                    }
+                }
             }
 
             setIsLoading(true);
@@ -215,6 +226,29 @@ export default function PlannerV2({
             return;
         }
         const params = new URLSearchParams(window.location.search);
+
+        // Restore previously generated options (with any single-slot edits applied)
+        // when returning from /planner/v2/customize instead of re-fetching everything.
+        try {
+            const raw = window.sessionStorage.getItem(CUSTOMIZE_OPTION_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw) as CustomizeSessionPayload;
+                const isExplicitRestore = params.get('restore') === '1';
+                const matchesCurrentQuery =
+                    (!params.has('activity') || parsed?.activity === selectedActivity) &&
+                    (!params.has('region_code') || parsed?.regionCode === selectedRegionCode);
+
+                if (parsed?.v2Data?.recommendations?.length && (isExplicitRestore || matchesCurrentQuery)) {
+                    setRegionCode(parsed.regionCode);
+                    setActivity(parsed.activity);
+                    setV2Data(parsed.v2Data);
+                    return;
+                }
+            }
+        } catch {
+            // Fall through to normal auto-fetch if storage is malformed.
+        }
+
         if (!params.has('activity')) {
             return;
         }
@@ -225,6 +259,31 @@ export default function PlannerV2({
         // Auto-fetch once on initial mount when navigated from Dashboard or Carousel ?activity= link.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    const handleCustomizeOption = useCallback(
+        (rec: V2RecommendationItem, index: number) => {
+            if (!v2Data || typeof window === 'undefined') return;
+            const payload: CustomizeSessionPayload = {
+                option: rec,
+                v2Data,
+                regionCode,
+                activity,
+                optionIndex: index,
+            };
+            try {
+                window.sessionStorage.setItem(
+                    CUSTOMIZE_OPTION_STORAGE_KEY,
+                    JSON.stringify(payload),
+                );
+            } catch {
+                // Ignore storage quota errors.
+            }
+            router.visit(
+                `/planner/v2/customize?activity=${encodeURIComponent(activity)}&region_code=${encodeURIComponent(regionCode)}`,
+            );
+        },
+        [v2Data, regionCode, activity],
+    );
 
     const handleRejectAndSwap = useCallback(
         async (rec: V2RecommendationItem, index: number) => {
@@ -403,7 +462,7 @@ export default function PlannerV2({
                     <div className="flex items-center gap-2">
                         <Link href="/outfits">
                             <Button variant="outline" size="sm" className="rounded-xl">
-                                Riwayat Outfit <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                Riwayat Outfit
                             </Button>
                         </Link>
                     </div>
@@ -638,7 +697,7 @@ export default function PlannerV2({
                                     <div className="mt-3">
                                         <Link href="/onboarding">
                                             <Button size="sm" className="bg-amber-600 text-xs text-white hover:bg-amber-700">
-                                                Mulai Kuis Cepat Sekarang <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                                Mulai Kuis Cepat Sekarang
                                             </Button>
                                         </Link>
                                     </div>
@@ -744,8 +803,8 @@ export default function PlannerV2({
                                         >
                                             <Card className="gap-0 overflow-hidden rounded-2xl border border-border/90 p-0 shadow-xs transition-shadow hover:shadow-md">
                                         {/* Card Header */}
-                                        <div className="flex flex-col gap-2 border-b border-border/60 bg-muted/30 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                                            <div className="flex flex-wrap items-baseline gap-2.5">
+                                        <div className="flex flex-col gap-3 border-b border-border/60 bg-muted/30 px-4 py-3.5 lg:flex-row lg:items-center lg:justify-between sm:px-6">
+                                            <div className="min-w-0 flex flex-wrap items-baseline gap-2.5">
                                                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                                                     Opsi {index + 1}
                                                 </span>
@@ -754,7 +813,22 @@ export default function PlannerV2({
                                                 </h3>
                                             </div>
 
-                                            <div className="flex flex-wrap items-center gap-2">
+                                            <div className="flex shrink-0 flex-row flex-nowrap items-center gap-2 overflow-x-auto">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => handleCustomizeOption(rec, index)}
+                                                    disabled={
+                                                        isLoading ||
+                                                        isSavingThis ||
+                                                        rejectingIndex !== null
+                                                    }
+                                                    className="whitespace-nowrap"
+                                                >
+                                                    <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" />
+                                                    Ubah Bagian
+                                                </Button>
                                                 <Button
                                                     type="button"
                                                     size="sm"
@@ -765,25 +839,25 @@ export default function PlannerV2({
                                                         isSavingThis ||
                                                         rejectingIndex !== null
                                                     }
-                                                    className="w-full sm:w-auto"
+                                                    className="whitespace-nowrap"
                                                 >
                                                     {rejectingIndex === index ? (
                                                         <>
                                                             <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                                                            Mencari Alternatif...
+                                                            Mengganti...
                                                         </>
                                                     ) : (
                                                         <>
                                                             <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-                                                            Ganti / Kurang Sesuai
+                                                            Ganti Semua
                                                         </>
                                                     )}
                                                 </Button>
                                                 {isSavedThis ? (
                                                     <Link href={`/outfits/${saveState.outfitId}`}>
-                                                        <Button size="sm" variant="outline" className="h-9 rounded-xl border-emerald-300 bg-emerald-50/60 text-xs font-semibold text-emerald-800 hover:bg-emerald-100/70 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                                        <Button size="sm" variant="secondary" className="h-9 whitespace-nowrap rounded-xl px-4 text-xs font-semibold">
                                                             <CheckCircle className="mr-1.5 h-3.5 w-3.5" />
-                                                            Tersimpan · Review Outfit
+                                                            Tersimpan
                                                         </Button>
                                                     </Link>
                                                 ) : (
@@ -793,10 +867,10 @@ export default function PlannerV2({
                                                         loadingLabel="Menyimpan..."
                                                         onClick={() => handleSaveV2Outfit(rec, index)}
                                                         disabled={isSavingThis || otherSaving || rejectingIndex !== null}
-                                                        className="min-h-9 rounded-xl px-4 py-1.5 text-xs w-full sm:w-auto"
+                                                        className="min-h-9 whitespace-nowrap rounded-xl px-4 py-1.5 text-xs"
                                                     >
                                                         <BookmarkPlus className="h-3.5 w-3.5" />
-                                                        <span>Simpan Kombinasi Ini</span>
+                                                        <span>Simpan</span>
                                                     </MorphButton>
                                                 )}
                                             </div>
@@ -828,18 +902,18 @@ export default function PlannerV2({
                                             </div>
                                         )}
 
-                                        <CardContent className="space-y-4 p-4 sm:p-6">
-                                            {/* Products Grid */}
-                                            <div className="grid gap-3.5 sm:grid-cols-2 md:grid-cols-3">
+                                        <CardContent className="space-y-4 p-3.5 sm:p-6">
+                                            {/* Products Grid: 2-column compact grid on mobile so outfits don't require endless vertical scrolling */}
+                                            <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 md:grid-cols-3">
                                                 {rec.products.map((product) => {
                                                     return (
                                                         <div
                                                             key={product.product_id}
-                                                            className="flex flex-col justify-between space-y-2.5 rounded-xl border border-border/70 bg-card p-3"
+                                                            className="flex flex-col justify-between space-y-2 rounded-xl border border-border/70 bg-card p-2 sm:space-y-2.5 sm:p-3"
                                                         >
-                                                            <div className="space-y-2.5">
+                                                            <div className="space-y-2 sm:space-y-2.5">
                                                                 {/* Product image: uniform 3:4 portrait frame with object-contain so full garment is visible without cropping */}
-                                                                <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg bg-secondary/45 p-2">
+                                                                <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg bg-secondary/45 p-1.5 sm:p-2">
                                                                     {product.image_urls && product.image_urls.length > 0 ? (
                                                                         <img
                                                                             src={product.image_urls[0]}
@@ -879,10 +953,10 @@ export default function PlannerV2({
                                                                 </div>
 
                                                                 <div className="space-y-1">
-                                                                    <span className="block text-[11px] font-medium text-muted-foreground">
+                                                                    <span className="block truncate text-[10px] font-medium text-muted-foreground sm:text-[11px]">
                                                                         {categoryLabel(product.category)}{product.brand ? ` · ${product.brand}` : ''}
                                                                     </span>
-                                                                    <span className="line-clamp-2 block text-sm font-semibold leading-snug text-foreground">
+                                                                    <span className="line-clamp-2 block text-xs font-semibold leading-snug text-foreground sm:text-sm">
                                                                         {product.product_name}
                                                                     </span>
                                                                     {(() => {
@@ -905,7 +979,7 @@ export default function PlannerV2({
                                                                 </div>
                                                             </div>
 
-                                                            {product.source_url && (
+                                                            {product.source_url && /^https?:\/\//i.test(product.source_url) && (
                                                                 <a
                                                                     href={product.source_url}
                                                                     target="_blank"
@@ -924,7 +998,10 @@ export default function PlannerV2({
                                             {(() => {
                                                 const cleanReasons = rec.reasons.filter((r) => !/batas anggaran|harga/i.test(r));
                                                 const cleanWarnings = rec.warnings.filter(
-                                                    (w) => !/batas preferensi lunak|harga|data bobot kain|kerapatan tenunan|pengujian laboratorium/i.test(w),
+                                                    (w) =>
+                                                        !/batas preferensi lunak|harga|data bobot kain|kerapatan tenunan|pengujian laboratorium|status kontak kulit|tidak diketahui \(unknown\)/i.test(
+                                                            w,
+                                                        ),
                                                 );
                                                 const materialMissing = rec.missing_data_notices.filter(isActualMaterialMissingNotice);
 

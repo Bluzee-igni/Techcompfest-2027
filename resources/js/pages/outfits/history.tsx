@@ -126,7 +126,23 @@ export default function OutfitHistory({ outfits }: Props) {
                 ) : (
                     <div className="space-y-4">
                         <AnimatePresence mode="popLayout" initial={false}>
-                            {outfits.data.map((item, idx) => (
+                            {outfits.data.map((item, idx) => {
+                                const displayNumber = (outfits.from ?? 1) + idx;
+                                const activityLabel =
+                                    ACTIVITY_LABELS[item.activity] ??
+                                    item.activity.replace(/_/g, ' ');
+                                const outfitTypeLabel = item.v2_context?.outfit_type
+                                    ? (OUTFIT_TYPE_LABELS[item.v2_context.outfit_type] ??
+                                      item.v2_context.outfit_type.replace(/_/g, ' '))
+                                    : null;
+                                const itemCount =
+                                    item.catalog_version === 'v2'
+                                        ? (item.v2_product_summaries?.length ||
+                                          item.selected_v2_product_ids?.length ||
+                                          0)
+                                        : item.garments.length;
+
+                                return (
                                 <motion.div
                                     key={item.id}
                                     layout={!shouldReduceMotion}
@@ -154,20 +170,19 @@ export default function OutfitHistory({ outfits }: Props) {
                                         },
                                     }}
                                 >
-                                    <Card className="overflow-hidden border border-border/80 shadow-xs transition-colors hover:border-border">
+                                    <Card className="gap-0 overflow-hidden rounded-2xl border border-border/80 py-0 shadow-xs transition-colors hover:border-border">
                                         <CardContent className="p-4 sm:p-5">
-                                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                                        <div className="space-y-1.5">
-                                            <div className="flex flex-wrap items-center gap-2">
+                                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                                        <div className="min-w-0 space-y-2">
+                                            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                                <span className="font-semibold text-foreground">
+                                                    #{displayNumber}
+                                                </span>
                                                 <Badge
                                                     variant="secondary"
                                                     className="text-xs"
                                                 >
-                                                    {ACTIVITY_LABELS[item.activity] ??
-                                                        item.activity.replace(
-                                                            /_/g,
-                                                            ' ',
-                                                        )}
+                                                    {activityLabel}
                                                 </Badge>
 
                                                 {item.feedback && (
@@ -201,105 +216,80 @@ export default function OutfitHistory({ outfits }: Props) {
                                                 )}
 
                                                 {item.region && (
-                                                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                                                    <span className="flex items-center gap-1">
                                                         <MapPin className="h-3 w-3" />
                                                         {item.region.city_name}
                                                     </span>
                                                 )}
 
                                                 {item.created_at && (
-                                                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                                                    <span className="flex items-center gap-1">
                                                         <Calendar className="h-3 w-3" />
                                                         {item.created_at}
                                                     </span>
                                                 )}
                                             </div>
 
-                                            <div className="pt-2">
-                                                {/* V2 outfit card body */}
-                                                {item.catalog_version === 'v2' ? (
-                                                    <>
-                                                        {item.v2_context?.outfit_type && (
-                                                            <div className="mb-1.5">
-                                                                <Badge variant="secondary" className="text-[10px]">
-                                                                    {OUTFIT_TYPE_LABELS[item.v2_context.outfit_type] ?? item.v2_context.outfit_type.replace(/_/g, ' ')}
-                                                                </Badge>
-                                                            </div>
-                                                        )}
-                                                        {item.v2_product_summaries &&
-                                                        item.v2_product_summaries.length > 0 ? (
-                                                            <div className="space-y-1.5">
-                                                                <h4 className="text-sm font-semibold text-foreground sm:text-base">
-                                                                    {item.v2_product_summaries
-                                                                        .map((p) => p.product_name)
-                                                                        .join(' + ')}
-                                                                </h4>
-                                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                                    {Array.from(
-                                                                        new Set(
-                                                                            item.v2_product_summaries.flatMap(
-                                                                                (p) => p.materials ?? [],
-                                                                            ),
-                                                                        ),
-                                                                    )
-                                                                        .slice(0, 4)
-                                                                        .map((mat) => (
-                                                                            <Link
-                                                                                key={mat}
-                                                                                href={buildMaterialSearchUrl(mat)}
-                                                                                className="inline-flex items-center rounded-full border border-border/80 bg-secondary/60 px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary hover:bg-secondary"
-                                                                            >
-                                                                                {formatMaterialLabel(mat)}
-                                                                            </Link>
-                                                                        ))}
-                                                                </div>
-                                                            </div>
-                                                        ) : (
-                                                            <>
-                                                                <h4 className="text-sm font-semibold text-foreground sm:text-base">
-                                                                    {item.selected_v2_product_ids &&
-                                                                    item.selected_v2_product_ids.length > 0
-                                                                        ? `${item.selected_v2_product_ids.length} Produk Tersimpan`
-                                                                        : 'Outfit Tersimpan'}
-                                                                </h4>
-                                                                <p className="mt-0.5 text-xs text-muted-foreground">
-                                                                    Lihat detail untuk informasi produk dan komposisi bahan.
-                                                                </p>
-                                                            </>
-                                                        )}
-                                                    </>
-                                                ) : (
-                                                    /* V0 outfit card body */
-                                                    <>
-                                                        <h4 className="text-sm font-semibold text-foreground sm:text-base">
-                                                            {item.garments
-                                                                .map((g) => g.name)
-                                                                .join(' + ')}
-                                                        </h4>
-                                                        <p className="mt-0.5 text-xs text-muted-foreground">
-                                                            Bahan:{' '}
-                                                            {item.garments
-                                                                .map(
-                                                                    (g) =>
-                                                                        g.material
-                                                                            ?.name ||
-                                                                        'Belum Tercatat',
-                                                                )
-                                                                .join(', ')}
-                                                        </p>
-                                                    </>
-                                                )}
+                                            <div className="space-y-1.5">
+                                                <h4 className="font-editorial-serif text-lg font-semibold leading-snug text-foreground">
+                                                    Rekomendasi {activityLabel} yang Kamu Pilih
+                                                </h4>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {[
+                                                        outfitTypeLabel,
+                                                        itemCount > 0 ? `${itemCount} potong pakaian` : null,
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' · ') || 'Kombinasi outfit tersimpan'}
+                                                </p>
+
+                                                {/* Material tags */}
+                                                {item.catalog_version === 'v2' &&
+                                                item.v2_product_summaries &&
+                                                item.v2_product_summaries.length > 0 ? (
+                                                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                                        {Array.from(
+                                                            new Set(
+                                                                item.v2_product_summaries.flatMap(
+                                                                    (p) => p.materials ?? [],
+                                                                ),
+                                                            ),
+                                                        )
+                                                            .slice(0, 4)
+                                                            .map((mat) => (
+                                                                <Link
+                                                                    key={mat}
+                                                                    href={buildMaterialSearchUrl(mat)}
+                                                                    className="inline-flex items-center rounded-full border border-border/80 bg-secondary/60 px-2.5 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary hover:bg-secondary"
+                                                                >
+                                                                    {formatMaterialLabel(mat)}
+                                                                </Link>
+                                                            ))}
+                                                    </div>
+                                                ) : item.catalog_version !== 'v2' && item.garments.length > 0 ? (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Bahan:{' '}
+                                                        {item.garments
+                                                            .map(
+                                                                (g) =>
+                                                                    g.material
+                                                                        ?.name ||
+                                                                    'Belum Tercatat',
+                                                            )
+                                                            .join(', ')}
+                                                    </p>
+                                                ) : null}
                                             </div>
                                         </div>
 
-                                        <div className="flex items-center gap-2 sm:self-center">
+                                        <div className="flex shrink-0 items-center gap-2">
                                             <Link href={`/outfits/${item.id}`}>
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
                                                 >
-                                                    <Eye className="mr-1 h-3.5 w-3.5" />{' '}
-                                                    Detail
+                                                    <Eye className="mr-1.5 h-3.5 w-3.5" />
+                                                    Lihat Detail
                                                 </Button>
                                             </Link>
 
@@ -318,7 +308,8 @@ export default function OutfitHistory({ outfits }: Props) {
                                 </CardContent>
                             </Card>
                                 </motion.div>
-                            ))}
+                                );
+                            })}
                         </AnimatePresence>
                     </div>
                 )}

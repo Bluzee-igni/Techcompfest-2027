@@ -9,7 +9,6 @@ import { MissingDataAlert } from '@/components/skin-aware/missing-data-alert';
 import {
     AlertCircle,
     AlertTriangle,
-    ArrowRight,
     CheckCircle2,
     ExternalLink,
     Info,
@@ -343,7 +342,7 @@ export default function MaterialShow({ material, userTriggers, hasComfortProfile
                             </Link>
                             <Link href="/planner/v2">
                                 <Button type="button" size="sm" className="rounded-xl">
-                                    Gunakan di Perencana Outfit <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                    Gunakan di Perencana Outfit
                                 </Button>
                             </Link>
                         </div>
