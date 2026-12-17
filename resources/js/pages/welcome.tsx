@@ -8,7 +8,7 @@ import {
     X,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BrandLockup } from '@/components/editorial/brand-lockup';
 import { HeroVisualSlot } from '@/components/editorial/visual-slots';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -110,51 +110,91 @@ export default function Welcome() {
     const [scrolled, setScrolled] = useState(false);
     const [activeSection, setActiveSection] = useState<string>('beranda');
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const navLockRef = useRef<{ id: string; until: number } | null>(null);
+
+    const handleAnchorNavigate = (href: string) => {
+        const targetId = href.replace(/^#/, '');
+        if (targetId === 'beranda' || targetId === 'dampak' || targetId === 'fitur') {
+            navLockRef.current = {
+                id: targetId,
+                until: Date.now() + (shouldReduceMotion ? 80 : 650),
+            };
+            setActiveSection(targetId);
+        }
+    };
 
     useEffect(() => {
-        const handleScroll = () => {
+        const HEADER_OFFSET = 84;
+        let rafId: number | null = null;
+
+        const resolveActiveSection = (): string => {
+            const scrollY = window.scrollY;
+            if (scrollY < 90) {
+                return 'beranda';
+            }
+
+            const docHeight = document.documentElement.scrollHeight;
+            if (scrollY + window.innerHeight >= docHeight - 24) {
+                return 'fitur';
+            }
+
+            const anchorLine =
+                scrollY + HEADER_OFFSET + Math.min(window.innerHeight * 0.28, 220);
+            const sectionIds = ['beranda', 'dampak', 'fitur'] as const;
+            let current: string = 'beranda';
+
+            for (const id of sectionIds) {
+                const el = document.getElementById(id);
+                if (!el) continue;
+                const topDoc = el.getBoundingClientRect().top + scrollY;
+                if (topDoc <= anchorLine) {
+                    current = id;
+                }
+            }
+
+            return current;
+        };
+
+        const syncScrollState = () => {
+            rafId = null;
             setScrolled(window.scrollY > 12);
-            if (window.scrollY < 90) {
-                setActiveSection('beranda');
+
+            const lock = navLockRef.current;
+            if (lock) {
+                if (Date.now() < lock.until) {
+                    return;
+                }
+                navLockRef.current = null;
+            }
+
+            setActiveSection(resolveActiveSection());
+        };
+
+        const scheduleSync = () => {
+            if (rafId === null) {
+                rafId = window.requestAnimationFrame(syncScrollState);
             }
         };
-        handleScroll();
-        window.addEventListener('scroll', handleScroll, { passive: true });
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
 
-    useEffect(() => {
-        const sectionIds = ['beranda', 'dampak', 'fitur'];
-        const elements = sectionIds
-            .map((id) => document.getElementById(id))
-            .filter((el): el is HTMLElement => el !== null);
+        const releaseNavLock = () => {
+            navLockRef.current = null;
+        };
 
-        if (
-            elements.length === 0 ||
-            typeof IntersectionObserver === 'undefined'
-        ) {
-            return;
-        }
+        syncScrollState();
+        window.addEventListener('scroll', scheduleSync, { passive: true });
+        window.addEventListener('resize', scheduleSync, { passive: true });
+        window.addEventListener('wheel', releaseNavLock, { passive: true });
+        window.addEventListener('touchstart', releaseNavLock, { passive: true });
 
-        const observer = new IntersectionObserver(
-            (entries) => {
-                for (const entry of entries) {
-                    if (entry.isIntersecting) {
-                        setActiveSection(entry.target.id);
-                    }
-                }
-            },
-            {
-                rootMargin: '-35% 0px -45% 0px',
-                threshold: 0.05,
-            },
-        );
-
-        for (const el of elements) {
-            observer.observe(el);
-        }
-
-        return () => observer.disconnect();
+        return () => {
+            if (rafId !== null) {
+                window.cancelAnimationFrame(rafId);
+            }
+            window.removeEventListener('scroll', scheduleSync);
+            window.removeEventListener('resize', scheduleSync);
+            window.removeEventListener('wheel', releaseNavLock);
+            window.removeEventListener('touchstart', releaseNavLock);
+        };
     }, []);
 
     const navItems: NavLinkItem[] = [
@@ -209,18 +249,14 @@ export default function Welcome() {
                         <BrandLockup
                             href="#beranda"
                             useViewTransition={!mobileMenuOpen}
-                            onClick={() => setActiveSection('beranda')}
+                            onClick={() => handleAnchorNavigate('#beranda')}
                         />
 
                         <div className="hidden items-center gap-6 md:flex">
                             <MenuAimNav
                                 items={navItems}
                                 activeId={activeSection}
-                                onNavigate={(href) => {
-                                    if (href === '#beranda') {
-                                        setActiveSection('beranda');
-                                    }
-                                }}
+                                onNavigate={handleAnchorNavigate}
                             />
 
                             <ThemeToggle />
@@ -322,7 +358,10 @@ export default function Welcome() {
                                 </a>
                                 <a
                                     href="#dampak"
-                                    onClick={() => setMobileMenuOpen(false)}
+                                    onClick={() => {
+                                        handleAnchorNavigate('#dampak');
+                                        setMobileMenuOpen(false);
+                                    }}
                                     className={cn(
                                         'flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-[#F4F0E8] dark:hover:bg-[#162133]',
                                         activeSection === 'dampak'
@@ -334,7 +373,10 @@ export default function Welcome() {
                                 </a>
                                 <a
                                     href="#fitur"
-                                    onClick={() => setMobileMenuOpen(false)}
+                                    onClick={() => {
+                                        handleAnchorNavigate('#fitur');
+                                        setMobileMenuOpen(false);
+                                    }}
                                     className={cn(
                                         'flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-[#F4F0E8] dark:hover:bg-[#162133]',
                                         activeSection === 'fitur'
@@ -463,7 +505,10 @@ export default function Welcome() {
                                         </MorphButton>
                                     </Link>
 
-                                    <a href="#dampak">
+                                    <a
+                                        href="#dampak"
+                                        onClick={() => handleAnchorNavigate('#dampak')}
+                                    >
                                         <MorphButton
                                             variant="secondary"
                                             className="min-h-12 w-full px-7 text-[15px] sm:w-auto lg:min-h-[52px]"
@@ -501,6 +546,7 @@ export default function Welcome() {
                         >
                             <a
                                 href="#dampak"
+                                onClick={() => handleAnchorNavigate('#dampak')}
                                 className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#5C6B80] transition-colors hover:text-[#1C2940] focus-visible:ring-2 focus-visible:ring-[#1C2940] focus-visible:outline-none dark:text-[#9FB0C7] dark:hover:text-[#EBF0F7]"
                             >
                                 <span>Gulir untuk melihat dampaknya pada keseharianmu</span>

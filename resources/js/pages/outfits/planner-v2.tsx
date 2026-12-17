@@ -31,7 +31,13 @@ import {
     Loader2,
     RefreshCw,
     SlidersHorizontal,
+    LocateFixed,
 } from 'lucide-react';
+import {
+    deduplicateRegionsByCity,
+    detectNearestRegion,
+    type NearestRegionMatch,
+} from '@/lib/region-geolocation';
 import {
     Region,
     SuitableActivity,
@@ -81,6 +87,11 @@ export default function PlannerV2({
     const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
     const [excludedProductIds, setExcludedProductIds] = useState<string[]>([]);
     const [rejectingIndex, setRejectingIndex] = useState<number | null>(null);
+    const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+    const [detectedRegionInfo, setDetectedRegionInfo] = useState<NearestRegionMatch | null>(null);
+    const [locationDetectError, setLocationDetectError] = useState<string | null>(null);
+
+    const cityRegions = deduplicateRegionsByCity(regions, regionCode);
 
     const activities: { id: SuitableActivity; label: string; desc: string }[] = [
         { id: 'casual_outdoor', label: 'Kasual Luar Ruangan', desc: 'Jalan santai atau nongkrong di luar' },
@@ -91,6 +102,34 @@ export default function PlannerV2({
     ];
 
     const currentRegion = regions.find((r) => r.adm4_code === regionCode);
+
+    const handleDetectLocation = async () => {
+        if (isDetectingLocation || cityRegions.length === 0) {
+            return;
+        }
+
+        setIsDetectingLocation(true);
+        setLocationDetectError(null);
+
+        try {
+            const match = await detectNearestRegion(cityRegions);
+            setRegionCode(match.region.adm4_code);
+            setDetectedRegionInfo(match);
+            toast.success(
+                `Wilayah disetel ke ${match.region.city_name} (±${match.distanceKm} km)`,
+            );
+        } catch (error) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : 'Gagal mendeteksi lokasi perangkat.';
+            setDetectedRegionInfo(null);
+            setLocationDetectError(message);
+            toast.error(message);
+        } finally {
+            setIsDetectingLocation(false);
+        }
+    };
 
     const recordInteractions = useCallback(
         async (
@@ -501,29 +540,56 @@ export default function PlannerV2({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <select
-                                value={regionCode}
-                                onChange={(e) => {
-                                    setRegionCode(e.target.value);
-                                }}
-                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
-                            >
-                                {Array.from(
-                                    regions
-                                        .reduce((map, reg) => {
-                                            const prev = map.get(reg.city_name);
-                                            if (!prev || reg.adm4_code === regionCode) {
-                                                map.set(reg.city_name, reg);
-                                            }
-                                            return map;
-                                        }, new Map<string, Region>())
-                                        .values(),
-                                ).map((reg) => (
-                                    <option key={reg.adm4_code} value={reg.adm4_code}>
-                                        {reg.city_name} · {reg.province_name}
-                                    </option>
-                                ))}
-                            </select>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                    aria-label="Wilayah prakiraan cuaca BMKG"
+                                    value={regionCode}
+                                    onChange={(e) => {
+                                        setRegionCode(e.target.value);
+                                        setDetectedRegionInfo(null);
+                                        setLocationDetectError(null);
+                                    }}
+                                    className="w-full min-w-[160px] flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
+                                >
+                                    {cityRegions.map((reg) => (
+                                        <option key={reg.adm4_code} value={reg.adm4_code}>
+                                            {reg.city_name} · {reg.province_name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => void handleDetectLocation()}
+                                    disabled={isDetectingLocation}
+                                    aria-busy={isDetectingLocation}
+                                    className="shrink-0 gap-1.5 whitespace-nowrap"
+                                >
+                                    {isDetectingLocation ? (
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <LocateFixed className="h-4 w-4" />
+                                    )}
+                                    {isDetectingLocation ? 'Mendeteksi...' : 'Lokasi Saat Ini'}
+                                </Button>
+                            </div>
+
+                            {detectedRegionInfo && (
+                                <p
+                                    role="status"
+                                    aria-live="polite"
+                                    className="text-xs text-emerald-700 dark:text-emerald-400"
+                                >
+                                    Wilayah terdekat: {detectedRegionInfo.region.city_name} ·{' '}
+                                    {detectedRegionInfo.region.province_name} (±{detectedRegionInfo.distanceKm} km).
+                                </p>
+                            )}
+
+                            {locationDetectError && (
+                                <p role="alert" className="text-xs text-destructive">
+                                    {locationDetectError}
+                                </p>
+                            )}
 
                             {/* Weather display from V2 response */}
                             {v2Data?.weather && (

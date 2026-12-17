@@ -55,10 +55,14 @@ export function AppSidebar() {
 
     return (
         <Sidebar collapsible="icon" variant="sidebar">
-            <SidebarHeader className="pb-1">
+            <SidebarHeader className="pb-2">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" className="h-16 px-2 hover:bg-transparent" asChild>
+                        <SidebarMenuButton
+                            size="lg"
+                            className="h-16 px-2 hover:bg-transparent group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!"
+                            asChild
+                        >
                             <Link href="/dashboard" prefetch>
                                 {isCollapsed ? (
                                     <img
@@ -76,17 +80,17 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent className="pt-2">
+            <SidebarContent className="pt-3">
                 <NavMain items={mainNavItems} />
             </SidebarContent>
 
-            <SidebarFooter className="gap-2">
+            <SidebarFooter className="gap-3 pt-2">
                 <div className={isCollapsed ? 'flex justify-center' : 'px-1'}>
                     <ThemeToggle
                         showLabel={!isCollapsed}
                         className={
                             isCollapsed
-                                ? 'size-9 px-0'
+                                ? 'size-8 px-0'
                                 : 'w-full justify-between border-sidebar-border bg-sidebar-accent/50 text-sidebar-foreground hover:bg-sidebar-accent'
                         }
                     />
