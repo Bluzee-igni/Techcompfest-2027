@@ -367,6 +367,19 @@ export default function OutfitShow({ outfit }: Props) {
                                                         ))}
                                                     </div>
                                                 )}
+
+                                                {product.source_url && /^https?:\/\//i.test(product.source_url) && (
+                                                    <div className="border-t border-border/50 pt-2.5">
+                                                        <a
+                                                            href={product.source_url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="inline-block text-xs font-medium text-primary underline underline-offset-4 hover:opacity-80"
+                                                        >
+                                                            Lihat produk asli
+                                                        </a>
+                                                    </div>
+                                                )}
                                             </div>
                                         ))}
                                     </div>
