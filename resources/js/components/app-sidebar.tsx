@@ -55,7 +55,7 @@ export function AppSidebar() {
 
     return (
         <Sidebar collapsible="icon" variant="sidebar">
-            <SidebarHeader className="pb-1">
+            <SidebarHeader className="pb-2">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" className="h-16 px-2 hover:bg-transparent" asChild>
@@ -76,11 +76,11 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent className="pt-2">
+            <SidebarContent className="pt-3">
                 <NavMain items={mainNavItems} />
             </SidebarContent>
 
-            <SidebarFooter className="gap-2">
+            <SidebarFooter className="gap-3 pt-2">
                 <div className={isCollapsed ? 'flex justify-center' : 'px-1'}>
                     <ThemeToggle
                         showLabel={!isCollapsed}
