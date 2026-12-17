@@ -1,6 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { toast } from 'sonner';
+import {
+    deduplicateRegionsByCity,
+    detectNearestRegion,
+    type NearestRegionMatch,
+} from '@/lib/region-geolocation';
 import AppLayout from '@/layouts/app-layout';
 import { MorphButton } from '@/components/ux/MorphButton';
 import { Button } from '@/components/ui/button';
@@ -32,6 +38,8 @@ import {
     X,
     AlertTriangle,
     MapPin,
+    LocateFixed,
+    Loader2,
     SlidersHorizontal,
     CheckCircle2,
 } from 'lucide-react';
@@ -57,6 +65,12 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
     const [showResetDialog, setShowResetDialog] = useState(false);
     const [isResetting, setIsResetting] = useState(false);
     const [savedFeedbackVisible, setSavedFeedbackVisible] = useState(false);
+    const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+    const [detectedRegionInfo, setDetectedRegionInfo] =
+        useState<NearestRegionMatch | null>(null);
+    const [locationDetectError, setLocationDetectError] = useState<
+        string | null
+    >(null);
 
     const { data, setData, put, processing, errors, recentlySuccessful } =
         useForm({
@@ -191,6 +205,39 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
         clearInput();
     };
 
+    const cityRegions = useMemo(
+        () => deduplicateRegionsByCity(regions, data.default_region_code),
+        [regions, data.default_region_code],
+    );
+
+    const handleDetectLocation = async () => {
+        if (isDetectingLocation || cityRegions.length === 0) {
+            return;
+        }
+
+        setIsDetectingLocation(true);
+        setLocationDetectError(null);
+
+        try {
+            const match = await detectNearestRegion(cityRegions);
+            setData('default_region_code', match.region.adm4_code);
+            setDetectedRegionInfo(match);
+            toast.success(
+                `Wilayah terdekat: ${match.region.city_name} (±${match.distanceKm} km)`,
+            );
+        } catch (error) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : 'Gagal mendeteksi lokasi perangkat.';
+            setDetectedRegionInfo(null);
+            setLocationDetectError(message);
+            toast.error(message);
+        } finally {
+            setIsDetectingLocation(false);
+        }
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         put('/profile/comfort', {
@@ -198,6 +245,8 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
             onSuccess: () => {
                 router.flushAll();
                 setSavedFeedbackVisible(true);
+                setDetectedRegionInfo(null);
+                setLocationDetectError(null);
             },
         });
     };
@@ -209,6 +258,8 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
             onSuccess: () => {
                 router.flushAll();
                 setSavedFeedbackVisible(false);
+                setDetectedRegionInfo(null);
+                setLocationDetectError(null);
                 setData({
                     trigger_preferences: [],
                     other_trigger_note: '',
@@ -764,40 +815,78 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                                         <MapPin className="h-3.5 w-3.5 text-primary" />{' '}
                                         Wilayah Cuaca BMKG Default
                                     </Label>
-                                    <select
-                                        id="default_region_code"
-                                        value={data.default_region_code}
-                                        onChange={(e) =>
-                                            setData(
-                                                'default_region_code',
-                                                e.target.value,
-                                            )
-                                        }
-                                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
-                                    >
-                                        <option value="">
-                                            Pilih di perencana nanti (tanpa default)
-                                        </option>
-                                        {Array.from(
-                                            regions
-                                                .reduce((map, reg) => {
-                                                    const prev = map.get(reg.city_name);
-                                                    if (!prev || reg.adm4_code === data.default_region_code) {
-                                                        map.set(reg.city_name, reg);
-                                                    }
-                                                    return map;
-                                                }, new Map<string, (typeof regions)[number]>())
-                                                .values(),
-                                        ).map((reg) => (
-                                            <option
-                                                key={reg.adm4_code}
-                                                value={reg.adm4_code}
-                                            >
-                                                {reg.city_name} ·{' '}
-                                                {reg.province_name}
+                                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                        <select
+                                            id="default_region_code"
+                                            value={data.default_region_code}
+                                            onChange={(e) => {
+                                                setData(
+                                                    'default_region_code',
+                                                    e.target.value,
+                                                );
+                                                setDetectedRegionInfo(null);
+                                                setLocationDetectError(null);
+                                            }}
+                                            className="w-full min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
+                                        >
+                                            <option value="">
+                                                Pilih di perencana nanti (tanpa default)
                                             </option>
-                                        ))}
-                                    </select>
+                                            {cityRegions.map((reg) => (
+                                                <option
+                                                    key={reg.adm4_code}
+                                                    value={reg.adm4_code}
+                                                >
+                                                    {reg.city_name} ·{' '}
+                                                    {reg.province_name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() =>
+                                                void handleDetectLocation()
+                                            }
+                                            disabled={isDetectingLocation}
+                                            aria-busy={isDetectingLocation}
+                                            className="shrink-0 gap-1.5 whitespace-nowrap"
+                                        >
+                                            {isDetectingLocation ? (
+                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                            ) : (
+                                                <LocateFixed className="h-4 w-4" />
+                                            )}
+                                            {isDetectingLocation
+                                                ? 'Mendeteksi...'
+                                                : 'Deteksi Lokasi'}
+                                        </Button>
+                                    </div>
+                                    {detectedRegionInfo && (
+                                        <p
+                                            role="status"
+                                            aria-live="polite"
+                                            className="text-xs text-emerald-700 dark:text-emerald-400"
+                                        >
+                                            Wilayah terdekat terdeteksi:{' '}
+                                            {detectedRegionInfo.region.city_name}{' '}
+                                            ·{' '}
+                                            {
+                                                detectedRegionInfo.region
+                                                    .province_name
+                                            }{' '}
+                                            (±{detectedRegionInfo.distanceKm}{' '}
+                                            km). Klik Simpan untuk menerapkan.
+                                        </p>
+                                    )}
+                                    {locationDetectError && (
+                                        <p
+                                            role="alert"
+                                            className="text-xs text-destructive"
+                                        >
+                                            {locationDetectError}
+                                        </p>
+                                    )}
                                     {errors.default_region_code && (
                                         <p className="text-xs text-destructive">
                                             {errors.default_region_code}
