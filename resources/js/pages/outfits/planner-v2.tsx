@@ -157,6 +157,13 @@ export default function PlannerV2({
             if (excludeIdsOverride === undefined) {
                 setExcludedProductIds([]);
                 setV2Data(null);
+                if (typeof window !== 'undefined') {
+                    try {
+                        window.sessionStorage.removeItem(CUSTOMIZE_OPTION_STORAGE_KEY);
+                    } catch {
+                        // Ignore storage errors.
+                    }
+                }
             }
 
             setIsLoading(true);
@@ -220,6 +227,29 @@ export default function PlannerV2({
             return;
         }
         const params = new URLSearchParams(window.location.search);
+
+        // Restore previously generated options (with any single-slot edits applied)
+        // when returning from /planner/v2/customize instead of re-fetching everything.
+        try {
+            const raw = window.sessionStorage.getItem(CUSTOMIZE_OPTION_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw) as CustomizeSessionPayload;
+                const isExplicitRestore = params.get('restore') === '1';
+                const matchesCurrentQuery =
+                    (!params.has('activity') || parsed?.activity === selectedActivity) &&
+                    (!params.has('region_code') || parsed?.regionCode === selectedRegionCode);
+
+                if (parsed?.v2Data?.recommendations?.length && (isExplicitRestore || matchesCurrentQuery)) {
+                    setRegionCode(parsed.regionCode);
+                    setActivity(parsed.activity);
+                    setV2Data(parsed.v2Data);
+                    return;
+                }
+            }
+        } catch {
+            // Fall through to normal auto-fetch if storage is malformed.
+        }
+
         if (!params.has('activity')) {
             return;
         }

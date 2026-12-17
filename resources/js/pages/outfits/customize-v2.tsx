@@ -209,9 +209,17 @@ export default function CustomizeV2({
     const syncSessionOption = useCallback(
         (nextOutfit: V2RecommendationItem) => {
             if (typeof window === 'undefined' || !sessionPayload) return;
+            const updatedRecommendations =
+                sessionPayload.v2Data.recommendations.map((item, idx) =>
+                    idx === sessionPayload.optionIndex ? nextOutfit : item,
+                );
             const nextPayload: CustomizeSessionPayload = {
                 ...sessionPayload,
                 option: nextOutfit,
+                v2Data: {
+                    ...sessionPayload.v2Data,
+                    recommendations: updatedRecommendations,
+                },
             };
             setSessionPayload(nextPayload);
             try {
@@ -568,7 +576,7 @@ export default function CustomizeV2({
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
                         <Link
-                            href={`/planner/v2?activity=${activeActivity}&region_code=${activeRegionCode}`}
+                            href={`/planner/v2?activity=${activeActivity}&region_code=${activeRegionCode}&restore=1`}
                             className="inline-block text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
                         >
                             Kembali ke Perencanaan Outfit
