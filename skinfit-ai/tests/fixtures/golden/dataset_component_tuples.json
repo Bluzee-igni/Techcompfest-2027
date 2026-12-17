@@ -1,0 +1,1592 @@
+{
+ "header": {
+  "generator": "extract_dataset_tuples.py",
+  "python_version": "3.12.16",
+  "laravel_branch": "feat/data-normalization",
+  "laravel_commit": "3ef5047e39e21ffe109ae8fcff92845dd6cc5858",
+  "source_blobs": {
+   "config/material_aliases.php": "89e694c202f61e643c0916ea14a2c45a15e480e6",
+   "data-pipeline/mappings.py": "fcc5476229e73db9a1a60dcad3b66aefb84c0f15",
+   "app/Services/Normalization/MaterialTextNormalizer.php": "c771734c94147bb2ba5be6e04502bc2527ae5a49",
+   "app/Services/Recommendation/V2/V2MaterialMatcher.php": "9ff31b504304dc3e13a86afd92651f4e99637088"
+  },
+  "php_version": "8.5.4",
+  "dataset_rel": "storage/app/datasets/unified/processed/result_unified_data_v2.json",
+  "dataset_sha256": "a806a9a161a3e395848c67e720bec4c8f9dbfaadbf9c4e8252a6e223bbec396c",
+  "records": 29097,
+  "sections": 35102,
+  "components": 52772,
+  "by_source": {
+   "asos": 27148,
+   "wfc": 1949
+  },
+  "taxonomy_status": {
+   "canonical": 51610,
+   "mapped_alias": 1116,
+   "uncertain_review": 46
+  },
+  "decomposition_status": {
+   "decomposed": 124,
+   "exact_base": 51627,
+   "non_fiber": 952,
+   "uncertain": 69
+  },
+  "class_resolution": {
+   "global_taxonomy": 52198,
+   "product_context_confirmed": 561,
+   "product_context_downgrade": 13
+  },
+  "canonical_material_counts": {
+   "acetate": 89,
+   "acrylic": 2250,
+   "alpaca": 10,
+   "cotton": 7971,
+   "cupro": 10,
+   "down": 8,
+   "duck down": 4,
+   "elastane": 9282,
+   "elastodiene": 7,
+   "elastomultiester": 61,
+   "faux leather": 3,
+   "faux suede": 1,
+   "feather": 6,
+   "fleece": 3,
+   "hemp": 2,
+   "leather": 76,
+   "linen": 299,
+   "lyocell": 162,
+   "merino wool": 5,
+   "metallic fibres": 251,
+   "modacrylic": 36,
+   "modal": 108,
+   "mohair": 16,
+   "nylon": 1630,
+   "organic cotton": 2,
+   "other fibres": 22,
+   "other materials": 7,
+   "pbt": 8,
+   "polyamide": 1878,
+   "polyester": 23322,
+   "polyethersulfone": 4,
+   "polyethylene": 6,
+   "polypropylene": 2,
+   "polyurethane": 598,
+   "pvc": 10,
+   "rayon": 260,
+   "recycled cotton": 1,
+   "recycled elastane": 1,
+   "recycled nylon": 1,
+   "recycled polyamide": 7,
+   "recycled polyester": 100,
+   "rubber": 4,
+   "suede": 4,
+   "tencel": 9,
+   "thermoplastic polyurethane": 5,
+   "triacetate": 1,
+   "viscose": 3619,
+   "waxed cotton": 7,
+   "wool": 603,
+   "yak": 1
+  },
+  "eligibility": {
+   "insufficient_material_data": 240,
+   "quarantined_unresolved": 95,
+   "requires_schema_support": 9,
+   "source_error_blocked": 7,
+   "valid_unverified": 28746
+  },
+  "unmapped_fragments_total": 143,
+  "unmapped_fragments_unique": 60,
+  "unique_tuples": 87
+ },
+ "tuples": [
+  {
+   "canonical_material": "acetate",
+   "material_class": "fiber",
+   "base_fiber": "acetate",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Acetate",
+   "class_resolution": "global_taxonomy",
+   "count": 79,
+   "php_match_keys": [
+    "acetate",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "acetate",
+   "material_class": "fiber",
+   "base_fiber": "acetate",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "exact_base",
+   "raw_label": "Cellulose Acetate",
+   "class_resolution": "global_taxonomy",
+   "count": 10,
+   "php_match_keys": [
+    "acetate",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "acrylic",
+   "material_class": "fiber",
+   "base_fiber": "acrylic",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "ACRYLIC",
+   "class_resolution": "global_taxonomy",
+   "count": 3,
+   "php_match_keys": [
+    "acrylic",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "acrylic",
+   "material_class": "fiber",
+   "base_fiber": "acrylic",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Acrylic",
+   "class_resolution": "global_taxonomy",
+   "count": 2206,
+   "php_match_keys": [
+    "acrylic",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "acrylic",
+   "material_class": "fiber",
+   "base_fiber": "acrylic",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "acrylic",
+   "class_resolution": "global_taxonomy",
+   "count": 39,
+   "php_match_keys": [
+    "acrylic",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "acrylic",
+   "material_class": "fiber",
+   "base_fiber": "acrylic",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "exact_base",
+   "raw_label": "Polyacrylic",
+   "class_resolution": "global_taxonomy",
+   "count": 2,
+   "php_match_keys": [
+    "acrylic",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "alpaca",
+   "material_class": "fiber",
+   "base_fiber": "alpaca",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Alpaca",
+   "class_resolution": "global_taxonomy",
+   "count": 10,
+   "php_match_keys": [
+    "alpaca",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "cotton",
+   "material_class": "fiber",
+   "base_fiber": "cotton",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "COTTON",
+   "class_resolution": "global_taxonomy",
+   "count": 2,
+   "php_match_keys": [
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "cotton",
+   "material_class": "fiber",
+   "base_fiber": "cotton",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Cotton",
+   "class_resolution": "global_taxonomy",
+   "count": 7807,
+   "php_match_keys": [
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "cotton",
+   "material_class": "fiber",
+   "base_fiber": "cotton",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "cotton",
+   "class_resolution": "global_taxonomy",
+   "count": 162,
+   "php_match_keys": [
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "cupro",
+   "material_class": "fiber",
+   "base_fiber": "cupro",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Cupro",
+   "class_resolution": "global_taxonomy",
+   "count": 10,
+   "php_match_keys": [
+    "cupro",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "down",
+   "material_class": "plumage",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Down",
+   "class_resolution": "global_taxonomy",
+   "count": 8,
+   "php_match_keys": [
+    "down",
+    "plumage"
+   ]
+  },
+  {
+   "canonical_material": "duck down",
+   "material_class": "plumage",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Duck Down",
+   "class_resolution": "global_taxonomy",
+   "count": 4,
+   "php_match_keys": [
+    "duck down",
+    "plumage"
+   ]
+  },
+  {
+   "canonical_material": "elastane",
+   "material_class": "fiber",
+   "base_fiber": "elastane",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Elastane",
+   "class_resolution": "global_taxonomy",
+   "count": 8272,
+   "php_match_keys": [
+    "elastane",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "elastane",
+   "material_class": "fiber",
+   "base_fiber": "elastane",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "elastane",
+   "class_resolution": "global_taxonomy",
+   "count": 95,
+   "php_match_keys": [
+    "elastane",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "elastane",
+   "material_class": "fiber",
+   "base_fiber": "elastane",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "exact_base",
+   "raw_label": "Spandex",
+   "class_resolution": "global_taxonomy",
+   "count": 685,
+   "php_match_keys": [
+    "elastane",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "elastane",
+   "material_class": "fiber",
+   "base_fiber": "elastane",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "exact_base",
+   "raw_label": "spandex",
+   "class_resolution": "global_taxonomy",
+   "count": 230,
+   "php_match_keys": [
+    "elastane",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "elastodiene",
+   "material_class": "fiber",
+   "base_fiber": "elastodiene",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Elastodiene",
+   "class_resolution": "global_taxonomy",
+   "count": 7,
+   "php_match_keys": [
+    "elastodiene",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "elastomultiester",
+   "material_class": "fiber",
+   "base_fiber": "elastomultiester",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Elastomultiester",
+   "class_resolution": "global_taxonomy",
+   "count": 61,
+   "php_match_keys": [
+    "elastomultiester",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "faux leather",
+   "material_class": "synthetic_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Faux leather",
+   "class_resolution": "global_taxonomy",
+   "count": 2,
+   "php_match_keys": [
+    "faux leather",
+    "synthetic_material"
+   ]
+  },
+  {
+   "canonical_material": "faux leather",
+   "material_class": "synthetic_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "non_fiber",
+   "raw_label": "vegan leather",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "faux leather",
+    "synthetic_material"
+   ]
+  },
+  {
+   "canonical_material": "faux suede",
+   "material_class": "synthetic_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "faux suede",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "faux suede",
+    "synthetic_material"
+   ]
+  },
+  {
+   "canonical_material": "feather",
+   "material_class": "plumage",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Feather",
+   "class_resolution": "global_taxonomy",
+   "count": 6,
+   "php_match_keys": [
+    "feather",
+    "plumage"
+   ]
+  },
+  {
+   "canonical_material": "fleece",
+   "material_class": "fabric_or_construction",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "uncertain_review",
+   "decomposition_status": "uncertain",
+   "raw_label": "Fleece",
+   "class_resolution": "global_taxonomy",
+   "count": 3,
+   "php_match_keys": [
+    "fleece",
+    "fabric_or_construction"
+   ]
+  },
+  {
+   "canonical_material": "hemp",
+   "material_class": "fiber",
+   "base_fiber": "hemp",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Hemp",
+   "class_resolution": "global_taxonomy",
+   "count": 2,
+   "php_match_keys": [
+    "hemp",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "leather",
+   "material_class": "hide",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Leather",
+   "class_resolution": "global_taxonomy",
+   "count": 50,
+   "php_match_keys": [
+    "leather",
+    "hide"
+   ]
+  },
+  {
+   "canonical_material": "leather",
+   "material_class": "hide",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Real leather",
+   "class_resolution": "global_taxonomy",
+   "count": 26,
+   "php_match_keys": [
+    "leather",
+    "hide"
+   ]
+  },
+  {
+   "canonical_material": "linen",
+   "material_class": "fiber",
+   "base_fiber": "linen",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Linen",
+   "class_resolution": "global_taxonomy",
+   "count": 272,
+   "php_match_keys": [
+    "linen",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "linen",
+   "material_class": "fiber",
+   "base_fiber": "linen",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "linen",
+   "class_resolution": "global_taxonomy",
+   "count": 5,
+   "php_match_keys": [
+    "linen",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "linen",
+   "material_class": "fiber",
+   "base_fiber": "linen",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "exact_base",
+   "raw_label": "Flax",
+   "class_resolution": "global_taxonomy",
+   "count": 22,
+   "php_match_keys": [
+    "linen",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "lyocell",
+   "material_class": "fiber",
+   "base_fiber": "lyocell",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Lyocell",
+   "class_resolution": "global_taxonomy",
+   "count": 148,
+   "php_match_keys": [
+    "lyocell",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "lyocell",
+   "material_class": "fiber",
+   "base_fiber": "lyocell",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "exact_base",
+   "raw_label": "TENCEL\u2122 Lyocell",
+   "class_resolution": "global_taxonomy",
+   "count": 2,
+   "php_match_keys": [
+    "lyocell",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "lyocell",
+   "material_class": "fiber",
+   "base_fiber": "lyocell",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "exact_base",
+   "raw_label": "Tencel lyocell",
+   "class_resolution": "global_taxonomy",
+   "count": 12,
+   "php_match_keys": [
+    "lyocell",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "merino wool",
+   "material_class": "fiber",
+   "base_fiber": "wool",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": "merino",
+   "taxonomy_status": "canonical",
+   "decomposition_status": "decomposed",
+   "raw_label": "Merino wool",
+   "class_resolution": "global_taxonomy",
+   "count": 5,
+   "php_match_keys": [
+    "wool",
+    "merino wool",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "metallic fibres",
+   "material_class": "composite_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Metallic Fibres",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "metallic fibres",
+    "composite_material"
+   ]
+  },
+  {
+   "canonical_material": "metallic fibres",
+   "material_class": "composite_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Metallic fibres",
+   "class_resolution": "global_taxonomy",
+   "count": 147,
+   "php_match_keys": [
+    "metallic fibres",
+    "composite_material"
+   ]
+  },
+  {
+   "canonical_material": "metallic fibres",
+   "material_class": "composite_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Lurex metallic fibre",
+   "class_resolution": "global_taxonomy",
+   "count": 14,
+   "php_match_keys": [
+    "metallic fibres",
+    "composite_material"
+   ]
+  },
+  {
+   "canonical_material": "metallic fibres",
+   "material_class": "composite_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Metallised fibres",
+   "class_resolution": "global_taxonomy",
+   "count": 88,
+   "php_match_keys": [
+    "metallic fibres",
+    "composite_material"
+   ]
+  },
+  {
+   "canonical_material": "metallic fibres",
+   "material_class": "composite_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Metallized Fibers",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "metallic fibres",
+    "composite_material"
+   ]
+  },
+  {
+   "canonical_material": "modacrylic",
+   "material_class": "fiber",
+   "base_fiber": "modacrylic",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Modacrylic",
+   "class_resolution": "global_taxonomy",
+   "count": 36,
+   "php_match_keys": [
+    "modacrylic",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "modal",
+   "material_class": "fiber",
+   "base_fiber": "modal",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Modal",
+   "class_resolution": "global_taxonomy",
+   "count": 107,
+   "php_match_keys": [
+    "modal",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "modal",
+   "material_class": "fiber",
+   "base_fiber": "modal",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "modal",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "modal",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "mohair",
+   "material_class": "fiber",
+   "base_fiber": "mohair",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Mohair",
+   "class_resolution": "global_taxonomy",
+   "count": 16,
+   "php_match_keys": [
+    "mohair",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "nylon",
+   "material_class": "fiber",
+   "base_fiber": "nylon",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "NYLON",
+   "class_resolution": "global_taxonomy",
+   "count": 3,
+   "php_match_keys": [
+    "nylon",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "nylon",
+   "material_class": "fiber",
+   "base_fiber": "nylon",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Nylon",
+   "class_resolution": "global_taxonomy",
+   "count": 1583,
+   "php_match_keys": [
+    "nylon",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "nylon",
+   "material_class": "fiber",
+   "base_fiber": "nylon",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "nylon",
+   "class_resolution": "global_taxonomy",
+   "count": 44,
+   "php_match_keys": [
+    "nylon",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "organic cotton",
+   "material_class": "fiber",
+   "base_fiber": "cotton",
+   "sourcing_modifier": "organic",
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "decomposed",
+   "raw_label": "Organic Cotton",
+   "class_resolution": "global_taxonomy",
+   "count": 2,
+   "php_match_keys": [
+    "cotton",
+    "organic cotton",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "other fibres",
+   "material_class": "other_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "uncertain_review",
+   "decomposition_status": "uncertain",
+   "raw_label": "Other fibres",
+   "class_resolution": "global_taxonomy",
+   "count": 22,
+   "php_match_keys": [
+    "other fibres",
+    "other_material"
+   ]
+  },
+  {
+   "canonical_material": "other materials",
+   "material_class": "other_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "uncertain_review",
+   "decomposition_status": "uncertain",
+   "raw_label": "Other materials",
+   "class_resolution": "global_taxonomy",
+   "count": 7,
+   "php_match_keys": [
+    "other materials",
+    "other_material"
+   ]
+  },
+  {
+   "canonical_material": "pbt",
+   "material_class": "fiber",
+   "base_fiber": "pbt",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "PBT",
+   "class_resolution": "global_taxonomy",
+   "count": 4,
+   "php_match_keys": [
+    "pbt",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "pbt",
+   "material_class": "fiber",
+   "base_fiber": "pbt",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "exact_base",
+   "raw_label": "polybutylene terephthalate",
+   "class_resolution": "global_taxonomy",
+   "count": 4,
+   "php_match_keys": [
+    "pbt",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "polyamide",
+   "material_class": "fiber",
+   "base_fiber": "polyamide",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Polyamide",
+   "class_resolution": "global_taxonomy",
+   "count": 1854,
+   "php_match_keys": [
+    "polyamide",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "polyamide",
+   "material_class": "fiber",
+   "base_fiber": "polyamide",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "polyamide",
+   "class_resolution": "global_taxonomy",
+   "count": 24,
+   "php_match_keys": [
+    "polyamide",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "polyester",
+   "material_class": "fiber",
+   "base_fiber": "polyester",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "POLYESTER",
+   "class_resolution": "global_taxonomy",
+   "count": 4,
+   "php_match_keys": [
+    "polyester",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "polyester",
+   "material_class": "fiber",
+   "base_fiber": "polyester",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Polyester",
+   "class_resolution": "global_taxonomy",
+   "count": 22582,
+   "php_match_keys": [
+    "polyester",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "polyester",
+   "material_class": "fiber",
+   "base_fiber": "polyester",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "polyester",
+   "class_resolution": "global_taxonomy",
+   "count": 736,
+   "php_match_keys": [
+    "polyester",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "polyethersulfone",
+   "material_class": "uncertain",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "uncertain",
+   "raw_label": "Polyethersulfone",
+   "class_resolution": "global_taxonomy",
+   "count": 4,
+   "php_match_keys": [
+    "polyethersulfone",
+    "uncertain"
+   ]
+  },
+  {
+   "canonical_material": "polyethylene",
+   "material_class": "uncertain",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "uncertain",
+   "raw_label": "Polyethylene",
+   "class_resolution": "global_taxonomy",
+   "count": 6,
+   "php_match_keys": [
+    "polyethylene",
+    "uncertain"
+   ]
+  },
+  {
+   "canonical_material": "polypropylene",
+   "material_class": "fiber",
+   "base_fiber": "polypropylene",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Polypropylene",
+   "class_resolution": "global_taxonomy",
+   "count": 2,
+   "php_match_keys": [
+    "polypropylene",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "polyurethane",
+   "material_class": "synthetic_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Polyurethane",
+   "class_resolution": "global_taxonomy",
+   "count": 24,
+   "php_match_keys": [
+    "polyurethane",
+    "synthetic_material"
+   ]
+  },
+  {
+   "canonical_material": "polyurethane",
+   "material_class": "synthetic_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Polyurethane",
+   "class_resolution": "product_context_confirmed",
+   "count": 551,
+   "php_match_keys": [
+    "polyurethane",
+    "synthetic_material"
+   ]
+  },
+  {
+   "canonical_material": "polyurethane",
+   "material_class": "synthetic_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "polyurethane",
+   "class_resolution": "product_context_confirmed",
+   "count": 1,
+   "php_match_keys": [
+    "polyurethane",
+    "synthetic_material"
+   ]
+  },
+  {
+   "canonical_material": "polyurethane",
+   "material_class": "synthetic_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "non_fiber",
+   "raw_label": "PU",
+   "class_resolution": "product_context_confirmed",
+   "count": 9,
+   "php_match_keys": [
+    "polyurethane",
+    "synthetic_material"
+   ]
+  },
+  {
+   "canonical_material": "polyurethane",
+   "material_class": "uncertain",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "uncertain",
+   "raw_label": "Polyurethane",
+   "class_resolution": "product_context_downgrade",
+   "count": 13,
+   "php_match_keys": [
+    "polyurethane",
+    "uncertain"
+   ]
+  },
+  {
+   "canonical_material": "pvc",
+   "material_class": "synthetic_material",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "mapped_alias",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Polyvinylchloride",
+   "class_resolution": "global_taxonomy",
+   "count": 10,
+   "php_match_keys": [
+    "pvc",
+    "synthetic_material"
+   ]
+  },
+  {
+   "canonical_material": "rayon",
+   "material_class": "fiber",
+   "base_fiber": "rayon",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "RAYON",
+   "class_resolution": "global_taxonomy",
+   "count": 4,
+   "php_match_keys": [
+    "rayon",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "rayon",
+   "material_class": "fiber",
+   "base_fiber": "rayon",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Rayon",
+   "class_resolution": "global_taxonomy",
+   "count": 196,
+   "php_match_keys": [
+    "rayon",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "rayon",
+   "material_class": "fiber",
+   "base_fiber": "rayon",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "rayon",
+   "class_resolution": "global_taxonomy",
+   "count": 60,
+   "php_match_keys": [
+    "rayon",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "recycled cotton",
+   "material_class": "fiber",
+   "base_fiber": "cotton",
+   "sourcing_modifier": "recycled",
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "decomposed",
+   "raw_label": "Recycled Cotton",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "cotton",
+    "recycled cotton",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "recycled elastane",
+   "material_class": "fiber",
+   "base_fiber": "elastane",
+   "sourcing_modifier": "recycled",
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "decomposed",
+   "raw_label": "Recycled Elastane",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "elastane",
+    "recycled elastane",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "recycled nylon",
+   "material_class": "fiber",
+   "base_fiber": "nylon",
+   "sourcing_modifier": "recycled",
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "decomposed",
+   "raw_label": "Recycled Nylon",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "nylon",
+    "recycled nylon",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "recycled polyamide",
+   "material_class": "fiber",
+   "base_fiber": "polyamide",
+   "sourcing_modifier": "recycled",
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "decomposed",
+   "raw_label": "Recycled Polyamide",
+   "class_resolution": "global_taxonomy",
+   "count": 7,
+   "php_match_keys": [
+    "polyamide",
+    "recycled polyamide",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "recycled polyester",
+   "material_class": "fiber",
+   "base_fiber": "polyester",
+   "sourcing_modifier": "recycled",
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "decomposed",
+   "raw_label": "Recycled Polyester",
+   "class_resolution": "global_taxonomy",
+   "count": 99,
+   "php_match_keys": [
+    "polyester",
+    "recycled polyester",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "recycled polyester",
+   "material_class": "fiber",
+   "base_fiber": "polyester",
+   "sourcing_modifier": "recycled",
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "decomposed",
+   "raw_label": "recycled polyester",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "polyester",
+    "recycled polyester",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "rubber",
+   "material_class": "elastomer",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Rubber",
+   "class_resolution": "global_taxonomy",
+   "count": 4,
+   "php_match_keys": [
+    "rubber",
+    "elastomer"
+   ]
+  },
+  {
+   "canonical_material": "suede",
+   "material_class": "hide",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "non_fiber",
+   "raw_label": "Suede",
+   "class_resolution": "global_taxonomy",
+   "count": 4,
+   "php_match_keys": [
+    "suede",
+    "hide"
+   ]
+  },
+  {
+   "canonical_material": "tencel",
+   "material_class": "fiber",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "uncertain_review",
+   "decomposition_status": "uncertain",
+   "raw_label": "TENCEL",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "tencel",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "tencel",
+   "material_class": "fiber",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "uncertain_review",
+   "decomposition_status": "uncertain",
+   "raw_label": "TENCEL\u2122",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "tencel",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "tencel",
+   "material_class": "fiber",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "uncertain_review",
+   "decomposition_status": "uncertain",
+   "raw_label": "Tencel",
+   "class_resolution": "global_taxonomy",
+   "count": 6,
+   "php_match_keys": [
+    "tencel",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "tencel",
+   "material_class": "fiber",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "uncertain_review",
+   "decomposition_status": "uncertain",
+   "raw_label": "Tencel\u2122",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "tencel",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "thermoplastic polyurethane",
+   "material_class": "uncertain",
+   "base_fiber": null,
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "uncertain_review",
+   "decomposition_status": "uncertain",
+   "raw_label": "Thermoplastic Polyurethane",
+   "class_resolution": "global_taxonomy",
+   "count": 5,
+   "php_match_keys": [
+    "thermoplastic polyurethane",
+    "uncertain"
+   ]
+  },
+  {
+   "canonical_material": "triacetate",
+   "material_class": "fiber",
+   "base_fiber": "triacetate",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Triacetate",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "triacetate",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "viscose",
+   "material_class": "fiber",
+   "base_fiber": "viscose",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Viscose",
+   "class_resolution": "global_taxonomy",
+   "count": 3561,
+   "php_match_keys": [
+    "viscose",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "viscose",
+   "material_class": "fiber",
+   "base_fiber": "viscose",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "viscose",
+   "class_resolution": "global_taxonomy",
+   "count": 58,
+   "php_match_keys": [
+    "viscose",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "waxed cotton",
+   "material_class": "fiber",
+   "base_fiber": "cotton",
+   "sourcing_modifier": null,
+   "treatment_modifier": "waxed",
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "decomposed",
+   "raw_label": "Waxed Cotton",
+   "class_resolution": "global_taxonomy",
+   "count": 7,
+   "php_match_keys": [
+    "cotton",
+    "waxed cotton",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "wool",
+   "material_class": "fiber",
+   "base_fiber": "wool",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "Wool",
+   "class_resolution": "global_taxonomy",
+   "count": 603,
+   "php_match_keys": [
+    "wool",
+    "fiber"
+   ]
+  },
+  {
+   "canonical_material": "yak",
+   "material_class": "fiber",
+   "base_fiber": "yak",
+   "sourcing_modifier": null,
+   "treatment_modifier": null,
+   "fiber_variant_modifier": null,
+   "taxonomy_status": "canonical",
+   "decomposition_status": "exact_base",
+   "raw_label": "YAK",
+   "class_resolution": "global_taxonomy",
+   "count": 1,
+   "php_match_keys": [
+    "yak",
+    "fiber"
+   ]
+  }
+ ]
+}

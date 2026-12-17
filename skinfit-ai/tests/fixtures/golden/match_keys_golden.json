@@ -1,0 +1,5163 @@
+{
+ "header": {
+  "generator": "generate_golden.py match",
+  "python_version": "3.12.16",
+  "laravel_branch": "feat/data-normalization",
+  "laravel_commit": "3ef5047e39e21ffe109ae8fcff92845dd6cc5858",
+  "source_blobs": {
+   "config/material_aliases.php": "89e694c202f61e643c0916ea14a2c45a15e480e6",
+   "data-pipeline/mappings.py": "fcc5476229e73db9a1a60dcad3b66aefb84c0f15",
+   "app/Services/Normalization/MaterialTextNormalizer.php": "c771734c94147bb2ba5be6e04502bc2527ae5a49",
+   "app/Services/Recommendation/V2/V2MaterialMatcher.php": "9ff31b504304dc3e13a86afd92651f4e99637088"
+  },
+  "php_version": "8.5.4"
+ },
+ "cases": [
+  {
+   "input": {
+    "base_fiber": "cotton",
+    "canonical_material": "cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "cotton",
+    "canonical_material": "organic cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "cotton",
+    "organic cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "cotton",
+    "canonical_material": "recycled cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "cotton",
+    "recycled cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "cotton",
+    "canonical_material": "waxed cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "cotton",
+    "waxed cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "wool",
+    "canonical_material": "merino wool",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "wool",
+    "merino wool",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "wool",
+    "canonical_material": "wool",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "wool",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "polyester",
+    "canonical_material": "polyester",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "polyester",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "polyester",
+    "canonical_material": "recycled polyester",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "polyester",
+    "recycled polyester",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "polyamide",
+    "canonical_material": "polyamide",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "polyamide",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "nylon",
+    "canonical_material": "nylon",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "nylon",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "nylon",
+    "canonical_material": "recycled nylon",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "nylon",
+    "recycled nylon",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "viscose",
+    "canonical_material": "viscose",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "viscose",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "rayon",
+    "canonical_material": "rayon",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "rayon",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "elastane",
+    "canonical_material": "elastane",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "elastane",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": null,
+    "canonical_material": "leather",
+    "material_class": "hide"
+   },
+   "expected": [
+    "leather",
+    "hide"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": null,
+    "canonical_material": "faux leather",
+    "material_class": "synthetic_material"
+   },
+   "expected": [
+    "faux leather",
+    "synthetic_material"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": null,
+    "canonical_material": "polyurethane",
+    "material_class": "synthetic_material"
+   },
+   "expected": [
+    "polyurethane",
+    "synthetic_material"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": null,
+    "canonical_material": "metallic fibres",
+    "material_class": "composite_material"
+   },
+   "expected": [
+    "metallic fibres",
+    "composite_material"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": null,
+    "canonical_material": "polyethylene",
+    "material_class": "uncertain"
+   },
+   "expected": [
+    "polyethylene",
+    "uncertain"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": null,
+    "canonical_material": "tencel",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "tencel",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": null,
+    "canonical_material": "fleece",
+    "material_class": "fabric_or_construction"
+   },
+   "expected": [
+    "fleece",
+    "fabric_or_construction"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "0",
+    "canonical_material": "cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "",
+    "canonical_material": "x",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "x",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": null,
+    "canonical_material": null,
+    "material_class": null
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "base_fiber": "",
+    "canonical_material": "",
+    "material_class": ""
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "base_fiber": "COTTON",
+    "canonical_material": "Organic Cotton",
+    "material_class": "FIBER"
+   },
+   "expected": [
+    "cotton",
+    "organic cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "\u00c9",
+    "canonical_material": "cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "\u00c9",
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "cotton",
+    "canonical_material": "cotton",
+    "material_class": "cotton"
+   },
+   "expected": [
+    "cotton"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": 123,
+    "canonical_material": "cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "123",
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": 0,
+    "canonical_material": "cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "fiber",
+    "canonical_material": "x",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "fiber",
+    "x"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "00",
+    "canonical_material": "00",
+    "material_class": "00"
+   },
+   "expected": [
+    "00"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": " cotton ",
+    "canonical_material": "cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    " cotton ",
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "\u00c9COTTON",
+    "canonical_material": "\u00e9cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "\u00c9cotton",
+    "\u00e9cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": null,
+    "canonical_material": "unknown",
+    "material_class": "uncertain"
+   },
+   "expected": [
+    "unknown",
+    "uncertain"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": true,
+    "canonical_material": "cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "1",
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": false,
+    "canonical_material": "cotton",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "cotton",
+    "canonical_material": null,
+    "material_class": "fiber"
+   },
+   "expected": [
+    "cotton",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": null,
+    "canonical_material": null,
+    "material_class": "fiber"
+   },
+   "expected": [
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "0.0",
+    "canonical_material": "0",
+    "material_class": "0"
+   },
+   "expected": [
+    "0.0"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "silk",
+    "canonical_material": "silk",
+    "material_class": "fiber"
+   },
+   "expected": [
+    "silk",
+    "fiber"
+   ]
+  },
+  {
+   "input": {
+    "base_fiber": "hemp",
+    "canonical_material": "hemp",
+    "material_class": null
+   },
+   "expected": [
+    "hemp"
+   ]
+  }
+ ],
+ "match_matrix": [
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "organic cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "wool"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "merino wool"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyamide"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "nylon"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "viscose"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "rayon"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "COTTON"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "fiber"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "uncertain"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00c9"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "\u00e9cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     ""
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "cotton",
+     "cotton"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "leather"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "faux leather"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "polyurethane"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "cotton",
+     "organic cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "cotton",
+     "recycled cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "cotton",
+     "waxed cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "wool",
+     "merino wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "wool",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "polyamide",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "nylon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "viscose",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "rayon",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "leather",
+     "hide"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "faux leather",
+     "synthetic_material"
+    ]
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "\u00c9",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "cotton"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "123",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     " cotton ",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "1",
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "terms": [
+     "synthetic_material"
+    ],
+    "keys": [
+     "cotton",
+     "fiber"
+    ]
+   },
+   "expected": false
+  }
+ ]
+}

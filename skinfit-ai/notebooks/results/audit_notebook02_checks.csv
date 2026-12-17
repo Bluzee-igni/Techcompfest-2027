@@ -1,0 +1,7 @@
+aspek,status_audit,temuan
+Candidate Pool,TERVERIFIKASI,"Sama: 28,743 item (26,962 ASOS + 1,781 WFC) lolos gate + supported categories"
+Eligibility Gate & Hard Constraints,TERVERIFIKASI,Identik di semua 3 metode; 0 pelanggaran pada seluruh 6 skenario
+Confounding Perbandingan Skor CB vs Baseline,TERIDENTIFIKASI,NB02 ContentBased menggabung bobot tak ternormalisasi + fit_desc_cue + color_harmony + diversify=True sekaligus
+Cold Index Latency Semantic,TERIDENTIFIKASI,Build TF-IDF+SVD (~5.1s) tidak masuk Avg_Latency_ms per-query
+Rubrik 0-3 NB02,TERDISKUALIFIKASI_SBG_GROUND_TRUTH,"Dihitung otomatis oleh kode heuristic (memuat percabangan hardcoded app_name), bukan penilaian manusia independen"
+Kesesuaian Klinis / Ground Truth Precision@K,TIDAK_DAPAT_DIVERIFIKASI,Belum ada dataset anotasi manusia atau validasi dermatologis

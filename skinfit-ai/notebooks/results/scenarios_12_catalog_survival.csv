@@ -1,0 +1,13 @@
+scenario_id,group,name,rationale,survivors_count,survivor_asos_pct,pref_material_hits
+S1,NB02,Hot Humid Cotton / Avoid Wool,Kasus standar kulit sensitif di cuaca panas lembap,28216,93.7,7587
+S2,NB02,ID Alias Poliester Strict / Indoor AC,Alias Bahasa Indonesia + strict all-layer + kantor AC,8718,95.0,5380
+S3,NB02,Cool Windy Fit Loose (ASOS vs WFC),Uji bias skema fit_type eksklusif WFC,28743,93.8,7809
+S4,NB02,One-Piece Linen/Viscose Strict Budget,Kategori tunggal + multi-serat selulosa + budget ketat,3766,98.1,604
+S5,NB02,Non-Strict Layer Wool Indoor AC,Uji penalti non-strict untuk lapisan unlikely_direct,28216,93.7,7587
+S6,NB02,Browse Mode Minimal Structured,"Cold start tanpa filter struktur, hanya kueri alami",28743,93.8,0
+S7,New,Specific Minority Fibers (Linen+Lyocell),Preferensi material spesifik di luar kapas umum,9925,94.4,336
+S8,New,Multi-Avoided Synthetic Allergy (5 Avoid),Banyak material dihindari sekaligus secara ketat,6172,95.6,4567
+S9,New,Tight Budget Ceiling <= $15 Strict,Budget sangat ketat menguji bottleneck kandidat,2867,99.9,1376
+S10,New,Coupled Color + Fit + Layering,Kombinasi warna ganda + fit loose + konteks indoor AC,28743,93.8,7644
+S11,New,Free-Text Intent (No Preferred Fiber),Pencarian bebas suasana/acara tanpa target material eksplisit,9989,94.5,0
+S12,New,Conflicting Silk/Cashmere <= $30 Strict,Preferensi mahal berbenturan dengan budget ketat & multi-avoid,3307,98.5,0

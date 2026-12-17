@@ -1,0 +1,269 @@
+{
+  "info": {
+    "name": "SkinFit AI",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "skinfit-ai-postman-collection",
+    "description": "Kumpulan request untuk mengetes layanan AI SkinFit (/health, /ready, /api/v1/rank, /api/v1/profile/infer). Semua URL menggunakan variabel {{base_url}}; autentikasi melalui header X-Service-Token dengan variabel {{service_token}}."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8001",
+      "type": "string",
+      "description": "Base URL layanan AI SkinFit (tanpa slash akhir)."
+    },
+    {
+      "key": "service_token",
+      "value": "",
+      "type": "string",
+      "description": "Token layanan (diisi di environment Postman, jangan diisi di sini)."
+    }
+  ],
+  "item": [
+    {
+      "name": "GET /health",
+      "description": "Memeriksa layanan hidup (liveness); diharapkan mengembalikan status 200 tanpa autentikasi.",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Waktu respons < 5000 ms\", function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /ready",
+      "description": "Memeriksa kesiapan layanan (readiness) termasuk taksonomi; diharapkan 200 dengan body berisi taxonomy_version.",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/ready",
+          "host": ["{{base_url}}"],
+          "path": ["ready"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Body memiliki taxonomy_version\", function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property(\"taxonomy_version\");",
+              "  console.log(\"taxonomy_version:\", json.taxonomy_version);",
+              "});",
+              "pm.test(\"Waktu respons < 5000 ms\", function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/v1/rank tanpa token",
+      "description": "Meminta ranking tanpa token; diharapkan ditolak dengan status 401.",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"allowed_product_ids\": [\n    \"golden-a\",\n    \"golden-b\"\n  ],\n  \"inline_candidates\": [\n    {\n      \"product_id\": \"golden-a\",\n      \"category\": \"top\",\n      \"materials\": [\n        {\n          \"raw_label\": \"Cotton\",\n          \"canonical_material\": \"cotton\",\n          \"material_class\": \"fiber\"\n        }\n      ]\n    },\n    {\n      \"product_id\": \"golden-b\",\n      \"category\": \"top\",\n      \"materials\": [\n        {\n          \"raw_label\": \"Wool\",\n          \"canonical_material\": \"wool\",\n          \"material_class\": \"fiber\"\n        }\n      ]\n    }\n  ],\n  \"preferences\": {\n    \"preferred_materials\": [\n      \"cotton\"\n    ],\n    \"avoided_materials\": []\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/rank",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "rank"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 401 (tanpa token)\", function () {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "pm.test(\"Waktu respons < 5000 ms\", function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/v1/rank dengan token",
+      "description": "Meminta ranking dengan token valid; diharapkan 200 dengan body ranked (3 teratas dicetak).",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Service-Token",
+            "value": "{{service_token}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"allowed_product_ids\": [\n    \"golden-a\",\n    \"golden-b\"\n  ],\n  \"inline_candidates\": [\n    {\n      \"product_id\": \"golden-a\",\n      \"category\": \"top\",\n      \"materials\": [\n        {\n          \"raw_label\": \"Cotton\",\n          \"canonical_material\": \"cotton\",\n          \"material_class\": \"fiber\"\n        }\n      ]\n    },\n    {\n      \"product_id\": \"golden-b\",\n      \"category\": \"top\",\n      \"materials\": [\n        {\n          \"raw_label\": \"Wool\",\n          \"canonical_material\": \"wool\",\n          \"material_class\": \"fiber\"\n        }\n      ]\n    }\n  ],\n  \"preferences\": {\n    \"preferred_materials\": [\n      \"cotton\"\n    ],\n    \"avoided_materials\": []\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/rank",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "rank"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 200 (dengan token)\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Body memiliki ranked\", function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property(\"ranked\");",
+              "  var top3 = json.ranked.slice(0, 3);",
+              "  top3.forEach(function (r) { console.log(\"top3:\", r.product_id, \"=\", r.score, \"rank=\", r.rank); });",
+              "});",
+              "pm.test(\"Waktu respons < 5000 ms\", function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/v1/rank token salah",
+      "description": "Meminta ranking dengan token salah; diharapkan ditolak dengan status 401.",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Service-Token",
+            "value": "wrong-token-for-test",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"allowed_product_ids\": [\n    \"golden-a\",\n    \"golden-b\"\n  ],\n  \"inline_candidates\": [\n    {\n      \"product_id\": \"golden-a\",\n      \"category\": \"top\",\n      \"materials\": [\n        {\n          \"raw_label\": \"Cotton\",\n          \"canonical_material\": \"cotton\",\n          \"material_class\": \"fiber\"\n        }\n      ]\n    },\n    {\n      \"product_id\": \"golden-b\",\n      \"category\": \"top\",\n      \"materials\": [\n        {\n          \"raw_label\": \"Wool\",\n          \"canonical_material\": \"wool\",\n          \"material_class\": \"fiber\"\n        }\n      ]\n    }\n  ],\n  \"preferences\": {\n    \"preferred_materials\": [\n      \"cotton\"\n    ],\n    \"avoided_materials\": []\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/rank",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "rank"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 401 (token salah)\", function () {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "pm.test(\"Waktu respons < 5000 ms\", function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/v1/profile/infer",
+      "description": "Mengirim bukti agregat untuk inferensi profil dengan token; diharapkan 200 dengan hasil inferensi.",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Service-Token",
+            "value": "{{service_token}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"contract_version\": \"inference-1\",\n  \"request_id\": \"req-ep-1\",\n  \"batch_id\": \"batch-ep-1\",\n  \"base_revision\": 3,\n  \"evidence_cutoff\": \"2026-12-12T12:00:00+00:00\",\n  \"user_ref\": \"u_pseudonym_echo_only\",\n  \"expected_taxonomy_version\": \"1.0.0\",\n  \"explicit\": {\n    \"preferred_materials\": [\n      \"cotton\"\n    ],\n    \"avoided_materials\": []\n  },\n  \"evidence\": [\n    {\n      \"attribute_type\": \"material\",\n      \"attribute_value\": \"cotton\",\n      \"weather_bucket\": \"hot\",\n      \"activity_bucket\": \"any\",\n      \"positive_count\": 8,\n      \"negative_count\": 1,\n      \"consecutive_negative_count\": 0,\n      \"last_evidence_at\": \"2026-12-11T12:00:00+00:00\"\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/profile/infer",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "profile", "infer"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 200 (infer profil)\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Body memiliki contract_version dan taxonomy_version\", function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property(\"contract_version\");",
+              "  pm.expect(json).to.have.property(\"taxonomy_version\");",
+              "});",
+              "pm.test(\"Waktu respons < 5000 ms\", function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ]
+}

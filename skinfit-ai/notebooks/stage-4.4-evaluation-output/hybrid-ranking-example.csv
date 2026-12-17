@@ -1,0 +1,6 @@
+product_id,python_score,laravel_soft_score,verification_status,hybrid_score
+P-C,0.8,0.7,verified_eligible,0.76
+P-B,0.5,0.9,valid_unverified,0.66
+P-A,0.8,0.3,verified_eligible,0.6
+P-D,0.3,0.8,valid_unverified,0.5
+P-E,0.5,0.5,verified_eligible,0.5

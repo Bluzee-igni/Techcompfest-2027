@@ -1,0 +1,107 @@
+================================================================================
+PETUNJUK ANOTASI RELEVANSI MANUSIA — SKIN-AWARE FASHION ASSISTANT
+================================================================================
+
+File yang dinilai:
+- Penilai A: notebooks/results/human_relevance_annotation_annotator_A.csv (169 baris)
+- Penilai B: notebooks/results/human_relevance_annotation_annotator_B.csv (169 baris)
+
+Kedua file berisi urutan, produk, dan skenario yang IDENTIK tanpa kolom metode
+maupun peringkat agar penilaian bersifat buta (blind) dan bebas bias metode.
+
+--------------------------------------------------------------------------------
+1. ATURAN WAJIB & LARANGAN MUTLAK
+--------------------------------------------------------------------------------
+- Kerjakan penilaian secara MANDIRI (dilarang berdiskusi dengan penilai lain
+  sebelum skor selesai diserahkan).
+- DILARANG mengubah urutan baris, menghapus baris, mengubah kolom `blind_item_id`,
+  `scenario_id`, `product_id`, atau `annotator_id`.
+- DILARANG menebak komposisi serat kain di luar yang tertulis di
+  `material_sections_summary`.
+- DILARANG mengklaim keamanan medis/dermatologis atau efek klinis pada kulit.
+  Seluruh item berstatus `valid_unverified` (ekstraksi vendor non-lab).
+- DILARANG menebak karakteristik fisik kain yang tidak tersedia (GSM, ketebalan,
+  kerapatan tenunan/weave, elastisitas tersembunyi, atau mata uang ASOS yang
+  bernilai `NULL_UNKNOWN`).
+- WAJIB mengisi `hard_constraint_pass`, `relevance_score`, dan
+  `reason_for_judgment` pada seluruh 169 baris.
+
+--------------------------------------------------------------------------------
+2. TAHAP A — PEMERIKSAAN HARD CONSTRAINT (`hard_constraint_pass`)
+--------------------------------------------------------------------------------
+Isi kolom `hard_constraint_pass` HANYA dengan `TRUE` atau `FALSE`.
+Kolom ini TERPISAH dari penilaian kecocokan preferensi lunak (`relevance_score`).
+
+Pilih `FALSE` jika salah satu pelanggaran berikut ditemukan:
+1. Material terlarang: produk mengandung bahan di daftar `avoid=` pada
+   `user_preference`:
+   - Jika `strict_layer=True`: terlarang di SEMUA lapisan (`likely_direct`,
+     `possible_direct`, `unlikely_direct`, maupun `unknown`).
+   - Jika `strict_layer=False`: terlarang di lapisan `likely_direct`,
+     `possible_direct`, dan `unknown` (lapisan `unlikely_direct` lolos hard
+     constraint, tetapi tetap menjadi catatan kenyamanan di Tahap B).
+2. Status tidak eligible atau material `uncertain` (jika ditemukan).
+3. Batas anggaran ketat (`strict=True`): `price_amount > max_price` atau harga
+   kosong saat batas ketat aktif.
+
+Catatan: Jika `hard_constraint_pass = FALSE`, maka `relevance_score` WAJIB diisi
+`0` dan jelaskan alasan pelanggaran hard constraint pada `reason_for_judgment`.
+
+--------------------------------------------------------------------------------
+3. TAHAP B — SKALA RELEVANSI PREFERENSI (`relevance_score`: 0, 1, 2, 3)
+--------------------------------------------------------------------------------
+Evaluasi kesesuaian item terhadap `user_preference` pada 5 aspek:
+(a) Material preferensi & kenyamanan kulit non-medis (`preferred_materials`,
+    persentase serat, peran lapisan & `contact_likelihood`)
+(b) Konteks penggunaan & cuaca (`weather`: `hot_humid`, `cool_windy`, `mild`;
+    `activity`: `casual_outdoor`, `indoor_ac`; serta intent kueri bebas)
+(c) Potongan/Fit (`fit_type_structured` + indikasi teks di `description_excerpt`
+    atau visual dari `primary_image_url`)
+(d) Warna (`color_families`)
+(e) Anggaran lunak (`max_price` saat `strict=False`)
+
+Gunakan skala bulat berikut:
+- `0` = Tidak relevan
+    - Kondisi 0A (`hard_constraint_pass = FALSE`): Gagal hard constraint.
+    - Kondisi 0B (`hard_constraint_pass = TRUE`): Lolos hard constraint, TETAPI
+      sangat tidak relevan secara preferensi/konteks (mis. bahan terlalu panas/
+      pengap untuk cuaca `hot_humid`, kategori/siluet bertolak belakang dengan
+      kebutuhan kueri inti).
+    -> Perbedaan 0A vs 0B tercatat eksplisit lewat pasangan kolom
+       (`hard_constraint_pass`, `relevance_score`).
+
+- `1` = Relevansi rendah (`hard_constraint_pass = TRUE`)
+    Lolos hard constraint, tetapi hanya memenuhi sedikit preferensi utama atau
+    gagal pada sebagian besar soft preference penting (warna, fit, anggaran
+    lunak, atau konteks penggunaan; mis. skenario menuntut sutra/kasmir,
+    item hanya menawarkan katun standar).
+
+- `2` = Relevan (`hard_constraint_pass = TRUE`)
+    Memenuhi preferensi material utama dan konteks cuaca/aktivitas dengan baik,
+    namun terdapat 1–2 kompromi minor pada soft preference (mis. warna netral
+    berbeda, sedikit melampaui budget lunak, atau satu atribut lunak kosong).
+
+- `3` = Sangat relevan (`hard_constraint_pass = TRUE`)
+    Sangat selaras dengan material preferensi, konteks cuaca/aktivitas, serta
+    seluruh soft preference (`fit`, `warna`, `anggaran`, dan maksud kueri) tanpa
+    kompromi berarti.
+
+--------------------------------------------------------------------------------
+4. MENANGANI ATRIBUT HILANG / TIDAK TERVERIFIKASI (`unverifiable_attr_notes`)
+--------------------------------------------------------------------------------
+- `price_currency = NULL_UNKNOWN` (umum pada ASOS): bandingkan angka nominal
+  terhadap `max_price` bila diminta skenario, dan tulis
+  `price_currency_unknown` di kolom `unverifiable_attr_notes`.
+- `fit_type_structured = NULL`: periksa `description_excerpt` atau buka
+  `primary_image_url` / `source_url` hanya untuk melihat siluet visual. Jika
+  tetap tidak jelas, jangan menebak dan tulis `fit_unverifiable`.
+- Keterangan visual/deskripsi hanya boleh dipakai untuk mengonfirmasi potongan/
+  gaya/warna visual, BUKAN untuk memastikan komposisi material kain.
+
+--------------------------------------------------------------------------------
+5. KEWAJIBAN ALASAN (`reason_for_judgment`)
+--------------------------------------------------------------------------------
+Setiap baris WAJIB memuat alasan ringkas namun spesifik pada `reason_for_judgment`
+yang menyebutkan: (1) status hard constraint, (2) kesesuaian material & cuaca,
+(3) kecocokan warna/fit/harga/kueri, dan (4) alasan kompromi/penolakan skor.
+================================================================================

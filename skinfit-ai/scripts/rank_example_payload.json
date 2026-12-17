@@ -1,0 +1,36 @@
+{
+  "allowed_product_ids": [
+    "golden-a",
+    "golden-b"
+  ],
+  "inline_candidates": [
+    {
+      "product_id": "golden-a",
+      "category": "top",
+      "materials": [
+        {
+          "raw_label": "Cotton",
+          "canonical_material": "cotton",
+          "material_class": "fiber"
+        }
+      ]
+    },
+    {
+      "product_id": "golden-b",
+      "category": "top",
+      "materials": [
+        {
+          "raw_label": "Wool",
+          "canonical_material": "wool",
+          "material_class": "fiber"
+        }
+      ]
+    }
+  ],
+  "preferences": {
+    "preferred_materials": [
+      "cotton"
+    ],
+    "avoided_materials": []
+  }
+}

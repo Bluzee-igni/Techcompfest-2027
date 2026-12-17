@@ -1,0 +1,4285 @@
+{
+ "header": {
+  "generator": "generate_golden.py list",
+  "python_version": "3.12.16",
+  "laravel_branch": "feat/data-normalization",
+  "laravel_commit": "3ef5047e39e21ffe109ae8fcff92845dd6cc5858",
+  "source_blobs": {
+   "config/material_aliases.php": "89e694c202f61e643c0916ea14a2c45a15e480e6",
+   "data-pipeline/mappings.py": "fcc5476229e73db9a1a60dcad3b66aefb84c0f15",
+   "app/Services/Normalization/MaterialTextNormalizer.php": "c771734c94147bb2ba5be6e04502bc2527ae5a49",
+   "app/Services/Recommendation/V2/V2MaterialMatcher.php": "9ff31b504304dc3e13a86afd92651f4e99637088"
+  },
+  "php_version": "8.5.4"
+ },
+ "cases": [
+  {
+   "input": [
+    "  Katun  "
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "  Katun  ",
+      "normalized_input": "katun",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "cotton"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "Spandex",
+    "Lycra"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "Spandex",
+      "normalized_input": "spandex",
+      "canonical_material": "elastane",
+      "base_fiber": "elastane",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "Lycra",
+      "normalized_input": "lycra",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     }
+    ],
+    "effective_terms": [
+     "elastane",
+     "lycra"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "Lycra",
+      "normalized_input": "lycra",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "poliester",
+    "Tencel"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "poliester",
+      "normalized_input": "poliester",
+      "canonical_material": "polyester",
+      "base_fiber": "polyester",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "Tencel",
+      "normalized_input": "tencel",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "uncertain_review",
+      "normalization_status": "ambiguous"
+     }
+    ],
+    "effective_terms": [
+     "polyester",
+     "tencel"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "Tencel",
+      "normalized_input": "tencel",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "uncertain_review"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "cotton",
+    "polyestr"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "cotton",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyestr",
+      "normalized_input": "polyestr",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     }
+    ],
+    "effective_terms": [
+     "cotton",
+     "polyestr"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "polyestr",
+      "normalized_input": "polyestr",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "cotton",
+    "COTTON\u2122",
+    "Katun"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "cotton",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "COTTON\u2122",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "Katun",
+      "normalized_input": "katun",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "cotton"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "Wol Merino",
+    "Tencel Lyocell"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "Wol Merino",
+      "normalized_input": "wol merino",
+      "canonical_material": "merino wool",
+      "base_fiber": "wool",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": "merino"
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "Tencel Lyocell",
+      "normalized_input": "tencel lyocell",
+      "canonical_material": "lyocell",
+      "base_fiber": "lyocell",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "merino wool",
+     "lyocell"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [],
+   "expected": {
+    "items": [],
+    "effective_terms": [],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    ""
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "   "
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "   ",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "",
+    "   ",
+    null,
+    123,
+    true,
+    false,
+    "Katun"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "   ",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "123",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "1",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "Katun",
+      "normalized_input": "katun",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "cotton"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     },
+     {
+      "raw_input": "123",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     },
+     {
+      "raw_input": "1",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     },
+     {
+      "raw_input": "",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    null
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    []
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "array",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "array",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    {}
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "array",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "array",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    {
+     "a": 1
+    }
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "array",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "array",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    1.5
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "1.5",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "1.5",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    2.0
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "2",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "2",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "polyethylene"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "polyethylene",
+      "normalized_input": "polyethylene",
+      "canonical_material": "polyethylene",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "ambiguous"
+     }
+    ],
+    "effective_terms": [
+     "polyethylene"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "polyethylene",
+      "normalized_input": "polyethylene",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "canonical"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "polyethersulfone",
+    "cotton"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "polyethersulfone",
+      "normalized_input": "polyethersulfone",
+      "canonical_material": "polyethersulfone",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "cotton",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "polyethersulfone",
+     "cotton"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "polyethersulfone",
+      "normalized_input": "polyethersulfone",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "canonical"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "polyethylene",
+    "polyethylene"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "polyethylene",
+      "normalized_input": "polyethylene",
+      "canonical_material": "polyethylene",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "polyethylene",
+      "normalized_input": "polyethylene",
+      "canonical_material": "polyethylene",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "ambiguous"
+     }
+    ],
+    "effective_terms": [
+     "polyethylene"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "polyethylene",
+      "normalized_input": "polyethylene",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "canonical"
+     },
+     {
+      "raw_input": "polyethylene",
+      "normalized_input": "polyethylene",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "canonical"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "fiber"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "fiber",
+      "normalized_input": "fiber",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     }
+    ],
+    "effective_terms": [
+     "fiber"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "fiber",
+      "normalized_input": "fiber",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "uncertain",
+    "cotton"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "uncertain",
+      "normalized_input": "uncertain",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     },
+     {
+      "raw_input": "cotton",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "uncertain",
+     "cotton"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "uncertain",
+      "normalized_input": "uncertain",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "Tencel",
+    "Tencel"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "Tencel",
+      "normalized_input": "tencel",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "uncertain_review",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "Tencel",
+      "normalized_input": "tencel",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "uncertain_review",
+      "normalization_status": "ambiguous"
+     }
+    ],
+    "effective_terms": [
+     "tencel"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "Tencel",
+      "normalized_input": "tencel",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "uncertain_review"
+     },
+     {
+      "raw_input": "Tencel",
+      "normalized_input": "tencel",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "uncertain_review"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "lycra",
+    "Lycra",
+    "LYCRA"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "lycra",
+      "normalized_input": "lycra",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     },
+     {
+      "raw_input": "Lycra",
+      "normalized_input": "lycra",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     },
+     {
+      "raw_input": "LYCRA",
+      "normalized_input": "lycra",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     }
+    ],
+    "effective_terms": [
+     "lycra"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "lycra",
+      "normalized_input": "lycra",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     },
+     {
+      "raw_input": "Lycra",
+      "normalized_input": "lycra",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     },
+     {
+      "raw_input": "LYCRA",
+      "normalized_input": "lycra",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "recycled polyester",
+    "recycled polyester"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "recycled polyester",
+      "normalized_input": "recycled polyester",
+      "canonical_material": "recycled polyester",
+      "base_fiber": "polyester",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "recycled polyester",
+      "normalized_input": "recycled polyester",
+      "canonical_material": "recycled polyester",
+      "base_fiber": "polyester",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "recycled polyester"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "merino wool",
+    "katun organik",
+    "sutra",
+    "nilon"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "merino wool",
+      "normalized_input": "merino wool",
+      "canonical_material": "merino wool",
+      "base_fiber": "wool",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": "merino"
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "katun organik",
+      "normalized_input": "katun organik",
+      "canonical_material": "organic cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "organic",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "sutra",
+      "normalized_input": "sutra",
+      "canonical_material": "silk",
+      "base_fiber": "silk",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "nilon",
+      "normalized_input": "nilon",
+      "canonical_material": "nylon",
+      "base_fiber": "nylon",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "merino wool",
+     "organic cotton",
+     "silk",
+     "nylon"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "Cotton",
+    "  cotton ",
+    "COTTON"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "Cotton",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "  cotton ",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "COTTON",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "cotton"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "\u2122"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "\u2122",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "lycra",
+    "",
+    "cotton"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "lycra",
+      "normalized_input": "lycra",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     },
+     {
+      "raw_input": "",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "cotton",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "lycra",
+     "cotton"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "lycra",
+      "normalized_input": "lycra",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    true
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "1",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "1",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    false
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    0
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "0",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "0",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "0"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "0",
+      "normalized_input": "0",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     }
+    ],
+    "effective_terms": [
+     "0"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "0",
+      "normalized_input": "0",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "unknown"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "unknown",
+      "normalized_input": "unknown",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     }
+    ],
+    "effective_terms": [
+     "unknown"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "unknown",
+      "normalized_input": "unknown",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "Faux Leather",
+    "Real Leather",
+    "Vegan Leather",
+    "PU"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "Faux Leather",
+      "normalized_input": "faux leather",
+      "canonical_material": "faux leather",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "Real Leather",
+      "normalized_input": "real leather",
+      "canonical_material": "leather",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "Vegan Leather",
+      "normalized_input": "vegan leather",
+      "canonical_material": "faux leather",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "PU",
+      "normalized_input": "pu",
+      "canonical_material": "polyurethane",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "faux leather",
+     "leather",
+     "polyurethane"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    -1
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "-1",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "-1",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    [
+     1,
+     2
+    ]
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "array",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "array",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    null,
+    null
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [],
+    "unresolved_terms": [
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     },
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "\u00a0"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "\u00a0",
+      "normalized_input": "\u00a0",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     }
+    ],
+    "effective_terms": [
+     "\u00a0"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "\u00a0",
+      "normalized_input": "\u00a0",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "polyester",
+    null,
+    "nylon",
+    5
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "polyester",
+      "normalized_input": "polyester",
+      "canonical_material": "polyester",
+      "base_fiber": "polyester",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "nylon",
+      "normalized_input": "nylon",
+      "canonical_material": "nylon",
+      "base_fiber": "nylon",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "5",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     }
+    ],
+    "effective_terms": [
+     "polyester",
+     "nylon"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     },
+     {
+      "raw_input": "5",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "acetate",
+    "acrylic",
+    "alpaca",
+    "cashmere",
+    "cotton",
+    "cupro",
+    "down",
+    "duck down",
+    "elastane",
+    "elastodiene",
+    "elastomultiester",
+    "faux leather",
+    "faux suede",
+    "feather",
+    "hemp",
+    "jute",
+    "latex",
+    "leather",
+    "linen",
+    "lyocell",
+    "merino wool",
+    "metallic fibres",
+    "modacrylic",
+    "modal",
+    "mohair",
+    "nylon",
+    "organic cotton",
+    "pbt",
+    "polyamide",
+    "polyester",
+    "polyethersulfone",
+    "polyethylene",
+    "polypropylene",
+    "polyurethane",
+    "pvc",
+    "ramie",
+    "rayon",
+    "recycled cotton",
+    "recycled elastane",
+    "recycled nylon",
+    "recycled polyamide",
+    "recycled polyester",
+    "rubber",
+    "silk",
+    "suede",
+    "triacetate",
+    "viscose",
+    "waxed cotton",
+    "wool",
+    "yak",
+    "cellulose acetate",
+    "flax",
+    "lurex metallic fiber",
+    "lurex metallic fibers",
+    "lurex metallic fibre",
+    "lurex metallic fibres",
+    "metallic fiber",
+    "metallic fibers",
+    "metallic fibre",
+    "metallised fiber",
+    "metallised fibers",
+    "metallised fibres",
+    "metallized fiber",
+    "metallized fibers",
+    "metallized fibre",
+    "metallized fibres",
+    "polyacrylic",
+    "polybutylene terephthalate",
+    "polyvinylchloride",
+    "pu",
+    "real leather",
+    "spandex",
+    "tencel lyocell",
+    "vegan leather",
+    "katun",
+    "katun organik",
+    "nilon",
+    "poliester",
+    "sutera",
+    "sutra",
+    "wol",
+    "wol merino",
+    "fleece",
+    "other fibres",
+    "other materials",
+    "tencel",
+    "thermoplastic polyurethane"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "acetate",
+      "normalized_input": "acetate",
+      "canonical_material": "acetate",
+      "base_fiber": "acetate",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "acrylic",
+      "normalized_input": "acrylic",
+      "canonical_material": "acrylic",
+      "base_fiber": "acrylic",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "alpaca",
+      "normalized_input": "alpaca",
+      "canonical_material": "alpaca",
+      "base_fiber": "alpaca",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "cashmere",
+      "normalized_input": "cashmere",
+      "canonical_material": "cashmere",
+      "base_fiber": "cashmere",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "cotton",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "cupro",
+      "normalized_input": "cupro",
+      "canonical_material": "cupro",
+      "base_fiber": "cupro",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "down",
+      "normalized_input": "down",
+      "canonical_material": "down",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "duck down",
+      "normalized_input": "duck down",
+      "canonical_material": "duck down",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "elastane",
+      "normalized_input": "elastane",
+      "canonical_material": "elastane",
+      "base_fiber": "elastane",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "elastodiene",
+      "normalized_input": "elastodiene",
+      "canonical_material": "elastodiene",
+      "base_fiber": "elastodiene",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "elastomultiester",
+      "normalized_input": "elastomultiester",
+      "canonical_material": "elastomultiester",
+      "base_fiber": "elastomultiester",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "faux leather",
+      "normalized_input": "faux leather",
+      "canonical_material": "faux leather",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "faux suede",
+      "normalized_input": "faux suede",
+      "canonical_material": "faux suede",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "feather",
+      "normalized_input": "feather",
+      "canonical_material": "feather",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "hemp",
+      "normalized_input": "hemp",
+      "canonical_material": "hemp",
+      "base_fiber": "hemp",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "jute",
+      "normalized_input": "jute",
+      "canonical_material": "jute",
+      "base_fiber": "jute",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "latex",
+      "normalized_input": "latex",
+      "canonical_material": "latex",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "leather",
+      "normalized_input": "leather",
+      "canonical_material": "leather",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "linen",
+      "normalized_input": "linen",
+      "canonical_material": "linen",
+      "base_fiber": "linen",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "lyocell",
+      "normalized_input": "lyocell",
+      "canonical_material": "lyocell",
+      "base_fiber": "lyocell",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "merino wool",
+      "normalized_input": "merino wool",
+      "canonical_material": "merino wool",
+      "base_fiber": "wool",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": "merino"
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallic fibres",
+      "normalized_input": "metallic fibres",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "modacrylic",
+      "normalized_input": "modacrylic",
+      "canonical_material": "modacrylic",
+      "base_fiber": "modacrylic",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "modal",
+      "normalized_input": "modal",
+      "canonical_material": "modal",
+      "base_fiber": "modal",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "mohair",
+      "normalized_input": "mohair",
+      "canonical_material": "mohair",
+      "base_fiber": "mohair",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "nylon",
+      "normalized_input": "nylon",
+      "canonical_material": "nylon",
+      "base_fiber": "nylon",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "organic cotton",
+      "normalized_input": "organic cotton",
+      "canonical_material": "organic cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "organic",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "pbt",
+      "normalized_input": "pbt",
+      "canonical_material": "pbt",
+      "base_fiber": "pbt",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyamide",
+      "normalized_input": "polyamide",
+      "canonical_material": "polyamide",
+      "base_fiber": "polyamide",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyester",
+      "normalized_input": "polyester",
+      "canonical_material": "polyester",
+      "base_fiber": "polyester",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyethersulfone",
+      "normalized_input": "polyethersulfone",
+      "canonical_material": "polyethersulfone",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "polyethylene",
+      "normalized_input": "polyethylene",
+      "canonical_material": "polyethylene",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "polypropylene",
+      "normalized_input": "polypropylene",
+      "canonical_material": "polypropylene",
+      "base_fiber": "polypropylene",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyurethane",
+      "normalized_input": "polyurethane",
+      "canonical_material": "polyurethane",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "pvc",
+      "normalized_input": "pvc",
+      "canonical_material": "pvc",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "ramie",
+      "normalized_input": "ramie",
+      "canonical_material": "ramie",
+      "base_fiber": "ramie",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "rayon",
+      "normalized_input": "rayon",
+      "canonical_material": "rayon",
+      "base_fiber": "rayon",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "recycled cotton",
+      "normalized_input": "recycled cotton",
+      "canonical_material": "recycled cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "recycled elastane",
+      "normalized_input": "recycled elastane",
+      "canonical_material": "recycled elastane",
+      "base_fiber": "elastane",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "recycled nylon",
+      "normalized_input": "recycled nylon",
+      "canonical_material": "recycled nylon",
+      "base_fiber": "nylon",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "recycled polyamide",
+      "normalized_input": "recycled polyamide",
+      "canonical_material": "recycled polyamide",
+      "base_fiber": "polyamide",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "recycled polyester",
+      "normalized_input": "recycled polyester",
+      "canonical_material": "recycled polyester",
+      "base_fiber": "polyester",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "rubber",
+      "normalized_input": "rubber",
+      "canonical_material": "rubber",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "silk",
+      "normalized_input": "silk",
+      "canonical_material": "silk",
+      "base_fiber": "silk",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "suede",
+      "normalized_input": "suede",
+      "canonical_material": "suede",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "triacetate",
+      "normalized_input": "triacetate",
+      "canonical_material": "triacetate",
+      "base_fiber": "triacetate",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "viscose",
+      "normalized_input": "viscose",
+      "canonical_material": "viscose",
+      "base_fiber": "viscose",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "waxed cotton",
+      "normalized_input": "waxed cotton",
+      "canonical_material": "waxed cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": "waxed",
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "wool",
+      "normalized_input": "wool",
+      "canonical_material": "wool",
+      "base_fiber": "wool",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "yak",
+      "normalized_input": "yak",
+      "canonical_material": "yak",
+      "base_fiber": "yak",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "cellulose acetate",
+      "normalized_input": "cellulose acetate",
+      "canonical_material": "acetate",
+      "base_fiber": "acetate",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "flax",
+      "normalized_input": "flax",
+      "canonical_material": "linen",
+      "base_fiber": "linen",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "lurex metallic fiber",
+      "normalized_input": "lurex metallic fiber",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "lurex metallic fibers",
+      "normalized_input": "lurex metallic fibers",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "lurex metallic fibre",
+      "normalized_input": "lurex metallic fibre",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "lurex metallic fibres",
+      "normalized_input": "lurex metallic fibres",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallic fiber",
+      "normalized_input": "metallic fiber",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallic fibers",
+      "normalized_input": "metallic fibers",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallic fibre",
+      "normalized_input": "metallic fibre",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallised fiber",
+      "normalized_input": "metallised fiber",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallised fibers",
+      "normalized_input": "metallised fibers",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallised fibres",
+      "normalized_input": "metallised fibres",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallized fiber",
+      "normalized_input": "metallized fiber",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallized fibers",
+      "normalized_input": "metallized fibers",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallized fibre",
+      "normalized_input": "metallized fibre",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallized fibres",
+      "normalized_input": "metallized fibres",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyacrylic",
+      "normalized_input": "polyacrylic",
+      "canonical_material": "acrylic",
+      "base_fiber": "acrylic",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polybutylene terephthalate",
+      "normalized_input": "polybutylene terephthalate",
+      "canonical_material": "pbt",
+      "base_fiber": "pbt",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyvinylchloride",
+      "normalized_input": "polyvinylchloride",
+      "canonical_material": "pvc",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "pu",
+      "normalized_input": "pu",
+      "canonical_material": "polyurethane",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "real leather",
+      "normalized_input": "real leather",
+      "canonical_material": "leather",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "spandex",
+      "normalized_input": "spandex",
+      "canonical_material": "elastane",
+      "base_fiber": "elastane",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "tencel lyocell",
+      "normalized_input": "tencel lyocell",
+      "canonical_material": "lyocell",
+      "base_fiber": "lyocell",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "vegan leather",
+      "normalized_input": "vegan leather",
+      "canonical_material": "faux leather",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "katun",
+      "normalized_input": "katun",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "katun organik",
+      "normalized_input": "katun organik",
+      "canonical_material": "organic cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "organic",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "nilon",
+      "normalized_input": "nilon",
+      "canonical_material": "nylon",
+      "base_fiber": "nylon",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "poliester",
+      "normalized_input": "poliester",
+      "canonical_material": "polyester",
+      "base_fiber": "polyester",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "sutera",
+      "normalized_input": "sutera",
+      "canonical_material": "silk",
+      "base_fiber": "silk",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "sutra",
+      "normalized_input": "sutra",
+      "canonical_material": "silk",
+      "base_fiber": "silk",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "wol",
+      "normalized_input": "wol",
+      "canonical_material": "wool",
+      "base_fiber": "wool",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "wol merino",
+      "normalized_input": "wol merino",
+      "canonical_material": "merino wool",
+      "base_fiber": "wool",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": "merino"
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "fleece",
+      "normalized_input": "fleece",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "uncertain_review",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "other fibres",
+      "normalized_input": "other fibres",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "uncertain_review",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "other materials",
+      "normalized_input": "other materials",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "uncertain_review",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "tencel",
+      "normalized_input": "tencel",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "uncertain_review",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "thermoplastic polyurethane",
+      "normalized_input": "thermoplastic polyurethane",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "uncertain_review",
+      "normalization_status": "ambiguous"
+     }
+    ],
+    "effective_terms": [
+     "acetate",
+     "acrylic",
+     "alpaca",
+     "cashmere",
+     "cotton",
+     "cupro",
+     "down",
+     "duck down",
+     "elastane",
+     "elastodiene",
+     "elastomultiester",
+     "faux leather",
+     "faux suede",
+     "feather",
+     "hemp",
+     "jute",
+     "latex",
+     "leather",
+     "linen",
+     "lyocell",
+     "merino wool",
+     "metallic fibres",
+     "modacrylic",
+     "modal",
+     "mohair",
+     "nylon",
+     "organic cotton",
+     "pbt",
+     "polyamide",
+     "polyester",
+     "polyethersulfone",
+     "polyethylene",
+     "polypropylene",
+     "polyurethane",
+     "pvc",
+     "ramie",
+     "rayon",
+     "recycled cotton",
+     "recycled elastane",
+     "recycled nylon",
+     "recycled polyamide",
+     "recycled polyester",
+     "rubber",
+     "silk",
+     "suede",
+     "triacetate",
+     "viscose",
+     "waxed cotton",
+     "wool",
+     "yak",
+     "fleece",
+     "other fibres",
+     "other materials",
+     "tencel",
+     "thermoplastic polyurethane"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "polyethersulfone",
+      "normalized_input": "polyethersulfone",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "canonical"
+     },
+     {
+      "raw_input": "polyethylene",
+      "normalized_input": "polyethylene",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "canonical"
+     },
+     {
+      "raw_input": "fleece",
+      "normalized_input": "fleece",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "uncertain_review"
+     },
+     {
+      "raw_input": "other fibres",
+      "normalized_input": "other fibres",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "uncertain_review"
+     },
+     {
+      "raw_input": "other materials",
+      "normalized_input": "other materials",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "uncertain_review"
+     },
+     {
+      "raw_input": "tencel",
+      "normalized_input": "tencel",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "uncertain_review"
+     },
+     {
+      "raw_input": "thermoplastic polyurethane",
+      "normalized_input": "thermoplastic polyurethane",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "uncertain_review"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "linen",
+    "feather",
+    "recycled cotton",
+    "recycled cotton",
+    null,
+    "flax",
+    "wol",
+    "lurex metallic fiber"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "linen",
+      "normalized_input": "linen",
+      "canonical_material": "linen",
+      "base_fiber": "linen",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "feather",
+      "normalized_input": "feather",
+      "canonical_material": "feather",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "recycled cotton",
+      "normalized_input": "recycled cotton",
+      "canonical_material": "recycled cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "recycled cotton",
+      "normalized_input": "recycled cotton",
+      "canonical_material": "recycled cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "flax",
+      "normalized_input": "flax",
+      "canonical_material": "linen",
+      "base_fiber": "linen",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "wol",
+      "normalized_input": "wol",
+      "canonical_material": "wool",
+      "base_fiber": "wool",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "lurex metallic fiber",
+      "normalized_input": "lurex metallic fiber",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "linen",
+     "feather",
+     "recycled cotton",
+     "wool",
+     "metallic fibres"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "fleece",
+    "pbt",
+    "lurex metallic fibres"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "fleece",
+      "normalized_input": "fleece",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "uncertain_review",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "pbt",
+      "normalized_input": "pbt",
+      "canonical_material": "pbt",
+      "base_fiber": "pbt",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "lurex metallic fibres",
+      "normalized_input": "lurex metallic fibres",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "fleece",
+     "pbt",
+     "metallic fibres"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "fleece",
+      "normalized_input": "fleece",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "uncertain_review"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "metallised fibres",
+    "pbt",
+    7,
+    "xyz"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "metallised fibres",
+      "normalized_input": "metallised fibres",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "pbt",
+      "normalized_input": "pbt",
+      "canonical_material": "pbt",
+      "base_fiber": "pbt",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "7",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "xyz",
+      "normalized_input": "xyz",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     }
+    ],
+    "effective_terms": [
+     "metallic fibres",
+     "pbt",
+     "xyz"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "7",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     },
+     {
+      "raw_input": "xyz",
+      "normalized_input": "xyz",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    null,
+    "linen",
+    "metallized fibers",
+    "triacetate",
+    "linen",
+    "other fibres"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "linen",
+      "normalized_input": "linen",
+      "canonical_material": "linen",
+      "base_fiber": "linen",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallized fibers",
+      "normalized_input": "metallized fibers",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "triacetate",
+      "normalized_input": "triacetate",
+      "canonical_material": "triacetate",
+      "base_fiber": "triacetate",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "linen",
+      "normalized_input": "linen",
+      "canonical_material": "linen",
+      "base_fiber": "linen",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "other fibres",
+      "normalized_input": "other fibres",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "uncertain_review",
+      "normalization_status": "ambiguous"
+     }
+    ],
+    "effective_terms": [
+     "linen",
+     "metallic fibres",
+     "triacetate",
+     "other fibres"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     },
+     {
+      "raw_input": "other fibres",
+      "normalized_input": "other fibres",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "uncertain_review"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "recycled elastane",
+    "polyurethane"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "recycled elastane",
+      "normalized_input": "recycled elastane",
+      "canonical_material": "recycled elastane",
+      "base_fiber": "elastane",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyurethane",
+      "normalized_input": "polyurethane",
+      "canonical_material": "polyurethane",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "recycled elastane",
+     "polyurethane"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "recycled cotton",
+    "down",
+    "suede",
+    "polyurethane",
+    "polyestr",
+    "recycled cotton"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "recycled cotton",
+      "normalized_input": "recycled cotton",
+      "canonical_material": "recycled cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "down",
+      "normalized_input": "down",
+      "canonical_material": "down",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "suede",
+      "normalized_input": "suede",
+      "canonical_material": "suede",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyurethane",
+      "normalized_input": "polyurethane",
+      "canonical_material": "polyurethane",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyestr",
+      "normalized_input": "polyestr",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "unrecognized",
+      "normalization_status": "unknown"
+     },
+     {
+      "raw_input": "recycled cotton",
+      "normalized_input": "recycled cotton",
+      "canonical_material": "recycled cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "recycled cotton",
+     "down",
+     "suede",
+     "polyurethane",
+     "polyestr"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "polyestr",
+      "normalized_input": "polyestr",
+      "normalization_status": "unknown",
+      "taxonomy_status": "unrecognized"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "COTTON",
+    "linen",
+    "organic cotton"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "COTTON",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "linen",
+      "normalized_input": "linen",
+      "canonical_material": "linen",
+      "base_fiber": "linen",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "organic cotton",
+      "normalized_input": "organic cotton",
+      "canonical_material": "organic cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "organic",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "cotton",
+     "linen",
+     "organic cotton"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "recycled cotton",
+    "metallized fiber",
+    "metallised fibers"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "recycled cotton",
+      "normalized_input": "recycled cotton",
+      "canonical_material": "recycled cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallized fiber",
+      "normalized_input": "metallized fiber",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallised fibers",
+      "normalized_input": "metallised fibers",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "recycled cotton",
+     "metallic fibres"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "lurex metallic fibres",
+    "wool",
+    "metallised fibres",
+    "organic cotton",
+    "flax",
+    "rubber"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "lurex metallic fibres",
+      "normalized_input": "lurex metallic fibres",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "wool",
+      "normalized_input": "wool",
+      "canonical_material": "wool",
+      "base_fiber": "wool",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallised fibres",
+      "normalized_input": "metallised fibres",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "organic cotton",
+      "normalized_input": "organic cotton",
+      "canonical_material": "organic cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "organic",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "flax",
+      "normalized_input": "flax",
+      "canonical_material": "linen",
+      "base_fiber": "linen",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "rubber",
+      "normalized_input": "rubber",
+      "canonical_material": "rubber",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "metallic fibres",
+     "wool",
+     "organic cotton",
+     "linen",
+     "rubber"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "polybutylene terephthalate",
+    "recycled elastane"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "polybutylene terephthalate",
+      "normalized_input": "polybutylene terephthalate",
+      "canonical_material": "pbt",
+      "base_fiber": "pbt",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "recycled elastane",
+      "normalized_input": "recycled elastane",
+      "canonical_material": "recycled elastane",
+      "base_fiber": "elastane",
+      "modifiers": {
+       "sourcing_modifier": "recycled",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "pbt",
+     "recycled elastane"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "polyethersulfone",
+    "COTTON",
+    "polyethersulfone",
+    "metallised fibres",
+    "rubber",
+    "pvc",
+    "faux leather",
+    "rayon"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "polyethersulfone",
+      "normalized_input": "polyethersulfone",
+      "canonical_material": "polyethersulfone",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "COTTON",
+      "normalized_input": "cotton",
+      "canonical_material": "cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyethersulfone",
+      "normalized_input": "polyethersulfone",
+      "canonical_material": "polyethersulfone",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "ambiguous"
+     },
+     {
+      "raw_input": "metallised fibres",
+      "normalized_input": "metallised fibres",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "rubber",
+      "normalized_input": "rubber",
+      "canonical_material": "rubber",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "pvc",
+      "normalized_input": "pvc",
+      "canonical_material": "pvc",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "faux leather",
+      "normalized_input": "faux leather",
+      "canonical_material": "faux leather",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "rayon",
+      "normalized_input": "rayon",
+      "canonical_material": "rayon",
+      "base_fiber": "rayon",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "polyethersulfone",
+     "cotton",
+     "metallic fibres",
+     "rubber",
+     "pvc",
+     "faux leather",
+     "rayon"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "polyethersulfone",
+      "normalized_input": "polyethersulfone",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "canonical"
+     },
+     {
+      "raw_input": "polyethersulfone",
+      "normalized_input": "polyethersulfone",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "canonical"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "organic cotton",
+    "acrylic",
+    "polyamide",
+    "vegan leather",
+    "sutra",
+    "metallised fiber"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "organic cotton",
+      "normalized_input": "organic cotton",
+      "canonical_material": "organic cotton",
+      "base_fiber": "cotton",
+      "modifiers": {
+       "sourcing_modifier": "organic",
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "acrylic",
+      "normalized_input": "acrylic",
+      "canonical_material": "acrylic",
+      "base_fiber": "acrylic",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "polyamide",
+      "normalized_input": "polyamide",
+      "canonical_material": "polyamide",
+      "base_fiber": "polyamide",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "vegan leather",
+      "normalized_input": "vegan leather",
+      "canonical_material": "faux leather",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "sutra",
+      "normalized_input": "sutra",
+      "canonical_material": "silk",
+      "base_fiber": "silk",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallised fiber",
+      "normalized_input": "metallised fiber",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "organic cotton",
+     "acrylic",
+     "polyamide",
+     "faux leather",
+     "silk",
+     "metallic fibres"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "cellulose acetate",
+    null,
+    "silk",
+    "lurex metallic fiber",
+    "other materials"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "cellulose acetate",
+      "normalized_input": "cellulose acetate",
+      "canonical_material": "acetate",
+      "base_fiber": "acetate",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "invalid",
+      "normalization_status": "invalid"
+     },
+     {
+      "raw_input": "silk",
+      "normalized_input": "silk",
+      "canonical_material": "silk",
+      "base_fiber": "silk",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "lurex metallic fiber",
+      "normalized_input": "lurex metallic fiber",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "other materials",
+      "normalized_input": "other materials",
+      "canonical_material": null,
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "uncertain_review",
+      "normalization_status": "ambiguous"
+     }
+    ],
+    "effective_terms": [
+     "acetate",
+     "silk",
+     "metallic fibres",
+     "other materials"
+    ],
+    "unresolved_terms": [
+     {
+      "raw_input": "null",
+      "normalized_input": "",
+      "normalization_status": "invalid",
+      "taxonomy_status": "invalid"
+     },
+     {
+      "raw_input": "other materials",
+      "normalized_input": "other materials",
+      "normalization_status": "ambiguous",
+      "taxonomy_status": "uncertain_review"
+     }
+    ]
+   }
+  },
+  {
+   "input": [
+    "metallic fibers",
+    "lyocell",
+    "lurex metallic fibre",
+    "tencel lyocell"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "metallic fibers",
+      "normalized_input": "metallic fibers",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "lyocell",
+      "normalized_input": "lyocell",
+      "canonical_material": "lyocell",
+      "base_fiber": "lyocell",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "lurex metallic fibre",
+      "normalized_input": "lurex metallic fibre",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "tencel lyocell",
+      "normalized_input": "tencel lyocell",
+      "canonical_material": "lyocell",
+      "base_fiber": "lyocell",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "metallic fibres",
+     "lyocell"
+    ],
+    "unresolved_terms": []
+   }
+  },
+  {
+   "input": [
+    "sutra",
+    "metallic fibres"
+   ],
+   "expected": {
+    "items": [
+     {
+      "raw_input": "sutra",
+      "normalized_input": "sutra",
+      "canonical_material": "silk",
+      "base_fiber": "silk",
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "mapped_alias",
+      "normalization_status": "resolved"
+     },
+     {
+      "raw_input": "metallic fibres",
+      "normalized_input": "metallic fibres",
+      "canonical_material": "metallic fibres",
+      "base_fiber": null,
+      "modifiers": {
+       "sourcing_modifier": null,
+       "treatment_modifier": null,
+       "fiber_variant_modifier": null
+      },
+      "taxonomy_status": "canonical",
+      "normalization_status": "resolved"
+     }
+    ],
+    "effective_terms": [
+     "silk",
+     "metallic fibres"
+    ],
+    "unresolved_terms": []
+   }
+  }
+ ]
+}
