@@ -58,7 +58,11 @@ export function AppSidebar() {
             <SidebarHeader className="pb-2">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" className="h-16 px-2 hover:bg-transparent" asChild>
+                        <SidebarMenuButton
+                            size="lg"
+                            className="h-16 px-2 hover:bg-transparent group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!"
+                            asChild
+                        >
                             <Link href="/dashboard" prefetch>
                                 {isCollapsed ? (
                                     <img
@@ -86,7 +90,7 @@ export function AppSidebar() {
                         showLabel={!isCollapsed}
                         className={
                             isCollapsed
-                                ? 'size-9 px-0'
+                                ? 'size-8 px-0'
                                 : 'w-full justify-between border-sidebar-border bg-sidebar-accent/50 text-sidebar-foreground hover:bg-sidebar-accent'
                         }
                     />

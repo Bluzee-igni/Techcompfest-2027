@@ -382,7 +382,7 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                                 <div className="pt-2">
                                     <Label
                                         htmlFor="other_trigger_note"
-                                        className="text-xs font-medium"
+                                        className="block text-xs font-medium"
                                     >
                                         Catatan Pemicu Khusus:
                                     </Label>
@@ -460,7 +460,7 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                             </div>
 
                             <div className="space-y-2.5 border-t pt-4">
-                                <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                <Label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                                     Potongan yang Ingin Dihindari (Opsional)
                                 </Label>
                                 <div className="grid gap-3 sm:grid-cols-3">
@@ -506,7 +506,7 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                             <div className="space-y-2 border-t pt-4">
                                 <Label
                                     htmlFor="breathability_preference"
-                                    className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                                    className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                                 >
                                     Preferensi Sirkulasi Udara Kain
                                 </Label>
@@ -522,7 +522,7 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                                                 | 'standard',
                                         )
                                     }
-                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden sm:max-w-sm"
+                                    className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden sm:max-w-sm"
                                 >
                                     <option value="">
                                         Otomatis / Tidak Ada Preferensi Khusus
@@ -539,7 +539,7 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                             <div className="space-y-2 border-t pt-4">
                                 <Label
                                     htmlFor="catalog_scope"
-                                    className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                                    className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                                 >
                                     Katalog pakaian yang ditampilkan
                                 </Label>
@@ -552,7 +552,7 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                                             e.target.value as 'all' | 'unisex',
                                         )
                                     }
-                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden sm:max-w-sm"
+                                    className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden sm:max-w-sm"
                                 >
                                     <option value="all">
                                         Semua (wanita dan unisex)
@@ -896,7 +896,7 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                             )}
 
                             <div className="space-y-2">
-                                <Label className="text-xs font-medium">
+                                <Label className="block text-xs font-medium">
                                     Warna Favorit (Opsional)
                                 </Label>
                                 <div className="flex items-center gap-2">
