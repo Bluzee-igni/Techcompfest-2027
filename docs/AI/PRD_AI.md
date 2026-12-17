@@ -1,8 +1,8 @@
 PRODUCT REQUIREMENTS DOCUMENT (PRD)
 AI & Recommendation System — Skin-Aware Fashion Assistant
-Versi: 1.1
+Versi: 1.2 (Revisi Onboarding Gamified & Lokasi Default Cuaca)
 Status: Draft
-Tanggal: 23 November 2026
+Tanggal: 14 Desember 2026
 Kategori: AI, Fashion Technology, Digital Wellbeing
 1. Pendahuluan
 1.1 Latar Belakang
@@ -52,9 +52,10 @@ Deteksi bentuk wajah otomatis
 Di luar MVP
 
 Catatan:
-Integrasi cuaca BMKG merupakan bagian dari sistem rekomendasi kontekstual, bukan model AI tersendiri.
+Integrasi cuaca BMKG merupakan bagian dari sistem rekomendasi kontekstual, bukan model AI tersendiri, dengan lokasi awal diambil dari profil pengguna (`default_region_code`) dan tetap dapat diganti manual pada halaman planner.
 Pilihan bentuk wajah manual tetap dapat disediakan sebagai preferensi tambahan.
 Pilihan warna kulit Monk hanya dipertimbangkan untuk avatar apabila fitur avatar dikembangkan. Bukan input rekomendasi kenyamanan.
+Catatan Scope MVP Katalog V2: kategori Hijab ditunda di luar cakupan rekomendasi aktif MVP karena belum tersedia dataset produk hijab beserta atribut pendukungnya pada katalog V0/V2 (didokumentasikan pada `README.md`).
 3. Workstream P0 — Wajib MVP
 3.1 AI-1: Rule-Based Mix and Match
 Deskripsi
@@ -283,6 +284,34 @@ Sistem dapat mengenali istilah yang sudah terdaftar.
 Hasil normalisasi tidak mengubah maksud pengguna.
 Sistem dapat meminta konfirmasi ketika interpretasi tidak jelas.
 Pengguna dapat mengoreksi hasil normalisasi.
+3.5 Alur Profiling Pengguna Baru (Gamified Click-Only Onboarding & Lokasi Cuaca Default)
+Deskripsi
+Untuk mengatasi kondisi awal tanpa data (*cold start*) pada pengguna baru, sistem menyediakan alur *onboarding* interaktif bergaya permainan singkat (*micro-quest* / kartu interaktif). Pengguna cukup menjawab dengan satu klik (*Ya / Tidak* atau tap kartu pilihan) tanpa diwajibkan mengetik jawaban panjang.
+Tujuan
+Mengumpulkan preferensi kenyamanan dasar dan lokasi utama pengguna dalam waktu singkat (< 60 detik).
+Memastikan rekomendasi pertama langsung mematuhi *hard filter* kenyamanan pengguna.
+Menetapkan lokasi default pengguna agar panggilan cuaca real-time BMKG otomatis sesuai domisili/wilayah pengguna, sambil tetap mengizinkan perubahan wilayah manual saat merencanakan outfit.
+Prinsip Desain Onboarding
+Click-first, zero-typing mandatory: setiap kartu cukup dijawab dengan klik Ya/Tidak atau pilih kartu. Input teks (AI-4) bersifat opsional di langkah penutup.
+Bertahap dan ringan: maksimal 8–10 kartu mikro yang dikelompokkan dalam 6 tahap tematik dengan indikator progres.
+Non-medis: pertanyaan menanyakan sensasi kenyamanan dan sensitivitas pemakaian sehari-hari (panas, gesekan, tekstur, fit), bukan diagnosis dermatologis.
+User-controlled & Skippable: pengguna dapat melewati pertanyaan opsional dan memperbarui profil kapan saja dari menu Profil Kenyamanan.
+Mapping ke Profil Kenyamanan (`comfort_profiles`)
+Klik pengguna dipetakan secara deterministik ke field backend:
+- Sensitivitas panas & keringat → `trigger_preferences` (`heat_sensitive`), `breathability_preference` (`high` / `standard`).
+- Sensitivitas tekstur, gesekan, & kekakuan → `trigger_preferences` (`rough_texture`, `friction_sensitive`, `stiff_fabric`, `heavy_fabric`).
+- Preferensi potongan & larangan potongan (*hard filter*) → `fit_preferences` (`loose`, `regular`, `breathable_cut`, `minimal_seams`) & `avoided_fits` (`fitted`, `regular`, `loose`).
+- Preferensi & pantangan bahan (*hard filter*) → `preferred_materials` & `avoided_materials`.
+- Preferensi warna & batas anggaran opsional → `preferred_colors`, `max_price`, `strict_price_filter`.
+- Lokasi utama pengguna → `default_region_code` (mengacu pada kode wilayah `adm4_code` BMKG di tabel `regions`).
+Perilaku Cuaca Real-Time & Override Lokasi di Planner
+Saat pengguna menyelesaikan onboarding, `default_region_code` disimpan pada profil kenyamanan pengguna (`comfort_profiles`).
+Ketika pengguna membuka Outfit Planner (`/planner/v2`), backend/UI otomatis menggunakan `default_region_code` pengguna sebagai wilayah awal untuk mengambil cuaca real-time dari BMKG API (menggantikan fallback statis jika profil wilayah sudah ada).
+Pengguna tetap memiliki dropdown/pemilih wilayah dan aktivitas di halaman pilihan pakaian untuk melakukan *override* lokasi sementara (misalnya saat bepergian ke kota lain) tanpa menimpa lokasi default di profil.
+Indikator Keberhasilan
+Pengguna baru yang belum memiliki `comfort_profiles` diarahkan ke alur onboarding klik cepat sebelum atau saat pertama kali membuka planner.
+Jawaban klik berhasil tersimpan sebagai `comfort_profiles` yang valid dan langsung terbaca oleh Recommendation Engine & Eligibility Gate.
+Cuaca real-time BMKG pada Outfit Planner otomatis termuat sesuai `default_region_code` profil pengguna, dan tetap merespons perubahan wilayah manual di UI planner.
 4. Workstream P1 — Eksperimen
 4.1 AI-5: Clothing Image Recognition
 Deskripsi
@@ -409,11 +438,12 @@ Preference Adaptation Service
 Text Normalization Service
 Clothing Image Recognition (opsional, P1)
 Alur Data
-Pengguna
-→ Profil kenyamanan
-→ Preferensi aktivitas
-→ Data pakaian dan material
-→ Informasi cuaca
+Pengguna Baru
+→ Gamified Click-Only Onboarding (Ya/Tidak & tap kartu)
+→ Profil Kenyamanan (`comfort_profiles`) + Lokasi Default (`default_region_code`)
+→ Preferensi Aktivitas & Lokasi Planner (default profil, bisa di-override manual)
+→ Data Pakaian dan Material (Katalog V2 + Eligibility Gate)
+→ Informasi Cuaca Real-Time (BMKG API sesuai wilayah aktif)
 → Recommendation Engine
 → Ranking dan penjelasan
 → Hasil rekomendasi
@@ -635,5 +665,8 @@ Bersyarat
 12
 Evaluasi menggunakan pembanding baseline dan sistem lengkap
 Disetujui
+13
+Profiling pengguna baru menggunakan alur gamified click-only (Ya/Tidak & tap kartu) termasuk pemilihan `default_region_code` untuk cuaca BMKG real-time yang tetap bisa di-override manual di planner
+Disetujui (Revisi PRD v1.2)
 
 
