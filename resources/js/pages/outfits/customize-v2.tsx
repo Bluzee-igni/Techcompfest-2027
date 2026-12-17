@@ -568,10 +568,16 @@ export default function CustomizeV2({
     ]);
 
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Dashboard', href: '/dashboard' },
+                { title: 'Rencana Outfit', href: '/planner/v2' },
+                { title: 'Ubah Bagian', href: '/planner/v2/customize' },
+            ]}
+        >
             <Head title="Sesuaikan Bagian Outfit — SkinFit" />
 
-            <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+            <div className="mx-auto w-full max-w-5xl space-y-6">
                 {/* Top Navigation & Header */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
@@ -857,7 +863,10 @@ export default function CustomizeV2({
                                                         </div>
                                                     )}
 
-                                                    {product.source_url && (
+                                                    {product.source_url &&
+                                                        /^https?:\/\//i.test(
+                                                            product.source_url,
+                                                        ) && (
                                                         <div>
                                                             <a
                                                                 href={
@@ -865,7 +874,7 @@ export default function CustomizeV2({
                                                                 }
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
-                                                                className="inline-flex items-center gap-1 text-xs font-medium text-primary underline underline-offset-2"
+                                                                className="inline-flex items-center gap-1 text-xs font-medium text-primary underline underline-offset-4 hover:opacity-80"
                                                             >
                                                                 Lihat produk
                                                                 asli

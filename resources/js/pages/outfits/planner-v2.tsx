@@ -23,7 +23,6 @@ import { Badge } from '@/components/ui/badge';
 import {
     Sparkles,
     BookmarkPlus,
-    ArrowRight,
     MapPin,
     Briefcase,
     AlertCircle,
@@ -463,7 +462,7 @@ export default function PlannerV2({
                     <div className="flex items-center gap-2">
                         <Link href="/outfits">
                             <Button variant="outline" size="sm" className="rounded-xl">
-                                Riwayat Outfit <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                Riwayat Outfit
                             </Button>
                         </Link>
                     </div>
@@ -698,7 +697,7 @@ export default function PlannerV2({
                                     <div className="mt-3">
                                         <Link href="/onboarding">
                                             <Button size="sm" className="bg-amber-600 text-xs text-white hover:bg-amber-700">
-                                                Mulai Kuis Cepat Sekarang <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                                Mulai Kuis Cepat Sekarang
                                             </Button>
                                         </Link>
                                     </div>
@@ -980,7 +979,7 @@ export default function PlannerV2({
                                                                 </div>
                                                             </div>
 
-                                                            {product.source_url && (
+                                                            {product.source_url && /^https?:\/\//i.test(product.source_url) && (
                                                                 <a
                                                                     href={product.source_url}
                                                                     target="_blank"

@@ -34,8 +34,6 @@ import {
     V2MaterialSection,
 } from '@/types/skin-aware';
 import {
-    ArrowLeft,
-    ArrowRight,
     Trash2,
     Calendar,
     MapPin,
@@ -190,11 +188,11 @@ export default function OutfitShow({ outfit }: Props) {
             <div className="mx-auto w-full max-w-5xl space-y-6">
                 {/* Top Navigation */}
                 <div className="flex items-center justify-between gap-4">
-                    <Link href="/outfits">
-                        <Button variant="outline" size="sm">
-                            <ArrowLeft className="mr-1.5 h-4 w-4" /> Kembali ke
-                            Riwayat
-                        </Button>
+                    <Link
+                        href="/outfits"
+                        className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                    >
+                        Kembali ke Riwayat
                     </Link>
 
                     <Button
@@ -361,7 +359,6 @@ export default function OutfitShow({ outfit }: Props) {
                                                                                     {label}
                                                                                     {suffix ? ` (${suffix})` : ''}
                                                                                 </span>
-                                                                                <ArrowRight className="h-2.5 w-2.5 opacity-70" />
                                                                             </Link>
                                                                         );
                                                                     })}
@@ -487,7 +484,7 @@ export default function OutfitShow({ outfit }: Props) {
                                     transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: [0.22, 1, 0.36, 1] }}
                                     className="space-y-4"
                                 >
-                                    <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-4">
+                                    <div className="space-y-3 rounded-xl border border-border/60 bg-secondary/50 p-4">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2">
                                                 {existingFeedback.comfort_status ===
@@ -591,7 +588,7 @@ export default function OutfitShow({ outfit }: Props) {
                                             </Link>
                                             <Link href="/planner/v2">
                                                 <Button type="button" size="sm" className="rounded-xl">
-                                                    Cari Outfit Lain <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                                    Cari Outfit Lain
                                                 </Button>
                                             </Link>
                                         </div>

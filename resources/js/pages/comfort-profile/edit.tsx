@@ -33,7 +33,6 @@ import {
     AlertTriangle,
     MapPin,
     SlidersHorizontal,
-    ArrowRight,
     CheckCircle2,
 } from 'lucide-react';
 import {
@@ -982,7 +981,7 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                                     </Link>
                                     <Link href="/planner/v2">
                                         <Button type="button" size="sm" className="rounded-xl">
-                                            Atur Outfit di Planner <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                            Atur Outfit di Planner
                                         </Button>
                                     </Link>
                                 </div>
