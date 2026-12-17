@@ -75,6 +75,26 @@ class OutfitRecommendationController extends Controller
     }
 
     /**
+     * Show single-slot outfit customization workspace for a selected V2 option.
+     */
+    public function customizeV2(Request $request): Response
+    {
+        $user = $request->user();
+        $regions = Region::orderBy('province_name')->orderBy('city_name')->get();
+        $comfortProfile = $user->comfortProfile()->first();
+        $profileDefaultRegion = $comfortProfile?->default_region_code;
+        $regionCode = $this->resolveRegionCode($request, $profileDefaultRegion);
+        $activity = (string) $request->input('activity', 'casual_outdoor');
+
+        return Inertia::render('outfits/customize-v2', [
+            'regions' => $regions,
+            'selectedRegionCode' => $regionCode,
+            'selectedActivity' => $activity,
+            'hasComfortProfile' => $comfortProfile !== null,
+        ]);
+    }
+
+    /**
      * Resolve active region code with explicit query override taking precedence over saved profile default.
      */
     private function resolveRegionCode(Request $request, ?string $profileDefaultRegion): string
