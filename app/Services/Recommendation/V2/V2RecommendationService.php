@@ -851,6 +851,10 @@ class V2RecommendationService
             $pools[$cat] = [];
         }
 
+        $excludeDemoLocal = DB::table('v2_products')
+            ->where('source_dataset', '!=', 'demo_local')
+            ->exists();
+
         $lastId = 0;
 
         while (true) {
@@ -874,6 +878,10 @@ class V2RecommendationService
                 ->where('id', '>', $lastId)
                 ->orderBy('id')
                 ->limit($chunkSize);
+
+            if ($excludeDemoLocal) {
+                $q->where('source_dataset', '!=', 'demo_local');
+            }
 
             if (! empty($excludeProductIds)) {
                 $q->whereNotIn('product_id', $excludeProductIds);
