@@ -202,10 +202,10 @@ Berdasarkan batas ruang lingkup arsitektur produk (*MVP fokus penuh pada F1–F5
 
 ## 7. Tim Pengembang
 
-**Tim Pengembang SkinFit — TECHCOMFEST 2027**
+**Nama Tim:** **Semampune** *(TECHCOMFEST 2027)*
 
-| Kontributor / Anggota | Peran Utama |
+| Anggota | Peran |
 | --- | --- |
-| **Bluzee-igni** *(GitHub Contributor)* | Arsitektur Backend Laravel 13, Integrasi Kontrak API, Keamanan & DevOps |
-| **Nathaviela Thalita (`nathavielathalitaaa`)** *(GitHub Contributor)* | Data Pipeline, Kurasi Taksonomi Bahan, Mesin Rekomendasi & Sidecar `skinfit-ai` |
-| **[Anggota 3 — UI/UX & Riset Produk]** | Desain Antarmuka Figma, Riset Kenyamanan Pengguna & Dokumentasi |
+| **Nathaviela Thalita Kirana** | AI Engineer & Frontend Developer |
+| **Ghefarah Arkhanza Nurwanda** | UI/UX Designer |
+| **Atha Fakhri Arkana (`Bluzee-igni`)** | Backend Developer & DevOps |
