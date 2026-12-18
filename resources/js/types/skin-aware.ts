@@ -340,6 +340,46 @@ export interface V2SaveOutfitResponse {
     v2_context: Record<string, unknown> | null;
 }
 
+export interface V2UpdateOutfitResponse {
+    outfit_id: number;
+    status: 'updated';
+    message: string;
+    catalog_version: CatalogVersion;
+    selected_v2_product_ids: string[];
+    v2_context: Record<string, unknown> | null;
+}
+
+export interface SavedWardrobeCandidate {
+    product: V2ProductSummary;
+    reasons?: string[];
+    evidence?: unknown[];
+    materials?: string[];
+    source_outfit_id: number;
+    source_activity: string;
+}
+
+export type SavedWardrobeCandidatesByCategory = Record<
+    V2ProductCategory,
+    SavedWardrobeCandidate[]
+>;
+
+export interface EditingOutfitInfo {
+    id: number;
+    activity: SuitableActivity;
+    region_code: string | null;
+    has_feedback: boolean;
+    updated_at: string | null;
+    mode: V2RecommendationMode;
+    weather_source_type: WeatherSourceType;
+    weather_tag: WeatherTag | null;
+    weather_snapshot_id: number | null;
+    weather?: {
+        temperature: number | null;
+        humidity: number | null;
+        weather_desc: string | null;
+    } | null;
+}
+
 // ============================================================
 // V2 Context (stored in outfits.v2_context)
 // ============================================================

@@ -28,6 +28,7 @@ import {
     Package,
     ChevronLeft,
     ChevronRight,
+    SlidersHorizontal,
 } from 'lucide-react';
 
 const ACTIVITY_LABELS: Record<string, string> = {
@@ -282,7 +283,19 @@ export default function OutfitHistory({ outfits }: Props) {
                                             </div>
                                         </div>
 
-                                        <div className="flex shrink-0 items-center gap-2">
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                            {item.catalog_version === 'v2' && (
+                                                <Link href={`/outfits/${item.id}/customize`}>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                    >
+                                                        <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" />
+                                                        Mix &amp; Match
+                                                    </Button>
+                                                </Link>
+                                            )}
+
                                             <Link href={`/outfits/${item.id}`}>
                                                 <Button
                                                     variant="outline"

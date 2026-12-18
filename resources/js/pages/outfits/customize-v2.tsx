@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import AppLayout from '@/layouts/app-layout';
 import { MorphButton } from '@/components/ux/MorphButton';
@@ -16,19 +16,24 @@ import {
 } from '@/lib/material-links';
 import {
     AlertCircle,
+    BookmarkCheck,
     BookmarkPlus,
     Check,
     CheckCircle,
     ChevronDown,
     ChevronUp,
     ExternalLink,
+    Info,
     Loader2,
     RefreshCw,
     SlidersHorizontal,
     X,
 } from 'lucide-react';
 import {
+    EditingOutfitInfo,
     Region,
+    SavedWardrobeCandidate,
+    SavedWardrobeCandidatesByCategory,
     SuitableActivity,
     V2ProductCategory,
     V2ProductSummary,
@@ -36,10 +41,12 @@ import {
     V2RecommendationResponse,
     V2SaveOutfitPayload,
     V2SaveOutfitResponse,
+    V2UpdateOutfitResponse,
 } from '@/types/skin-aware';
 import {
     generate as generateV2Route,
     store as storeV2Route,
+    update as updateV2Route,
 } from '@/routes/outfits/v2';
 import { store as storeInteractionRoute } from '@/routes/recommendations/interactions';
 
@@ -58,6 +65,9 @@ interface Props {
     selectedRegionCode: string;
     selectedActivity: SuitableActivity;
     hasComfortProfile: boolean;
+    initialOption?: V2RecommendationItem | null;
+    editingOutfit?: EditingOutfitInfo | null;
+    savedWardrobeCandidates?: SavedWardrobeCandidatesByCategory;
 }
 
 interface AlternativeCandidate {
@@ -67,9 +77,18 @@ interface AlternativeCandidate {
 
 type SaveStatus =
     | { status: 'idle' }
-    | { status: 'saving' }
+    | { status: 'saving'; mode: 'update' | 'create' }
     | { status: 'saved'; outfitId: number }
     | { status: 'error'; message: string };
+
+type DrawerTab = 'wardrobe' | 'catalog';
+
+const EMPTY_WARDROBE: SavedWardrobeCandidatesByCategory = {
+    top: [],
+    bottom: [],
+    outer: [],
+    one_piece: [],
+};
 
 const CATEGORY_LABELS: Record<V2ProductCategory, string> = {
     top: 'Atasan',
@@ -91,17 +110,47 @@ function getCsrfToken(): string {
     return meta ? (meta as HTMLMetaElement).content : '';
 }
 
+function extractApiErrorMessage(errPayload: unknown, fallback: string): string {
+    if (!errPayload || typeof errPayload !== 'object') {
+        return fallback;
+    }
+
+    const record = errPayload as Record<string, unknown>;
+    const errors = record.errors;
+    if (errors && typeof errors === 'object') {
+        for (const messages of Object.values(errors)) {
+            if (Array.isArray(messages) && typeof messages[0] === 'string' && messages[0].trim() !== '') {
+                return messages[0];
+            }
+        }
+    }
+
+    if (typeof record.message === 'string' && record.message.trim() !== '') {
+        return record.message;
+    }
+
+    return fallback;
+}
+
 export default function CustomizeV2({
     regions,
     selectedRegionCode,
     selectedActivity,
     hasComfortProfile,
+    initialOption = null,
+    editingOutfit = null,
+    savedWardrobeCandidates = EMPTY_WARDROBE,
 }: Props) {
+    const isEditingSaved = editingOutfit !== null;
+    const hasServerOption = Boolean(initialOption?.products?.length);
+
     const [sessionPayload, setSessionPayload] =
         useState<CustomizeSessionPayload | null>(null);
-    const [hydrated, setHydrated] = useState(false);
+    const [hydrated, setHydrated] = useState(hasServerOption);
 
-    const [outfit, setOutfit] = useState<V2RecommendationItem | null>(null);
+    const [outfit, setOutfit] = useState<V2RecommendationItem | null>(
+        hasServerOption ? initialOption : null,
+    );
     const [excludedByCategory, setExcludedByCategory] = useState<
         Record<string, string[]>
     >({});
@@ -110,6 +159,8 @@ export default function CustomizeV2({
 
     const [openDrawerCategory, setOpenDrawerCategory] =
         useState<V2ProductCategory | null>(null);
+    const [activeDrawerTab, setActiveDrawerTab] =
+        useState<DrawerTab>('wardrobe');
     const [alternativesByCategory, setAlternativesByCategory] = useState<
         Record<string, AlternativeCandidate[]>
     >({});
@@ -127,6 +178,11 @@ export default function CustomizeV2({
     });
 
     useEffect(() => {
+        if (hasServerOption) {
+            setOutfit(initialOption);
+            setHydrated(true);
+            return;
+        }
         if (typeof window === 'undefined') return;
         try {
             const raw = window.sessionStorage.getItem(
@@ -144,10 +200,14 @@ export default function CustomizeV2({
         } finally {
             setHydrated(true);
         }
-    }, []);
+    }, [hasServerOption, initialOption]);
 
-    const activeRegionCode = sessionPayload?.regionCode ?? selectedRegionCode;
-    const activeActivity = sessionPayload?.activity ?? selectedActivity;
+    const activeRegionCode = isEditingSaved
+        ? (editingOutfit.region_code ?? selectedRegionCode)
+        : (sessionPayload?.regionCode ?? selectedRegionCode);
+    const activeActivity = isEditingSaved
+        ? (editingOutfit.activity ?? selectedActivity)
+        : (sessionPayload?.activity ?? selectedActivity);
     const v2Data = sessionPayload?.v2Data ?? null;
 
     const activeRegion = useMemo(
@@ -155,25 +215,41 @@ export default function CustomizeV2({
         [regions, activeRegionCode],
     );
 
+    const getWardrobeCandidatesFor = useCallback(
+        (category: V2ProductCategory, currentProductId: string): SavedWardrobeCandidate[] => {
+            const list = savedWardrobeCandidates?.[category] ?? [];
+            const activeIds = new Set(outfit?.products.map((p) => p.product_id) ?? []);
+            activeIds.add(currentProductId);
+            return list.filter((item) => !activeIds.has(item.product.product_id));
+        },
+        [savedWardrobeCandidates, outfit],
+    );
+
     const buildContextSnapshot = useCallback((): Record<
         string,
         string | number
     > => {
         const snapshot: Record<string, string | number> = {
-            weather_tag: v2Data?.weather_tag ?? 'mild',
+            weather_tag:
+                v2Data?.weather_tag ??
+                editingOutfit?.weather_tag ??
+                'mild',
             activity_type: v2Data?.activity ?? activeActivity,
         };
-        if (v2Data?.weather?.temperature != null) {
-            snapshot.temperature_c = v2Data.weather.temperature;
+        const temp = v2Data?.weather?.temperature ?? editingOutfit?.weather?.temperature;
+        const hum = v2Data?.weather?.humidity ?? editingOutfit?.weather?.humidity;
+        const wind = v2Data?.weather?.wind_speed;
+        if (temp != null) {
+            snapshot.temperature_c = temp;
         }
-        if (v2Data?.weather?.humidity != null) {
-            snapshot.humidity_pct = v2Data.weather.humidity;
+        if (hum != null) {
+            snapshot.humidity_pct = hum;
         }
-        if (v2Data?.weather?.wind_speed != null) {
-            snapshot.wind_speed_kmh = v2Data.weather.wind_speed;
+        if (wind != null) {
+            snapshot.wind_speed_kmh = wind;
         }
         return snapshot;
-    }, [v2Data, activeActivity]);
+    }, [v2Data, editingOutfit, activeActivity]);
 
     const recordInteraction = useCallback(
         async (params: {
@@ -285,7 +361,11 @@ export default function CustomizeV2({
     const replaceSlotProduct = useCallback(
         async (
             currentProduct: V2ProductSummary,
-            nextCandidate: AlternativeCandidate,
+            nextProduct: V2ProductSummary,
+            options?: {
+                recordBlacklistInteraction?: boolean;
+                extraEvidence?: unknown[];
+            },
         ) => {
             if (!outfit) return;
             const category = currentProduct.category;
@@ -293,51 +373,70 @@ export default function CustomizeV2({
             const nextProducts = outfit.products.map((p) =>
                 p.product_id === currentProduct.product_id &&
                 p.category === category
-                    ? nextCandidate.product
+                    ? nextProduct
                     : p,
             );
+
+            const baseEvidence = Array.isArray(outfit.evidence)
+                ? outfit.evidence.filter((entry) => {
+                      if (!entry || typeof entry !== 'object') return true;
+                      return (
+                          (entry as Record<string, unknown>).product_id !==
+                          currentProduct.product_id
+                      );
+                  })
+                : [];
+            const mergedEvidence =
+                options?.extraEvidence && options.extraEvidence.length > 0
+                    ? [...baseEvidence, ...options.extraEvidence]
+                    : Array.isArray(outfit.evidence)
+                      ? outfit.evidence
+                      : [];
 
             const nextOutfit: V2RecommendationItem = {
                 ...outfit,
                 products: nextProducts,
+                evidence: mergedEvidence,
             };
 
             setOutfit(nextOutfit);
             setSaveStatus({ status: 'idle' });
-            syncSessionOption(nextOutfit);
+            if (!isEditingSaved) {
+                syncSessionOption(nextOutfit);
+            }
 
-            setExcludedByCategory((prev) => ({
-                ...prev,
-                [category]: Array.from(
-                    new Set([
-                        ...(prev[category] ?? []),
-                        currentProduct.product_id,
-                    ]),
-                ),
-            }));
+            if (options?.recordBlacklistInteraction !== false) {
+                setExcludedByCategory((prev) => ({
+                    ...prev,
+                    [category]: Array.from(
+                        new Set([
+                            ...(prev[category] ?? []),
+                            currentProduct.product_id,
+                        ]),
+                    ),
+                }));
 
-            setAlternativesByCategory((prev) => ({
-                ...prev,
-                [category]: (prev[category] ?? []).filter(
-                    (c) =>
-                        c.product.product_id !==
-                        nextCandidate.product.product_id,
-                ),
-            }));
+                setAlternativesByCategory((prev) => ({
+                    ...prev,
+                    [category]: (prev[category] ?? []).filter(
+                        (c) =>
+                            c.product.product_id !== nextProduct.product_id,
+                    ),
+                }));
 
-            try {
-                await recordInteraction({
-                    interactionType: 'replaced',
-                    itemIdentifier: currentProduct.product_id,
-                    replacementItemIdentifier:
-                        nextCandidate.product.product_id,
-                    outfitType: outfit.outfit_type,
-                });
-            } catch {
-                // Keep UI responsive even if telemetry fails transiently.
+                try {
+                    await recordInteraction({
+                        interactionType: 'replaced',
+                        itemIdentifier: currentProduct.product_id,
+                        replacementItemIdentifier: nextProduct.product_id,
+                        outfitType: outfit.outfit_type,
+                    });
+                } catch {
+                    // Keep UI responsive even if telemetry fails transiently.
+                }
             }
         },
-        [outfit, recordInteraction, syncSessionOption],
+        [outfit, isEditingSaved, recordInteraction, syncSessionOption],
     );
 
     const handleQuickNextSlot = useCallback(
@@ -366,7 +465,7 @@ export default function CustomizeV2({
                     return;
                 }
 
-                await replaceSlotProduct(currentProduct, candidates[0]);
+                await replaceSlotProduct(currentProduct, candidates[0].product);
                 toast.success(
                     `${CATEGORY_LABELS[category]} diganti ke saran berikutnya dan preferensi diperbarui.`,
                 );
@@ -448,12 +547,45 @@ export default function CustomizeV2({
                 setOpenDrawerCategory(null);
                 return;
             }
+            const hasWardrobe =
+                getWardrobeCandidatesFor(category, currentProduct.product_id)
+                    .length > 0;
+            const initialTab: DrawerTab = isEditingSaved
+                ? 'wardrobe'
+                : hasWardrobe
+                  ? 'wardrobe'
+                  : 'catalog';
+
             setOpenDrawerCategory(category);
-            if (!(alternativesByCategory[category]?.length)) {
+            setActiveDrawerTab(initialTab);
+
+            if (
+                initialTab === 'catalog' &&
+                !(alternativesByCategory[category]?.length)
+            ) {
                 await loadAlternativesBatch(currentProduct, false);
             }
         },
-        [openDrawerCategory, alternativesByCategory, loadAlternativesBatch],
+        [
+            openDrawerCategory,
+            isEditingSaved,
+            getWardrobeCandidatesFor,
+            alternativesByCategory,
+            loadAlternativesBatch,
+        ],
+    );
+
+    const handleSwitchDrawerTab = useCallback(
+        (currentProduct: V2ProductSummary, tab: DrawerTab) => {
+            setActiveDrawerTab(tab);
+            if (
+                tab === 'catalog' &&
+                !(alternativesByCategory[currentProduct.category]?.length)
+            ) {
+                void loadAlternativesBatch(currentProduct, false);
+            }
+        },
+        [alternativesByCategory, loadAlternativesBatch],
     );
 
     const handleRejectAlternative = useCallback(
@@ -498,27 +630,103 @@ export default function CustomizeV2({
         [outfit, rejectingProductId, recordInteraction],
     );
 
-    const handleSaveCustomizedOutfit = useCallback(async () => {
-        if (!outfit || saveStatus.status === 'saving') return;
-        setSaveStatus({ status: 'saving' });
+    const buildSavePayload = useCallback((): V2SaveOutfitPayload | null => {
+        if (!outfit) return null;
+        return {
+            v2_product_ids: outfit.products.map((p) => p.product_id),
+            outfit_type: outfit.outfit_type,
+            region_code: v2Data?.region_code ?? activeRegionCode ?? null,
+            activity: v2Data?.activity ?? activeActivity,
+            mode: v2Data?.mode ?? editingOutfit?.mode ?? 'personalized',
+            weather_source_type:
+                v2Data?.weather_source_type ??
+                editingOutfit?.weather_source_type ??
+                'fallback_mild',
+            weather_tag:
+                v2Data?.weather_tag ?? editingOutfit?.weather_tag ?? null,
+            weather_snapshot_id: editingOutfit?.weather_snapshot_id ?? null,
+            recommendation_reasons: outfit.reasons ?? [],
+            missing_data: outfit.missing_data_notices ?? [],
+        };
+    }, [outfit, v2Data, activeRegionCode, activeActivity, editingOutfit]);
+
+    const handleSaveCustomizedOutfit = useCallback(
+        async (redirectToDetail = false) => {
+            const payload = buildSavePayload();
+            if (!outfit || !payload || saveStatus.status === 'saving') return;
+            setSaveStatus({ status: 'saving', mode: 'create' });
+
+            try {
+                const response = await fetch(storeV2Route.url(), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': getCsrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify(payload),
+                });
+
+                if (!response.ok) {
+                    const err = await response.json().catch(() => null);
+                    const msg = extractApiErrorMessage(
+                        err,
+                        'Kombinasi outfit tidak dapat disimpan.',
+                    );
+                    setSaveStatus({ status: 'error', message: msg });
+                    toast.error(msg);
+                    return;
+                }
+
+                const data: V2SaveOutfitResponse = await response.json();
+
+                await Promise.allSettled(
+                    outfit.products.map((p) =>
+                        recordInteraction({
+                            interactionType: 'selected',
+                            itemIdentifier: p.product_id,
+                            outfitType: outfit.outfit_type,
+                            outfitId: data.outfit_id,
+                        }),
+                    ),
+                );
+
+                if (redirectToDetail) {
+                    router.flushAll();
+                    toast.success(
+                        'Kombinasi baru berhasil disimpan ke riwayat.',
+                    );
+                    router.visit(`/outfits/${data.outfit_id}`);
+                    return;
+                }
+
+                setSaveStatus({ status: 'saved', outfitId: data.outfit_id });
+                toast.success('Kombinasi yang disesuaikan berhasil disimpan.');
+            } catch {
+                const msg = 'Terjadi kesalahan saat menyimpan kombinasi.';
+                setSaveStatus({ status: 'error', message: msg });
+                toast.error(msg);
+            }
+        },
+        [outfit, buildSavePayload, saveStatus.status, recordInteraction],
+    );
+
+    const handleUpdateExistingOutfit = useCallback(async () => {
+        const payload = buildSavePayload();
+        if (
+            !editingOutfit ||
+            !outfit ||
+            !payload ||
+            saveStatus.status === 'saving'
+        ) {
+            return;
+        }
+        setSaveStatus({ status: 'saving', mode: 'update' });
 
         try {
-            const payload: V2SaveOutfitPayload = {
-                v2_product_ids: outfit.products.map((p) => p.product_id),
-                outfit_type: outfit.outfit_type,
-                region_code: v2Data?.region_code ?? activeRegionCode ?? null,
-                activity: v2Data?.activity ?? activeActivity,
-                mode: v2Data?.mode ?? 'browse',
-                weather_source_type:
-                    v2Data?.weather_source_type ?? 'fallback_mild',
-                weather_tag: v2Data?.weather_tag ?? null,
-                weather_snapshot_id: null,
-                recommendation_reasons: outfit.reasons ?? [],
-                missing_data: outfit.missing_data_notices ?? [],
-            };
-
-            const response = await fetch(storeV2Route.url(), {
-                method: 'POST',
+            const response = await fetch(updateV2Route.url(editingOutfit.id), {
+                method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
@@ -530,88 +738,148 @@ export default function CustomizeV2({
 
             if (!response.ok) {
                 const err = await response.json().catch(() => null);
-                const msg =
-                    err?.message ?? 'Kombinasi outfit tidak dapat disimpan.';
+                const msg = extractApiErrorMessage(
+                    err,
+                    'Perubahan kombinasi outfit tidak dapat disimpan.',
+                );
                 setSaveStatus({ status: 'error', message: msg });
                 toast.error(msg);
                 return;
             }
 
-            const data: V2SaveOutfitResponse = await response.json();
-            setSaveStatus({ status: 'saved', outfitId: data.outfit_id });
-
-            await Promise.allSettled(
-                outfit.products.map((p) =>
-                    recordInteraction({
-                        interactionType: 'selected',
-                        itemIdentifier: p.product_id,
-                        outfitType: outfit.outfit_type,
-                        outfitId: data.outfit_id,
-                    }),
-                ),
+            const data: V2UpdateOutfitResponse = await response.json();
+            router.flushAll();
+            toast.success(
+                data.message || 'Perubahan kombinasi outfit berhasil disimpan.',
             );
-
-            toast.success('Kombinasi yang disesuaikan berhasil disimpan.');
+            router.visit(`/outfits/${data.outfit_id}`);
         } catch {
-            setSaveStatus({
-                status: 'error',
-                message: 'Terjadi kesalahan saat menyimpan kombinasi.',
-            });
+            const msg = 'Terjadi kesalahan saat memperbarui kombinasi.';
+            setSaveStatus({ status: 'error', message: msg });
+            toast.error(msg);
         }
-    }, [
-        outfit,
-        saveStatus.status,
-        v2Data,
-        activeRegionCode,
-        activeActivity,
-        recordInteraction,
-    ]);
+    }, [editingOutfit, outfit, buildSavePayload, saveStatus.status]);
 
     const isFromDashboard =
+        !isEditingSaved &&
         typeof window !== 'undefined' &&
         new URLSearchParams(window.location.search).get('from') === 'dashboard';
 
+    const breadcrumbs = isEditingSaved && editingOutfit
+        ? [
+              { title: 'Dashboard', href: '/dashboard' },
+              { title: 'Riwayat Busana', href: '/outfits' },
+              {
+                  title: `Outfit #${editingOutfit.id}`,
+                  href: `/outfits/${editingOutfit.id}`,
+              },
+              {
+                  title: 'Mix & Match',
+                  href: `/outfits/${editingOutfit.id}/customize`,
+              },
+          ]
+        : [
+              { title: 'Dashboard', href: '/dashboard' },
+              ...(isFromDashboard
+                  ? []
+                  : [{ title: 'Rencana Outfit', href: '/planner/v2' }]),
+              { title: 'Detail & Ubah Bagian', href: '/planner/v2/customize' },
+          ];
+
+    const backHref =
+        isEditingSaved && editingOutfit
+            ? `/outfits/${editingOutfit.id}`
+            : isFromDashboard
+              ? '/dashboard'
+              : `/planner/v2?activity=${activeActivity}&region_code=${activeRegionCode}&restore=1`;
+
+    const backLabel =
+        isEditingSaved && editingOutfit
+            ? `Kembali ke Detail Outfit #${editingOutfit.id}`
+            : isFromDashboard
+              ? 'Kembali ke Dashboard'
+              : 'Kembali ke Perencanaan Outfit';
+
+    const activeWeather = v2Data?.weather ?? editingOutfit?.weather ?? null;
+
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'Dashboard', href: '/dashboard' },
-                ...(isFromDashboard
-                    ? []
-                    : [{ title: 'Rencana Outfit', href: '/planner/v2' }]),
-                { title: 'Detail & Ubah Bagian', href: '/planner/v2/customize' },
-            ]}
-        >
-            <Head title="Detail & Sesuaikan Outfit — SkinFit" />
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head
+                title={
+                    isEditingSaved && editingOutfit
+                        ? `Mix & Match Outfit #${editingOutfit.id} — SkinFit`
+                        : 'Detail & Sesuaikan Outfit — SkinFit'
+                }
+            />
 
             <div className="mx-auto w-full max-w-5xl space-y-6">
                 {/* Top Navigation & Header */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
                         <Link
-                            href={
-                                isFromDashboard
-                                    ? '/dashboard'
-                                    : `/planner/v2?activity=${activeActivity}&region_code=${activeRegionCode}&restore=1`
-                            }
+                            href={backHref}
                             className="inline-block text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
                         >
-                            {isFromDashboard
-                                ? 'Kembali ke Dashboard'
-                                : 'Kembali ke Perencanaan Outfit'}
+                            {backLabel}
                         </Link>
                         <h1 className="font-editorial-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                            Sesuaikan Tiap Bagian Outfit
+                            {isEditingSaved
+                                ? `Mix & Match Outfit #${editingOutfit?.id}`
+                                : 'Sesuaikan Tiap Bagian Outfit'}
                         </h1>
                         <p className="text-sm text-muted-foreground">
-                            Ganti atasan, bawahan, atau luaran secara terpisah.
-                            Setiap penggantian dan penolakan otomatis
-                            memperbarui preferensi SkinFit Anda.
+                            {isEditingSaved
+                                ? 'Padukan item dari koleksi tersimpanmu atau cari alternatif baru dari katalog per bagian.'
+                                : 'Ganti atasan, bawahan, atau luaran secara terpisah. Setiap penggantian dan penolakan otomatis memperbarui preferensi SkinFit Anda.'}
                         </p>
                     </div>
 
                     {outfit && (
-                        <div className="shrink-0">
-                            {saveStatus.status === 'saved' ? (
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {isEditingSaved && editingOutfit ? (
+                                <>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={handleUpdateExistingOutfit}
+                                        disabled={saveStatus.status === 'saving'}
+                                        className="min-h-10 rounded-xl px-4 text-xs font-semibold"
+                                    >
+                                        {saveStatus.status === 'saving' &&
+                                        saveStatus.mode === 'update' ? (
+                                            <>
+                                                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                                                Memperbarui...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <BookmarkCheck className="mr-1.5 h-4 w-4" />
+                                                Perbarui Outfit Ini
+                                            </>
+                                        )}
+                                    </Button>
+
+                                    <MorphButton
+                                        type="button"
+                                        status={
+                                            saveStatus.status === 'saving' &&
+                                            saveStatus.mode === 'create'
+                                                ? 'loading'
+                                                : 'idle'
+                                        }
+                                        loadingLabel="Menyimpan..."
+                                        onClick={() =>
+                                            handleSaveCustomizedOutfit(true)
+                                        }
+                                        disabled={saveStatus.status === 'saving'}
+                                        className="min-h-10 rounded-xl px-4 text-xs font-semibold"
+                                    >
+                                        <BookmarkPlus className="h-4 w-4" />
+                                        <span>Simpan sebagai Kombinasi Baru</span>
+                                    </MorphButton>
+                                </>
+                            ) : saveStatus.status === 'saved' ? (
                                 <Link href={`/outfits/${saveStatus.outfitId}`}>
                                     <Button
                                         size="sm"
@@ -631,7 +899,9 @@ export default function CustomizeV2({
                                             : 'idle'
                                     }
                                     loadingLabel="Menyimpan..."
-                                    onClick={handleSaveCustomizedOutfit}
+                                    onClick={() =>
+                                        handleSaveCustomizedOutfit(false)
+                                    }
                                     disabled={saveStatus.status === 'saving'}
                                     className="min-h-10 rounded-xl px-5 text-xs font-semibold"
                                 >
@@ -685,10 +955,10 @@ export default function CustomizeV2({
                                             </strong>
                                         </span>
                                     )}
-                                    {v2Data?.weather?.temperature != null && (
+                                    {activeWeather?.temperature != null && (
                                         <span>
-                                            • {v2Data.weather.temperature}°C (
-                                            {v2Data.weather.weather_desc ??
+                                            • {Math.round(activeWeather.temperature)}°C (
+                                            {activeWeather.weather_desc ??
                                                 'BMKG'}
                                             )
                                         </span>
@@ -704,6 +974,15 @@ export default function CustomizeV2({
                                 )}
                             </CardContent>
                         </Card>
+
+                        {isEditingSaved && editingOutfit?.has_feedback && (
+                            <div className="flex items-start gap-2.5 rounded-xl border border-amber-300/70 bg-amber-50/70 px-4 py-3 text-xs text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
+                                <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                                <span>
+                                    Outfit ini sudah memiliki catatan Check-in Kenyamanan. Disarankan simpan sebagai kombinasi baru agar riwayat evaluasimu tetap akurat.
+                                </span>
+                            </div>
+                        )}
 
                         {saveStatus.status === 'error' && (
                             <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive">
@@ -897,28 +1176,185 @@ export default function CustomizeV2({
                                                 </div>
                                             </div>
 
-                                            {/* Expandable Alternatives Drawer */}
+                                            {/* Expandable Alternatives Drawer (2 Tabs: Saved Wardrobe + Catalog) */}
                                             {isDrawerOpen && (
-                                                <div className="mt-6 border-t border-border/60 pt-5">
-                                                    <div className="mb-3 flex items-center justify-between gap-2">
-                                                        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                                            Alternatif{' '}
-                                                            {categoryLabel}{' '}
-                                                            Sesuai Profil &
-                                                            Aktivitas
-                                                        </h4>
-                                                        {alternatives.length >
-                                                            0 && (
-                                                            <span className="text-xs text-muted-foreground">
+                                                <div className="mt-6 border-t border-border/60 pt-5 space-y-4">
+                                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                                        <div
+                                                            role="tablist"
+                                                            aria-label={`Sumber pengganti ${categoryLabel}`}
+                                                            className="inline-flex w-fit rounded-xl border border-border/70 bg-muted/40 p-1"
+                                                        >
+                                                            <button
+                                                                type="button"
+                                                                role="tab"
+                                                                aria-selected={
+                                                                    activeDrawerTab ===
+                                                                    'wardrobe'
+                                                                }
+                                                                onClick={() =>
+                                                                    handleSwitchDrawerTab(
+                                                                        product,
+                                                                        'wardrobe',
+                                                                    )
+                                                                }
+                                                                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                                                                    activeDrawerTab ===
+                                                                    'wardrobe'
+                                                                        ? 'bg-background text-foreground shadow-xs'
+                                                                        : 'text-muted-foreground hover:text-foreground'
+                                                                }`}
+                                                            >
+                                                                Dari Koleksi Tersimpan (
                                                                 {
-                                                                    alternatives.length
-                                                                }{' '}
-                                                                kandidat dimuat
-                                                            </span>
-                                                        )}
+                                                                    getWardrobeCandidatesFor(
+                                                                        product.category,
+                                                                        product.product_id,
+                                                                    ).length
+                                                                }
+                                                                )
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                role="tab"
+                                                                aria-selected={
+                                                                    activeDrawerTab ===
+                                                                    'catalog'
+                                                                }
+                                                                onClick={() =>
+                                                                    handleSwitchDrawerTab(
+                                                                        product,
+                                                                        'catalog',
+                                                                    )
+                                                                }
+                                                                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                                                                    activeDrawerTab ===
+                                                                    'catalog'
+                                                                        ? 'bg-background text-foreground shadow-xs'
+                                                                        : 'text-muted-foreground hover:text-foreground'
+                                                                }`}
+                                                            >
+                                                                Alternatif Katalog
+                                                                {alternatives.length > 0
+                                                                    ? ` (${alternatives.length})`
+                                                                    : ''}
+                                                            </button>
+                                                        </div>
+
+                                                        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                                            {activeDrawerTab === 'wardrobe'
+                                                                ? `Koleksi ${categoryLabel} Tersimpanmu`
+                                                                : `Alternatif ${categoryLabel} Sesuai Profil & Aktivitas`}
+                                                        </h4>
                                                     </div>
 
-                                                    {isLoadingAlts &&
+                                                    {activeDrawerTab === 'wardrobe' ? (() => {
+                                                        const wardrobeItems =
+                                                            getWardrobeCandidatesFor(
+                                                                product.category,
+                                                                product.product_id,
+                                                            );
+                                                        if (wardrobeItems.length === 0) {
+                                                            return (
+                                                                <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-dashed border-border/80 bg-muted/20 p-4 text-xs sm:flex-row sm:items-center">
+                                                                    <p className="text-muted-foreground">
+                                                                        Belum ada item lain di riwayat outfitmu untuk kategori ini. Coba tab Alternatif Katalog.
+                                                                    </p>
+                                                                    <Button
+                                                                        type="button"
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        onClick={() =>
+                                                                            handleSwitchDrawerTab(
+                                                                                product,
+                                                                                'catalog',
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        Buka Alternatif Katalog
+                                                                    </Button>
+                                                                </div>
+                                                            );
+                                                        }
+
+                                                        return (
+                                                            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+                                                                {wardrobeItems.map((wc) => (
+                                                                    <div
+                                                                        key={wc.product.product_id}
+                                                                        className="flex flex-col justify-between rounded-xl border border-border/70 bg-background p-2 sm:p-3"
+                                                                    >
+                                                                        <div className="space-y-2.5">
+                                                                            <div className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-muted/30">
+                                                                                {wc.product.image_urls?.[0] ? (
+                                                                                    <img
+                                                                                        src={wc.product.image_urls[0]}
+                                                                                        alt={wc.product.product_name}
+                                                                                        className="h-full w-full object-contain"
+                                                                                    />
+                                                                                ) : (
+                                                                                    <div className="flex h-full w-full items-center justify-center text-[11px] text-muted-foreground">
+                                                                                        Tanpa gambar
+                                                                                    </div>
+                                                                                )}
+                                                                            </div>
+                                                                            <div className="space-y-1">
+                                                                                <p className="line-clamp-2 text-xs font-medium text-foreground">
+                                                                                    {wc.product.product_name}
+                                                                                </p>
+                                                                                {wc.product.brand && (
+                                                                                    <p className="text-[11px] text-muted-foreground">
+                                                                                        {wc.product.brand}
+                                                                                    </p>
+                                                                                )}
+                                                                                <p className="text-[11px] text-muted-foreground">
+                                                                                    Dari Outfit #{wc.source_outfit_id}
+                                                                                </p>
+                                                                                {wc.materials && wc.materials.length > 0 && (
+                                                                                    <div className="flex flex-wrap gap-1 pt-0.5">
+                                                                                        {wc.materials.slice(0, 2).map((mat) => (
+                                                                                            <Badge
+                                                                                                key={mat}
+                                                                                                variant="secondary"
+                                                                                                className="px-1.5 py-0 text-[10px]"
+                                                                                            >
+                                                                                                {formatMaterialLabel(mat)}
+                                                                                            </Badge>
+                                                                                        ))}
+                                                                                    </div>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div className="mt-3">
+                                                                            <Button
+                                                                                type="button"
+                                                                                size="sm"
+                                                                                className="h-8 w-full text-xs"
+                                                                                onClick={async () => {
+                                                                                    await replaceSlotProduct(
+                                                                                        product,
+                                                                                        wc.product,
+                                                                                        {
+                                                                                            recordBlacklistInteraction: false,
+                                                                                            extraEvidence: wc.evidence,
+                                                                                        },
+                                                                                    );
+                                                                                    setOpenDrawerCategory(null);
+                                                                                    toast.success(
+                                                                                        `${categoryLabel} diganti dari koleksi tersimpanmu.`,
+                                                                                    );
+                                                                                }}
+                                                                            >
+                                                                                <Check className="mr-1 h-3.5 w-3.5" />
+                                                                                Pilih Item Ini
+                                                                            </Button>
+                                                                        </div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        );
+                                                    })() : isLoadingAlts &&
                                                     alternatives.length ===
                                                         0 ? (
                                                         <div className="flex items-center gap-2 py-6 text-xs text-muted-foreground">
@@ -1004,7 +1440,7 @@ export default function CustomizeV2({
                                                                                     onClick={async () => {
                                                                                         await replaceSlotProduct(
                                                                                             product,
-                                                                                            alt,
+                                                                                            alt.product,
                                                                                         );
                                                                                         setOpenDrawerCategory(
                                                                                             null,

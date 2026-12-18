@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Outfit;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -10,7 +11,17 @@ class SaveV2OutfitRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        $user = $this->user();
+        if ($user === null) {
+            return false;
+        }
+
+        $outfit = $this->route('outfit');
+        if ($outfit instanceof Outfit) {
+            return $user->can('update', $outfit);
+        }
+
+        return true;
     }
 
     /**

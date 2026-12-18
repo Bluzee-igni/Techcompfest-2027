@@ -131,6 +131,10 @@ Route::middleware(['auth', EnforcePilotRespondentLock::class])->group(function (
         ->name('outfits.v2.store');
     Route::post('/outfits/save', [OutfitRecommendationController::class, 'store']);
     Route::redirect('/outfits/history', '/outfits');
+    Route::get('/outfits/{outfit}/customize', [OutfitRecommendationController::class, 'customizeSavedV2'])->name('outfits.customize');
+    Route::patch('/outfits/{outfit}/v2', [OutfitRecommendationController::class, 'updateV2'])
+        ->middleware('throttle:30,1')
+        ->name('outfits.v2.update');
     Route::get('/outfits/{outfit}', [OutfitHistoryController::class, 'show'])->name('outfits.show');
     Route::delete('/outfits/{outfit}', [OutfitHistoryController::class, 'destroy'])->name('outfits.destroy');
 

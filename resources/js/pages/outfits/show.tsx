@@ -45,6 +45,7 @@ import {
     Info,
     Package,
     Layers,
+    SlidersHorizontal,
 } from 'lucide-react';
 
 function humanizeSavedReason(reason: string): string {
@@ -195,14 +196,24 @@ export default function OutfitShow({ outfit }: Props) {
                         Kembali ke Riwayat
                     </Link>
 
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setShowDeleteOutfitDialog(true)}
-                        className="text-muted-foreground hover:border-destructive/40 hover:text-destructive"
-                    >
-                        <Trash2 className="mr-1.5 h-4 w-4" /> Hapus Busana
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {outfit.catalog_version === 'v2' && (
+                            <Link href={`/outfits/${outfit.id}/customize`}>
+                                <Button variant="default" size="sm">
+                                    <SlidersHorizontal className="mr-1.5 h-4 w-4" />
+                                    Ubah / Mix &amp; Match
+                                </Button>
+                            </Link>
+                        )}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowDeleteOutfitDialog(true)}
+                            className="text-muted-foreground hover:border-destructive/40 hover:text-destructive"
+                        >
+                            <Trash2 className="mr-1.5 h-4 w-4" /> Hapus Busana
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Main Overview Card */}

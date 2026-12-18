@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RecommendationRequest;
 use App\Http\Requests\SaveOutfitRequest;
 use App\Http\Requests\SaveV2OutfitRequest;
+use App\Models\Outfit;
 use App\Models\Region;
 use App\Services\Recommendation\OutfitRecommendationService;
 use App\Services\Recommendation\V2\V2OutfitPersistenceService;
@@ -12,6 +13,7 @@ use App\Services\Recommendation\V2\V2RecommendationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -77,8 +79,10 @@ class OutfitRecommendationController extends Controller
     /**
      * Show single-slot outfit customization workspace for a selected V2 option.
      */
-    public function customizeV2(Request $request): Response
-    {
+    public function customizeV2(
+        Request $request,
+        V2OutfitPersistenceService $persistenceService
+    ): Response {
         $user = $request->user();
         $regions = Region::orderBy('province_name')->orderBy('city_name')->get();
         $comfortProfile = $user->comfortProfile()->first();
@@ -91,6 +95,62 @@ class OutfitRecommendationController extends Controller
             'selectedRegionCode' => $regionCode,
             'selectedActivity' => $activity,
             'hasComfortProfile' => $comfortProfile !== null,
+            'initialOption' => null,
+            'editingOutfit' => null,
+            'savedWardrobeCandidates' => $persistenceService->getSavedWardrobeCandidates($user),
+        ]);
+    }
+
+    /**
+     * Show unified Mix & Match customization workspace hydrated from a saved V2 outfit.
+     */
+    public function customizeSavedV2(
+        Request $request,
+        Outfit $outfit,
+        V2OutfitPersistenceService $persistenceService
+    ): Response|RedirectResponse {
+        Gate::authorize('update', $outfit);
+
+        if (($outfit->catalog_version ?? 'v0') !== 'v2') {
+            $message = 'Outfit katalog lama (V0) belum mendukung Mix & Match per bagian.';
+            Inertia::flash('toast', ['type' => 'warning', 'message' => $message]);
+
+            return redirect()->route('outfits.show', $outfit->id)
+                ->with('status', $message);
+        }
+
+        $outfit->load(['weatherSnapshot']);
+        $user = $request->user();
+        $regions = Region::orderBy('province_name')->orderBy('city_name')->get();
+        $comfortProfile = $user->comfortProfile()->first();
+        $profileDefaultRegion = $comfortProfile?->default_region_code;
+        $regionCode = $outfit->region_code ?: $this->resolveRegionCode($request, $profileDefaultRegion);
+        $activity = (string) ($outfit->activity ?: 'casual_outdoor');
+        $context = is_array($outfit->v2_context) ? $outfit->v2_context : [];
+
+        return Inertia::render('outfits/customize-v2', [
+            'regions' => $regions,
+            'selectedRegionCode' => $regionCode,
+            'selectedActivity' => $activity,
+            'hasComfortProfile' => $comfortProfile !== null,
+            'initialOption' => $persistenceService->hydrateCustomizeOption($outfit),
+            'editingOutfit' => [
+                'id' => $outfit->id,
+                'activity' => $activity,
+                'region_code' => $regionCode,
+                'has_feedback' => $outfit->feedback()->exists(),
+                'updated_at' => $outfit->updated_at?->toIso8601String(),
+                'mode' => (string) ($context['mode'] ?? 'personalized'),
+                'weather_source_type' => (string) ($context['weather_source_type'] ?? 'fallback_mild'),
+                'weather_tag' => $context['weather_tag'] ?? null,
+                'weather_snapshot_id' => $outfit->weather_snapshot_id,
+                'weather' => $outfit->weatherSnapshot ? [
+                    'temperature' => $outfit->weatherSnapshot->temperature,
+                    'humidity' => $outfit->weatherSnapshot->humidity,
+                    'weather_desc' => $outfit->weatherSnapshot->weather_desc,
+                ] : null,
+            ],
+            'savedWardrobeCandidates' => $persistenceService->getSavedWardrobeCandidates($user, $outfit->id),
         ]);
     }
 
@@ -241,5 +301,28 @@ class OutfitRecommendationController extends Controller
             'selected_v2_product_ids' => $outfit->selected_v2_product_ids ?? [],
             'v2_context' => $outfit->v2_context,
         ], $created ? 201 : 200);
+    }
+
+    /**
+     * Update an existing saved V2 outfit combination via Mix & Match.
+     */
+    public function updateV2(
+        SaveV2OutfitRequest $request,
+        Outfit $outfit,
+        V2OutfitPersistenceService $persistenceService
+    ): JsonResponse {
+        Gate::authorize('update', $outfit);
+
+        $validated = $request->validated();
+        $updated = $persistenceService->updateOutfit($request->user(), $outfit, $validated);
+
+        return response()->json([
+            'outfit_id' => $updated->id,
+            'status' => 'updated',
+            'message' => 'Perubahan kombinasi outfit berhasil disimpan.',
+            'catalog_version' => $updated->catalog_version,
+            'selected_v2_product_ids' => $updated->selected_v2_product_ids ?? [],
+            'v2_context' => $updated->v2_context,
+        ]);
     }
 }
