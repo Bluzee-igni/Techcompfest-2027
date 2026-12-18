@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RecommendationRequest;
 use App\Http\Requests\SaveOutfitRequest;
 use App\Http\Requests\SaveV2OutfitRequest;
+use App\Models\ComfortProfile;
 use App\Models\Outfit;
 use App\Models\Region;
 use App\Services\Recommendation\OutfitRecommendationService;
@@ -95,6 +96,7 @@ class OutfitRecommendationController extends Controller
             'selectedRegionCode' => $regionCode,
             'selectedActivity' => $activity,
             'hasComfortProfile' => $comfortProfile !== null,
+            'profileSummary' => $this->serializeProfileSummary($comfortProfile),
             'initialOption' => null,
             'editingOutfit' => null,
             'savedWardrobeCandidates' => $persistenceService->getSavedWardrobeCandidates($user),
@@ -133,6 +135,7 @@ class OutfitRecommendationController extends Controller
             'selectedRegionCode' => $regionCode,
             'selectedActivity' => $activity,
             'hasComfortProfile' => $comfortProfile !== null,
+            'profileSummary' => $this->serializeProfileSummary($comfortProfile),
             'initialOption' => $persistenceService->hydrateCustomizeOption($outfit),
             'editingOutfit' => [
                 'id' => $outfit->id,
@@ -152,6 +155,24 @@ class OutfitRecommendationController extends Controller
             ],
             'savedWardrobeCandidates' => $persistenceService->getSavedWardrobeCandidates($user, $outfit->id),
         ]);
+    }
+
+    private function serializeProfileSummary(?ComfortProfile $profile): ?array
+    {
+        if (! $profile) {
+            return null;
+        }
+
+        return [
+            'trigger_preferences' => $profile->trigger_preferences ?? [],
+            'fit_preferences' => $profile->fit_preferences ?? [],
+            'breathability_preference' => $profile->breathability_preference,
+            'preferred_materials' => $profile->preferred_materials ?? [],
+            'avoided_materials' => $profile->avoided_materials ?? [],
+            'default_region_code' => $profile->default_region_code,
+            'catalog_scope' => $profile->catalog_scope ?? 'all',
+            'updated_at' => $profile->updated_at?->toIso8601String(),
+        ];
     }
 
     /**

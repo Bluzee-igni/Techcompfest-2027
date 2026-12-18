@@ -1,8 +1,14 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import AppLayout from '@/layouts/app-layout';
-import { OutfitCarousel } from '@/components/skin-aware/outfit-carousel';
+import {
+    getOutfitComboKey,
+    OutfitCarousel,
+} from '@/components/skin-aware/outfit-carousel';
+import { OutfitDetailDrawer } from '@/components/skin-aware/outfit-detail-drawer';
+import { buildDashboardDailyNote } from '@/lib/skinfit-commentary';
 import { OdometerNumber } from '@/components/ux/OdometerNumber';
 import { SkeletonBlock } from '@/components/ux/SkeletonBlock';
 import { Badge } from '@/components/ui/badge';
@@ -16,30 +22,27 @@ import {
     Gamepad2,
     AlertCircle,
     RefreshCw,
+    Sparkles,
 } from 'lucide-react';
-import { generate as generateV2Route } from '@/routes/outfits/v2';
+import {
+    generate as generateV2Route,
+    store as storeV2Route,
+} from '@/routes/outfits/v2';
+import { store as storeInteractionRoute } from '@/routes/recommendations/interactions';
 import type { Auth } from '@/types';
 import type {
+    ComfortProfileSummary,
     Region,
     SuitableActivity,
     V2RecommendationItem,
     V2RecommendationResponse,
+    V2SaveOutfitPayload,
+    V2SaveOutfitResponse,
 } from '@/types/skin-aware';
 import {
     CUSTOMIZE_OPTION_STORAGE_KEY,
     type CustomizeSessionPayload,
 } from './outfits/customize-v2';
-
-type ProfileSummary = {
-    trigger_preferences: string[];
-    fit_preferences: string[];
-    breathability_preference?: string | null;
-    preferred_materials?: string[];
-    avoided_materials?: string[];
-    default_region_code?: string | null;
-    catalog_scope?: 'all' | 'unisex';
-    updated_at?: string | null;
-};
 
 type DashboardWeatherPayload = {
     weather?: {
@@ -52,7 +55,7 @@ type DashboardWeatherPayload = {
 
 type DashboardProps = {
     hasComfortProfile?: boolean;
-    profileSummary?: ProfileSummary | null;
+    profileSummary?: ComfortProfileSummary | null;
     defaultRegion?: Region | null;
 };
 
@@ -97,6 +100,12 @@ export default function Dashboard({
     const [isLoadingRecs, setIsLoadingRecs] = useState(true);
     const [recError, setRecError] = useState<string | null>(null);
     const [reloadNonce, setReloadNonce] = useState(0);
+    const [drawerTarget, setDrawerTarget] = useState<{
+        option: V2RecommendationItem;
+        index: number;
+    } | null>(null);
+    const [savedOutfitIdsByKey, setSavedOutfitIdsByKey] = useState<Record<string, number>>({});
+    const [savingComboKey, setSavingComboKey] = useState<string | null>(null);
 
     const shouldReduceMotion = useReducedMotion();
     const activeRegionCode =
@@ -225,17 +234,24 @@ export default function Dashboard({
 
     const handleInspectOutfit = useCallback(
         (rec: V2RecommendationItem, index: number) => {
+            setDrawerTarget({ option: rec, index });
+        },
+        [],
+    );
+
+    const handleCustomizeFromDrawer = useCallback(
+        (rec: V2RecommendationItem, index: number) => {
             if (!activeRecommendationData || typeof window === 'undefined') {
                 return;
             }
-            const activeRegionCode =
+            const resolvedRegion =
                 activeRecommendationData.region_code ??
                 defaultRegion?.adm4_code ??
                 '33.74.10.1001';
             const payload: CustomizeSessionPayload = {
                 option: rec,
                 v2Data: activeRecommendationData,
-                regionCode: activeRegionCode,
+                regionCode: resolvedRegion,
                 activity: selectedActivity as SuitableActivity,
                 optionIndex: index,
             };
@@ -247,11 +263,108 @@ export default function Dashboard({
             } catch {
                 // Ignore storage quota errors.
             }
+            setDrawerTarget(null);
             router.visit(
-                `/planner/v2/customize?activity=${encodeURIComponent(selectedActivity)}&region_code=${encodeURIComponent(activeRegionCode)}&from=dashboard`,
+                `/planner/v2/customize?activity=${encodeURIComponent(selectedActivity)}&region_code=${encodeURIComponent(resolvedRegion)}&from=dashboard`,
             );
         },
         [activeRecommendationData, defaultRegion?.adm4_code, selectedActivity],
+    );
+
+    const handleSaveOutfitFromDashboard = useCallback(
+        async (rec: V2RecommendationItem, _index: number) => {
+            if (savingComboKey !== null) return;
+            const comboKey = getOutfitComboKey(rec);
+            setSavingComboKey(comboKey);
+
+            try {
+                const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                const csrfToken = csrfMeta ? (csrfMeta as HTMLMetaElement).content : '';
+                const recData = activeRecommendationData;
+
+                const payload: V2SaveOutfitPayload = {
+                    v2_product_ids: rec.products.map((p) => p.product_id),
+                    outfit_type: rec.outfit_type,
+                    region_code: recData?.region_code ?? (activeRegionCode || null),
+                    activity: (recData?.activity ?? selectedActivity) as SuitableActivity,
+                    mode: recData?.mode ?? (hasComfortProfile ? 'personalized' : 'browse'),
+                    weather_source_type: recData?.weather_source_type ?? 'fallback_mild',
+                    weather_tag: recData?.weather_tag ?? null,
+                    weather_snapshot_id: null,
+                    recommendation_reasons: rec.reasons ?? [],
+                    missing_data: rec.missing_data_notices ?? [],
+                };
+
+                const response = await fetch(storeV2Route.url(), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify(payload),
+                });
+
+                if (!response.ok) {
+                    const err = await response.json().catch(() => null);
+                    const msg =
+                        (typeof err?.message === 'string' && err.message) ||
+                        'Kombinasi outfit tidak dapat disimpan.';
+                    toast.error(msg);
+                    return;
+                }
+
+                const data: V2SaveOutfitResponse = await response.json();
+                setSavedOutfitIdsByKey((prev) => ({
+                    ...prev,
+                    [comboKey]: data.outfit_id,
+                }));
+
+                await Promise.allSettled(
+                    rec.products.map((p) =>
+                        fetch(storeInteractionRoute.url(), {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                Accept: 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            body: JSON.stringify({
+                                catalog_version: 'v2',
+                                interaction_type: 'selected',
+                                outfit_id: data.outfit_id,
+                                item_identifier: p.product_id,
+                                outfit_type: rec.outfit_type,
+                                context_snapshot: {
+                                    weather_tag: recData?.weather_tag ?? 'mild',
+                                    activity_type: recData?.activity ?? selectedActivity,
+                                },
+                            }),
+                        }),
+                    ),
+                );
+
+                router.flushAll();
+                toast.success(
+                    data.status === 'existing'
+                        ? 'Kombinasi ini sudah tersimpan di riwayatmu.'
+                        : 'Kombinasi outfit berhasil disimpan ke riwayat.',
+                    {
+                        action: {
+                            label: 'Lihat & Review Outfit',
+                            onClick: () => router.visit(`/outfits/${data.outfit_id}`),
+                        },
+                    },
+                );
+            } catch {
+                toast.error('Gagal terhubung saat menyimpan outfit. Coba lagi.');
+            } finally {
+                setSavingComboKey(null);
+            }
+        },
+        [savingComboKey, activeRecommendationData, activeRegionCode, selectedActivity, hasComfortProfile],
     );
 
     const dismissOnboarding = () => {
@@ -271,6 +384,25 @@ export default function Dashboard({
         ...(profileSummary?.trigger_preferences ?? []).map((t) => TRIGGER_LABELS[t] ?? t),
         ...(profileSummary?.fit_preferences ?? []).map((f) => FIT_LABELS[f] ?? f),
     ];
+
+    const dailyNote = useMemo(
+        () =>
+            buildDashboardDailyNote({
+                hasProfile: hasComfortProfile,
+                profileSummary,
+                weather: activeRecommendationData?.weather ?? weatherData,
+                cityName: defaultRegion?.city_name ?? null,
+                activity: selectedActivity,
+            }),
+        [
+            hasComfortProfile,
+            profileSummary,
+            activeRecommendationData?.weather,
+            weatherData,
+            defaultRegion?.city_name,
+            selectedActivity,
+        ],
+    );
 
     return (
         <AppLayout
@@ -460,13 +592,28 @@ export default function Dashboard({
                                     </p>
                                 )}
 
-                                <p className="text-xs leading-relaxed text-muted-foreground">
-                                    {hasComfortProfile
-                                        ? profileSummary?.breathability_preference === 'high'
-                                            ? 'SkinFit memprioritaskan serat ringan bersirkulasi baik dan potongan yang lega di kulit.'
-                                            : 'SkinFit menyesuaikan rekomendasi bahan dengan kenyamananmu serta cuaca setempat.'
-                                        : 'Setelah terisi, bahan yang membuatmu tidak nyaman akan otomatis dilewati.'}
-                                </p>
+                                <AnimatePresence mode="wait" initial={false}>
+                                    <motion.div
+                                        key={`daily-note-${selectedActivity}-${profileSignature}`}
+                                        initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -4 }}
+                                        transition={{ duration: shouldReduceMotion ? 0.05 : 0.16 }}
+                                        className={`space-y-1 rounded-xl border p-3 text-xs ${
+                                            dailyNote.tone === 'prompt'
+                                                ? 'border-amber-300/70 bg-amber-50/50 dark:border-amber-800/60 dark:bg-amber-950/20'
+                                                : 'border-border/70 bg-secondary/45'
+                                        }`}
+                                    >
+                                        <p className="flex items-center gap-1.5 font-semibold text-foreground">
+                                            <Sparkles className="h-3.5 w-3.5 text-primary" />
+                                            {dailyNote.title}
+                                        </p>
+                                        <p className="leading-relaxed text-muted-foreground">
+                                            {dailyNote.body}
+                                        </p>
+                                    </motion.div>
+                                </AnimatePresence>
                             </div>
 
                             <div className="border-t border-border/60 pt-3">
@@ -493,7 +640,10 @@ export default function Dashboard({
                                 <button
                                     key={act.id}
                                     type="button"
-                                    onClick={() => setSelectedActivity(act.id)}
+                                    onClick={() => {
+                                        setSelectedActivity(act.id);
+                                        setDrawerTarget(null);
+                                    }}
                                     className={`relative overflow-hidden rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
                                         active
                                             ? 'border-primary text-primary-foreground shadow-2xs'
@@ -627,7 +777,10 @@ export default function Dashboard({
                                     selectedActivity={selectedActivity}
                                     activityLabel={activeActivityLabel}
                                     resetKey={cacheKey}
+                                    savedOutfitIdsByKey={savedOutfitIdsByKey}
+                                    savingComboKey={savingComboKey}
                                     onInspectOutfit={handleInspectOutfit}
+                                    onSaveOutfit={handleSaveOutfitFromDashboard}
                                 />
                             </motion.div>
                         ) : activeRecommendationData?.status === 'empty' ? (
@@ -665,6 +818,34 @@ export default function Dashboard({
                     SkinFit menyusun saran berpakaian untuk kenyamanan harian, bukan pengganti saran medis.
                 </p>
             </div>
+
+            <OutfitDetailDrawer
+                open={drawerTarget !== null}
+                option={drawerTarget?.option ?? null}
+                optionIndex={drawerTarget?.index ?? 0}
+                totalOptions={Math.min(
+                    5,
+                    activeRecommendationData?.recommendations.length ?? 0,
+                )}
+                v2Data={activeRecommendationData}
+                profileSummary={profileSummary}
+                cityName={defaultRegion?.city_name ?? null}
+                selectedActivity={selectedActivity}
+                activityLabel={activeActivityLabel}
+                savedOutfitId={
+                    drawerTarget
+                        ? (savedOutfitIdsByKey[getOutfitComboKey(drawerTarget.option)] ?? null)
+                        : null
+                }
+                isSaving={
+                    drawerTarget
+                        ? savingComboKey === getOutfitComboKey(drawerTarget.option)
+                        : false
+                }
+                onClose={() => setDrawerTarget(null)}
+                onSaveOutfit={handleSaveOutfitFromDashboard}
+                onCustomizeOutfit={handleCustomizeFromDrawer}
+            />
         </AppLayout>
     );
 }

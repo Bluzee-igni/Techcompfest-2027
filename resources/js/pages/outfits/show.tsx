@@ -7,6 +7,7 @@ import {
     buildMaterialSearchUrl,
     formatMaterialLabel,
 } from '@/lib/material-links';
+import { buildCheckinResponse } from '@/lib/skinfit-commentary';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -137,6 +138,18 @@ export default function OutfitShow({ outfit }: Props) {
         useState(!existingFeedback);
     const [showDeleteOutfitDialog, setShowDeleteOutfitDialog] = useState(false);
     const [showDeleteFeedbackDialog, setShowDeleteFeedbackDialog] = useState(false);
+
+    const savedCheckinResponse = existingFeedback
+        ? buildCheckinResponse({
+              status: existingFeedback.comfort_status,
+              reasonTags: existingFeedback.reason_tags ?? [],
+          })
+        : null;
+
+    const draftCheckinResponse = buildCheckinResponse({
+        status: data.comfort_status,
+        reasonTags: data.reason_tags,
+    });
 
     const handleDeleteOutfit = () => {
         router.delete(`/outfits/${outfit.id}`);
@@ -579,14 +592,22 @@ export default function OutfitShow({ outfit }: Props) {
                                                 </div>
                                             )}
 
-                                        <p className="flex items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
-                                            <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
-                                            <span>
-                                                Kamu dapat memperbarui preferensi
-                                                kenyamanan di menu Profil jika pemicu
-                                                kenyamananmu bertambah.
-                                            </span>
-                                        </p>
+                                        {savedCheckinResponse && (
+                                            <div
+                                                className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs ${
+                                                    savedCheckinResponse.tone === 'positive'
+                                                        ? 'border-emerald-300/70 bg-emerald-50/60 text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-100'
+                                                        : savedCheckinResponse.tone === 'supportive'
+                                                          ? 'border-amber-300/70 bg-amber-50/60 text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-100'
+                                                          : 'border-border/70 bg-background/70 text-muted-foreground'
+                                                }`}
+                                            >
+                                                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                                <span className="leading-relaxed">
+                                                    {savedCheckinResponse.message}
+                                                </span>
+                                            </div>
+                                        )}
                                     </div>
 
                                     <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-secondary/40 p-4 text-xs">
@@ -783,6 +804,22 @@ export default function OutfitShow({ outfit }: Props) {
                                                 );
                                             })}
                                         </div>
+                                    </div>
+
+                                    {/* Reactive Assistant Check-in Response */}
+                                    <div
+                                        className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs transition-colors ${
+                                            draftCheckinResponse.tone === 'positive'
+                                                ? 'border-emerald-300/70 bg-emerald-50/60 text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-100'
+                                                : draftCheckinResponse.tone === 'supportive'
+                                                  ? 'border-amber-300/70 bg-amber-50/60 text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-100'
+                                                  : 'border-border/70 bg-secondary/45 text-muted-foreground'
+                                        }`}
+                                    >
+                                        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                        <span className="leading-relaxed">
+                                            {draftCheckinResponse.message}
+                                        </span>
                                     </div>
 
                                     {/* Bottom actions */}

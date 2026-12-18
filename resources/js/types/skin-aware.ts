@@ -380,6 +380,17 @@ export interface EditingOutfitInfo {
     } | null;
 }
 
+export interface ComfortProfileSummary {
+    trigger_preferences: string[];
+    fit_preferences: string[];
+    breathability_preference?: string | null;
+    preferred_materials?: string[];
+    avoided_materials?: string[];
+    default_region_code?: string | null;
+    catalog_scope?: 'all' | 'unisex';
+    updated_at?: string | null;
+}
+
 // ============================================================
 // V2 Context (stored in outfits.v2_context)
 // ============================================================

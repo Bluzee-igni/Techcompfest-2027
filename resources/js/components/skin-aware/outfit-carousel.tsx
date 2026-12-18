@@ -1,27 +1,33 @@
 import { Link } from '@inertiajs/react';
 import {
+    BookmarkCheck,
+    BookmarkPlus,
     CheckCircle2,
     ChevronLeft,
     ChevronRight,
     Info,
+    Loader2,
     Shirt,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-    buildMaterialSearchUrl,
-    extractProductMaterials,
-} from '@/lib/material-links';
 import type { V2RecommendationItem } from '@/types/skin-aware';
+
+export function getOutfitComboKey(rec: V2RecommendationItem): string {
+    return [...rec.products.map((p) => p.product_id)].sort().join('|');
+}
 
 interface OutfitCarouselProps {
     recommendations: V2RecommendationItem[];
     selectedActivity: string;
     activityLabel: string;
     resetKey: string;
+    savedOutfitIdsByKey?: Record<string, number>;
+    savingComboKey?: string | null;
     onInspectOutfit?: (rec: V2RecommendationItem, index: number) => void;
+    onSaveOutfit?: (rec: V2RecommendationItem, index: number) => void;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -44,7 +50,10 @@ export function OutfitCarousel({
     selectedActivity,
     activityLabel,
     resetKey,
+    savedOutfitIdsByKey = {},
+    savingComboKey = null,
     onInspectOutfit,
+    onSaveOutfit,
 }: OutfitCarouselProps) {
     const items = recommendations.slice(0, 5);
     const [currentIndex, setCurrentIndex] = useState(0);
@@ -206,22 +215,19 @@ export function OutfitCarousel({
                                     : products.length === 2
                                       ? 'grid-cols-2'
                                       : 'grid-cols-1';
-                            const primaryMaterials = primaryProduct
-                                ? extractProductMaterials(
-                                      rec.evidence,
-                                      primaryProduct.product_id,
-                                  )
-                                : [];
-                            const primaryMaterialHref = buildMaterialSearchUrl(
-                                primaryMaterials[0] ?? null,
-                            );
+                            const comboKey = getOutfitComboKey(rec);
+                            const savedId = savedOutfitIdsByKey[comboKey] ?? null;
+                            const isSavingThis = savingComboKey === comboKey;
 
                             return (
                                 <div
                                     key={`${resetKey}-${index}-${products.map((p) => p.product_id).join('-')}`}
                                     className="w-full shrink-0 px-2.5 md:w-1/2"
                                 >
-                                    <Card className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                                    <Card
+                                        className={`group flex h-full flex-col overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${onInspectOutfit ? 'cursor-pointer' : ''}`}
+                                        onClick={() => onInspectOutfit?.(rec, index)}
+                                    >
                                         <div className="p-4 pb-0">
                                             <div
                                                 className={`grid aspect-[16/10] w-full gap-1 overflow-hidden rounded-xl bg-[#F4F0E7] dark:bg-muted ${gridColsClass}`}
@@ -327,42 +333,83 @@ export function OutfitCarousel({
                                             </div>
 
                                             <div className="flex gap-2.5 pt-1">
-                                                <Link
-                                                    href={primaryMaterialHref}
-                                                    className="flex-1"
-                                                >
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="w-full rounded-xl"
-                                                    >
-                                                        Lihat Bahan
-                                                    </Button>
-                                                </Link>
                                                 {onInspectOutfit ? (
                                                     <Button
                                                         type="button"
                                                         size="sm"
                                                         className="flex-1 rounded-xl"
-                                                        onClick={() =>
-                                                            onInspectOutfit(
-                                                                rec,
-                                                                index,
-                                                            )
-                                                        }
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            onInspectOutfit(rec, index);
+                                                        }}
                                                     >
-                                                        Lihat Lebih Detail
+                                                        Lihat Detail &amp; Alasan
                                                     </Button>
                                                 ) : (
                                                     <Link
                                                         href={`/planner/v2?activity=${selectedActivity}`}
                                                         className="flex-1"
+                                                        onClick={(e) => e.stopPropagation()}
                                                     >
                                                         <Button
                                                             size="sm"
                                                             className="w-full rounded-xl"
                                                         >
-                                                            Lihat Lebih Detail
+                                                            Lihat Detail &amp; Alasan
+                                                        </Button>
+                                                    </Link>
+                                                )}
+
+                                                {savedId ? (
+                                                    <Link
+                                                        href={`/outfits/${savedId}`}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                    >
+                                                        <Button
+                                                            type="button"
+                                                            variant="secondary"
+                                                            size="sm"
+                                                            className="shrink-0 rounded-xl px-3.5"
+                                                        >
+                                                            <BookmarkCheck className="mr-1.5 h-3.5 w-3.5" />
+                                                            Tersimpan
+                                                        </Button>
+                                                    </Link>
+                                                ) : onSaveOutfit ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        disabled={isSavingThis}
+                                                        className="shrink-0 rounded-xl px-3.5"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            onSaveOutfit(rec, index);
+                                                        }}
+                                                    >
+                                                        {isSavingThis ? (
+                                                            <>
+                                                                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                                                                Simpan
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <BookmarkPlus className="mr-1.5 h-3.5 w-3.5" />
+                                                                Simpan
+                                                            </>
+                                                        )}
+                                                    </Button>
+                                                ) : (
+                                                    <Link
+                                                        href={`/planner/v2?activity=${selectedActivity}`}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                    >
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            className="shrink-0 rounded-xl px-3.5"
+                                                        >
+                                                            Simpan
                                                         </Button>
                                                     </Link>
                                                 )}

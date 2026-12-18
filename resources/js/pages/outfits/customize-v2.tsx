@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { toast } from 'sonner';
 import AppLayout from '@/layouts/app-layout';
 import { MorphButton } from '@/components/ux/MorphButton';
@@ -14,8 +15,10 @@ import {
     extractProductMaterials,
     formatMaterialLabel,
 } from '@/lib/material-links';
+import { evaluateOutfitCommentary } from '@/lib/skinfit-commentary';
 import {
     AlertCircle,
+    AlertTriangle,
     BookmarkCheck,
     BookmarkPlus,
     Check,
@@ -27,9 +30,11 @@ import {
     Loader2,
     RefreshCw,
     SlidersHorizontal,
+    Sparkles,
     X,
 } from 'lucide-react';
 import {
+    ComfortProfileSummary,
     EditingOutfitInfo,
     Region,
     SavedWardrobeCandidate,
@@ -65,6 +70,7 @@ interface Props {
     selectedRegionCode: string;
     selectedActivity: SuitableActivity;
     hasComfortProfile: boolean;
+    profileSummary?: ComfortProfileSummary | null;
     initialOption?: V2RecommendationItem | null;
     editingOutfit?: EditingOutfitInfo | null;
     savedWardrobeCandidates?: SavedWardrobeCandidatesByCategory;
@@ -137,10 +143,12 @@ export default function CustomizeV2({
     selectedRegionCode,
     selectedActivity,
     hasComfortProfile,
+    profileSummary = null,
     initialOption = null,
     editingOutfit = null,
     savedWardrobeCandidates = EMPTY_WARDROBE,
 }: Props) {
+    const shouldReduceMotion = useReducedMotion();
     const isEditingSaved = editingOutfit !== null;
     const hasServerOption = Boolean(initialOption?.products?.length);
 
@@ -151,6 +159,7 @@ export default function CustomizeV2({
     const [outfit, setOutfit] = useState<V2RecommendationItem | null>(
         hasServerOption ? initialOption : null,
     );
+    const [hasModifiedSlots, setHasModifiedSlots] = useState(false);
     const [excludedByCategory, setExcludedByCategory] = useState<
         Record<string, string[]>
     >({});
@@ -400,6 +409,7 @@ export default function CustomizeV2({
             };
 
             setOutfit(nextOutfit);
+            setHasModifiedSlots(true);
             setSaveStatus({ status: 'idle' });
             if (!isEditingSaved) {
                 syncSessionOption(nextOutfit);
@@ -802,6 +812,19 @@ export default function CustomizeV2({
 
     const activeWeather = v2Data?.weather ?? editingOutfit?.weather ?? null;
 
+    const assistantCommentary = useMemo(() => {
+        if (!outfit) return null;
+        return evaluateOutfitCommentary({
+            products: outfit.products,
+            evidence: outfit.evidence,
+            profile: profileSummary,
+            weather: activeWeather,
+            activity: activeActivity,
+            missingData: outfit.missing_data_notices,
+            isCustomized: hasModifiedSlots,
+        });
+    }, [outfit, profileSummary, activeWeather, activeActivity, hasModifiedSlots]);
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head
@@ -982,6 +1005,44 @@ export default function CustomizeV2({
                                     Outfit ini sudah memiliki catatan Check-in Kenyamanan. Disarankan simpan sebagai kombinasi baru agar riwayat evaluasimu tetap akurat.
                                 </span>
                             </div>
+                        )}
+
+                        {assistantCommentary && (
+                            <AnimatePresence mode="wait" initial={false}>
+                                <motion.div
+                                    key={`cust-commentary-${assistantCommentary.status}-${outfit.products.map((p) => p.product_id).join('-')}`}
+                                    initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -4 }}
+                                    transition={{ duration: shouldReduceMotion ? 0.05 : 0.16 }}
+                                    className={`space-y-1.5 rounded-xl border px-4 py-3.5 text-xs ${
+                                        assistantCommentary.status === 'caution'
+                                            ? 'border-amber-300/80 bg-amber-50/75 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-100'
+                                            : assistantCommentary.status === 'incomplete'
+                                              ? 'border-border bg-muted/50 text-foreground'
+                                              : 'border-emerald-300/70 bg-emerald-50/65 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/30 dark:text-emerald-100'
+                                    }`}
+                                >
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {assistantCommentary.status === 'caution' ? (
+                                            <AlertTriangle className="h-4 w-4 shrink-0" />
+                                        ) : assistantCommentary.status === 'incomplete' ? (
+                                            <Info className="h-4 w-4 shrink-0" />
+                                        ) : (
+                                            <Sparkles className="h-4 w-4 shrink-0" />
+                                        )}
+                                        <span className="font-semibold">
+                                            Catatan Asisten untuk Kombinasi Ini: {assistantCommentary.headline}
+                                        </span>
+                                        <Badge variant="outline" className="bg-background/80 text-[10px]">
+                                            {assistantCommentary.badge}
+                                        </Badge>
+                                    </div>
+                                    <p className="leading-relaxed opacity-90">
+                                        {assistantCommentary.body}
+                                    </p>
+                                </motion.div>
+                            </AnimatePresence>
                         )}
 
                         {saveStatus.status === 'error' && (
