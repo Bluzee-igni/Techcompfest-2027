@@ -154,6 +154,7 @@ class OutfitHistoryController extends Controller
                             'price_amount' => $p->price_amount,
                             'material_eligibility' => $p->material_eligibility,
                             'formal_verification_status' => $p->formal_verification_status,
+                            'source_url' => $p->source_url,
                             'image_urls' => $p->image_urls ?? [],
                             'sections' => $p->sections->map(fn ($s) => [
                                 'section_id' => $s->section_id,

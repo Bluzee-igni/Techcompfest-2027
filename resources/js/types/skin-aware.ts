@@ -246,6 +246,7 @@ export interface V2ProductDetail {
     price_amount: number | null;
     material_eligibility: string | null;
     formal_verification_status: V2FormalVerificationStatus;
+    source_url?: string | null;
     image_urls: string[] | null;
     sections: V2MaterialSection[];
 }

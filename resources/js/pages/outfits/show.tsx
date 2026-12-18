@@ -367,6 +367,19 @@ export default function OutfitShow({ outfit }: Props) {
                                                         ))}
                                                     </div>
                                                 )}
+
+                                                {product.source_url && /^https?:\/\//i.test(product.source_url) && (
+                                                    <div className="border-t border-border/50 pt-2.5">
+                                                        <a
+                                                            href={product.source_url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="inline-block text-xs font-medium text-primary underline underline-offset-4 hover:opacity-80"
+                                                        >
+                                                            Lihat produk asli
+                                                        </a>
+                                                    </div>
+                                                )}
                                             </div>
                                         ))}
                                     </div>
@@ -565,7 +578,7 @@ export default function OutfitShow({ outfit }: Props) {
                                         </p>
                                     </div>
 
-                                    <div className="flex flex-col justify-between gap-3 rounded-xl border border-border/80 bg-secondary/40 p-4 text-xs sm:flex-row sm:items-center">
+                                    <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-secondary/40 p-4 text-xs">
                                         <div>
                                             <p className="font-semibold text-foreground">
                                                 Langkah selanjutnya dari hasil review ini:
@@ -574,20 +587,20 @@ export default function OutfitShow({ outfit }: Props) {
                                                 Pelajari detail karakter serat kain, sesuaikan batas sensitivitasmu, atau susun kombinasi pengganti.
                                             </p>
                                         </div>
-                                        <div className="flex flex-wrap gap-2">
-                                            <Link href={buildMaterialSearchUrl(primaryMaterialQuery)}>
-                                                <Button type="button" size="sm" variant="outline" className="rounded-xl bg-card">
+                                        <div className="flex flex-row flex-nowrap items-center gap-2 overflow-x-auto">
+                                            <Link href={buildMaterialSearchUrl(primaryMaterialQuery)} className="shrink-0">
+                                                <Button type="button" size="sm" variant="outline" className="whitespace-nowrap rounded-xl bg-card">
                                                     <Layers className="mr-1.5 h-3.5 w-3.5" />
-                                                    Pelajari Bahan yang Cocok
+                                                    Pelajari Bahan
                                                 </Button>
                                             </Link>
-                                            <Link href="/profile/comfort">
-                                                <Button type="button" size="sm" variant="outline" className="rounded-xl bg-card">
-                                                    Sesuaikan Profil Kulit
+                                            <Link href="/profile/comfort" className="shrink-0">
+                                                <Button type="button" size="sm" variant="outline" className="whitespace-nowrap rounded-xl bg-card">
+                                                    Sesuaikan Profil
                                                 </Button>
                                             </Link>
-                                            <Link href="/planner/v2">
-                                                <Button type="button" size="sm" className="rounded-xl">
+                                            <Link href="/planner/v2" className="shrink-0">
+                                                <Button type="button" size="sm" className="whitespace-nowrap rounded-xl">
                                                     Cari Outfit Lain
                                                 </Button>
                                             </Link>

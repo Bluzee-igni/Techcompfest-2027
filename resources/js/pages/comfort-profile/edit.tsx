@@ -1040,43 +1040,6 @@ export default function ComfortProfileEdit({ profile, regions = [] }: Props) {
                             </MorphButton>
                         </div>
                     </div>
-
-                    <AnimatePresence initial={false}>
-                        {(savedFeedbackVisible || recentlySuccessful) && (
-                            <motion.div
-                                key="profile-saved-cta"
-                                initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: 4 }}
-                                transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: [0.22, 1, 0.36, 1] }}
-                                className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50/70 p-4 text-xs sm:flex-row sm:items-center dark:border-emerald-800/70 dark:bg-emerald-950/30"
-                            >
-                                <div className="flex items-start gap-2.5">
-                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                    <div>
-                                        <p className="font-semibold text-foreground">
-                                            Profil kenyamananmu sudah diperbarui
-                                        </p>
-                                        <p className="mt-0.5 text-muted-foreground">
-                                            Rekomendasi di Dashboard dan Perencana Outfit kini otomatis menyesuaikan preferensi barumu.
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                    <Link href="/dashboard">
-                                        <Button type="button" variant="outline" size="sm" className="rounded-xl bg-card">
-                                            Lihat Rekomendasi di Dashboard
-                                        </Button>
-                                    </Link>
-                                    <Link href="/planner/v2">
-                                        <Button type="button" size="sm" className="rounded-xl">
-                                            Atur Outfit di Planner
-                                        </Button>
-                                    </Link>
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
                 </form>
             </div>
 

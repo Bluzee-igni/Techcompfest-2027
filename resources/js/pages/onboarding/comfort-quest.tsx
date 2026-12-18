@@ -22,7 +22,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import AppLayout from '@/layouts/app-layout';
+import AppLogo from '@/components/app-logo';
 import type {
     ComfortProfile,
     FitPreference,
@@ -303,15 +303,27 @@ export default function ComfortQuestOnboarding({
     const progressPercent = Math.round((step / TOTAL_STEPS) * 100);
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'Dashboard', href: '/dashboard' },
-                { title: 'Kuis Profil Kenyamanan', href: '/onboarding' },
-            ]}
-        >
+        <div className="min-h-screen bg-background text-foreground">
             <Head title="Kuis Profil — SkinFit" />
 
-            <form onSubmit={handleSubmit} className="mx-auto w-full max-w-5xl space-y-6">
+            <header className="border-b border-border/60 bg-card/70 backdrop-blur-xs">
+                <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-3.5 sm:px-6">
+                    <div className="flex items-center">
+                        <AppLogo />
+                    </div>
+                    {hasComfortProfile && (
+                        <Link
+                            href="/dashboard"
+                            className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                        >
+                            Kembali ke Dashboard
+                        </Link>
+                    )}
+                </div>
+            </header>
+
+            <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+                <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Header & Progress */}
                 <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -320,7 +332,7 @@ export default function ComfortQuestOnboarding({
                             Kuis Profil SkinFit
                         </span>
                         <span className="text-xs font-medium text-muted-foreground">
-                            Langkah {step} dari {TOTAL_STEPS} · {progressPercent}% selesai
+                            Langkah {step} dari {TOTAL_STEPS}
                         </span>
                     </div>
 
@@ -869,19 +881,6 @@ export default function ComfortQuestOnboarding({
                                 placeholder="Cari kota atau provinsi (contoh: Jakarta, Bandung, Semarang, Surabaya)..."
                             />
 
-                            {selectedRegion && (
-                                <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs">
-                                    <MapPin className="h-4 w-4 shrink-0 text-primary" />
-                                    <span>
-                                        Kota default terpilih:{' '}
-                                        <strong>
-                                            {selectedRegion.city_name}
-                                        </strong>{' '}
-                                        ({selectedRegion.province_name})
-                                    </span>
-                                </div>
-                            )}
-
                             <div className="grid max-h-64 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
                                 {filteredRegions.map((reg) => {
                                     const active = data.default_region_code === reg.adm4_code;
@@ -981,7 +980,8 @@ export default function ComfortQuestOnboarding({
                 <p className="text-xs text-muted-foreground">
                     Jawabanmu dipakai SkinFit untuk menyaring bahan dan menampilkan cuaca kota pilihanmu.
                 </p>
-            </form>
-        </AppLayout>
+                </form>
+            </main>
+        </div>
     );
 }

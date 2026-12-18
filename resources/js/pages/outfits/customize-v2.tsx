@@ -567,25 +567,37 @@ export default function CustomizeV2({
         recordInteraction,
     ]);
 
+    const isFromDashboard =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('from') === 'dashboard';
+
     return (
         <AppLayout
             breadcrumbs={[
                 { title: 'Dashboard', href: '/dashboard' },
-                { title: 'Rencana Outfit', href: '/planner/v2' },
-                { title: 'Ubah Bagian', href: '/planner/v2/customize' },
+                ...(isFromDashboard
+                    ? []
+                    : [{ title: 'Rencana Outfit', href: '/planner/v2' }]),
+                { title: 'Detail & Ubah Bagian', href: '/planner/v2/customize' },
             ]}
         >
-            <Head title="Sesuaikan Bagian Outfit — SkinFit" />
+            <Head title="Detail & Sesuaikan Outfit — SkinFit" />
 
             <div className="mx-auto w-full max-w-5xl space-y-6">
                 {/* Top Navigation & Header */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
                         <Link
-                            href={`/planner/v2?activity=${activeActivity}&region_code=${activeRegionCode}&restore=1`}
+                            href={
+                                isFromDashboard
+                                    ? '/dashboard'
+                                    : `/planner/v2?activity=${activeActivity}&region_code=${activeRegionCode}&restore=1`
+                            }
                             className="inline-block text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
                         >
-                            Kembali ke Perencanaan Outfit
+                            {isFromDashboard
+                                ? 'Kembali ke Dashboard'
+                                : 'Kembali ke Perencanaan Outfit'}
                         </Link>
                         <h1 className="font-editorial-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                             Sesuaikan Tiap Bagian Outfit
