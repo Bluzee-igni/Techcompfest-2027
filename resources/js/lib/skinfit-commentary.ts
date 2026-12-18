@@ -15,11 +15,11 @@ const ACTIVITY_LABELS: Record<string, string> = {
 };
 
 const TRIGGER_SUMMARY_PHRASES: Record<string, string> = {
-    heat_sensitive: 'mengutamakan kain yang mudah melepas panas',
+    heat_sensitive: 'mengutamakan kain yang melepas panas',
     rough_texture: 'menghindari serat bertekstur kasar',
-    friction_sensitive: 'mengutamakan bahan halus agar gesekan minimal',
-    stiff_fabric: 'memilih bahan yang lentur dan tidak kaku',
-    heavy_fabric: 'mengutamakan bobot kain yang ringan',
+    friction_sensitive: 'memilih bahan halus minim gesekan',
+    stiff_fabric: 'memilih kain yang jatuh lentur',
+    heavy_fabric: 'mengutamakan bobot kain ringan',
 };
 
 const SYNTHETIC_FIBERS = new Set([
@@ -61,7 +61,6 @@ export interface WeatherContextLike {
 export interface DashboardDailyNoteInput {
     hasProfile: boolean;
     profileSummary?: ComfortProfileSummary | null;
-    weather?: WeatherContextLike | null;
     cityName?: string | null;
     activity: string;
 }
@@ -77,13 +76,13 @@ export interface OutfitCommentaryInput {
     evidence?: unknown[];
     profile?: ComfortProfileSummary | null;
     weather?: WeatherContextLike | null;
+    cityName?: string | null;
     activity: string;
-    missingData?: unknown[];
     isCustomized?: boolean;
 }
 
 export interface OutfitCommentaryResult {
-    status: 'aligned' | 'caution' | 'incomplete';
+    status: 'aligned' | 'caution';
     badge: string;
     headline: string;
     body: string;
@@ -103,41 +102,16 @@ function getActivityLabel(activity: string): string {
     return ACTIVITY_LABELS[activity] ?? activity.replace(/_/g, ' ');
 }
 
-function formatWeatherPhrase(
-    weather?: WeatherContextLike | null,
-    cityName?: string | null,
-): string {
-    if (!weather || (weather.temperature == null && weather.humidity == null && !weather.weather_desc)) {
-        return cityName ? `di ${cityName}` : 'sesuai cuaca setempat';
-    }
-
-    const parts: string[] = [];
-    if (weather.temperature != null) {
-        parts.push(`${Math.round(weather.temperature)}°C`);
-    }
-    if (weather.humidity != null) {
-        parts.push(`kelembapan ${Math.round(weather.humidity)}% RH`);
-    }
-    if (weather.weather_desc) {
-        parts.push(weather.weather_desc.toLowerCase());
-    }
-
-    const locationPrefix = cityName ? `di ${cityName} (` : 'saat cuaca ';
-    const locationSuffix = cityName ? ')' : '';
-    return `${locationPrefix}${parts.join(', ')}${locationSuffix}`;
-}
-
 export function buildDashboardDailyNote({
     hasProfile,
     profileSummary,
-    weather,
     cityName,
     activity,
 }: DashboardDailyNoteInput): DashboardDailyNoteResult {
     if (!hasProfile || !profileSummary) {
         return {
-            title: 'Lengkapi Preferensi Kenyamananmu',
-            body: 'Isi preferensi tekstur, potongan, dan pemicu kenyamanan di Profil agar catatan bahan serta penyaringan outfit lebih selaras dengan kebutuhanmu.',
+            title: 'Profil belum lengkap',
+            body: 'Isi preferensi tekstur dan pemicu nyamannya di Profil agar penyaringan kain lebih selaras dengan kebutuhanmu.',
             tone: 'prompt',
         };
     }
@@ -146,12 +120,12 @@ export function buildDashboardDailyNote({
     const avoided = profileSummary.avoided_materials ?? [];
     const fits = profileSummary.fit_preferences ?? [];
     const activityLabel = getActivityLabel(activity);
-    const weatherPhrase = formatWeatherPhrase(weather, cityName);
+    const cityLabel = cityName?.trim() || 'wilayah aktifmu';
 
     if (triggers.length === 0 && avoided.length === 0) {
         return {
             title: 'Catatan Asisten Hari Ini',
-            body: `Karena belum ada pantangan bahan khusus pada profilmu, SkinFit membuka lebih banyak variasi serat dan potongan untuk aktivitas ${activityLabel} ${weatherPhrase}.`,
+            body: `Tanpa pantangan bahan di ${cityLabel}, SkinFit membuka lebih banyak variasi serat untuk aktivitas ${activityLabel}.`,
             tone: 'info',
         };
     }
@@ -166,26 +140,17 @@ export function buildDashboardDailyNote({
     }
 
     if (fits.includes('loose') && focusPhrases.length < 2) {
-        focusPhrases.push('memilih potongan yang longgar agar sirkulasi tetap lega');
+        focusPhrases.push('potongan longgar');
     }
 
     const focusText =
         focusPhrases.length > 0
             ? focusPhrases.join(' dan ')
-            : 'menghindari bahan yang kurang nyaman bagimu';
-
-    const temp = weather?.temperature ?? null;
-    const humidity = weather?.humidity ?? null;
-    const tempHint =
-        activity === 'indoor_ac'
-            ? 'Untuk aktivitas di ruangan ber-AC, lapisan yang lembut membantu menjaga rasa nyaman sepanjang hari.'
-            : temp !== null && (temp >= 30 || (humidity !== null && humidity >= 75))
-              ? 'Cuaca terasa hangat atau lembap, sehingga serat bernapas baik membantu menjaga rasa segar.'
-              : 'Kombinasi disusun agar terasa nyaman dipakai beraktivitas.';
+            : 'menghindari bahan pantanganmu';
 
     return {
         title: 'Catatan Asisten Hari Ini',
-        body: `Untuk aktivitas ${activityLabel} ${weatherPhrase}, SkinFit ${focusText}. ${tempHint}`,
+        body: `Untuk aktivitas ${activityLabel} di ${cityLabel}, SkinFit ${focusText} agar tetap nyaman sepanjang hari.`,
         tone: 'calm',
     };
 }
@@ -195,8 +160,8 @@ export function evaluateOutfitCommentary({
     evidence = [],
     profile,
     weather,
+    cityName,
     activity,
-    missingData = [],
     isCustomized = false,
 }: OutfitCommentaryInput): OutfitCommentaryResult {
     const activityLabel = getActivityLabel(activity);
@@ -214,14 +179,11 @@ export function evaluateOutfitCommentary({
     const isWarmOrHumid =
         (temp !== null && temp >= 30) || (humidity !== null && humidity >= 75);
 
-    const productsWithoutMaterials: string[] = [];
-
     for (const prod of products) {
         const mats = extractProductMaterials(evidence, prod.product_id);
         const lowerMats = mats.map((m) => m.toLowerCase());
 
         if (mats.length === 0) {
-            productsWithoutMaterials.push(prod.product_name);
             continue;
         }
 
@@ -235,9 +197,9 @@ export function evaluateOutfitCommentary({
         if (matchedAvoided) {
             return {
                 status: 'caution',
-                badge: 'Perlu Diperhatikan',
+                badge: 'Catatan Bahan & Cuaca',
                 headline: 'Ada bahan yang masuk daftar pantanganmu',
-                body: `Catatan kecil: ${prod.product_name} mengandung ${formatMaterialLabel(matchedAvoided)} yang tercatat di daftar bahan yang ingin kamu hindari. Tetap boleh kamu pilih—terutama jika lapisan luarnya tidak menyentuh kulit—atau coba tukar ke serat seperti katun atau rayon.`,
+                body: `Catatan kecil: ${prod.product_name} memakai ${formatMaterialLabel(matchedAvoided)} yang tercatat di daftar bahan yang ingin kamu hindari. Tetap boleh kamu pilih—terutama jika tidak menyentuh kulit langsung—atau tukar ke katun dan rayon.`,
             };
         }
 
@@ -260,9 +222,9 @@ export function evaluateOutfitCommentary({
                     : activityLabel;
             return {
                 status: 'caution',
-                badge: 'Perlu Diperhatikan',
-                headline: 'Serat sintetis bisa terasa lebih hangat',
-                body: `Catatan kecil: ${prod.product_name} memakai ${formatMaterialLabel(syntheticMat)} yang cenderung kurang lega di kondisi ${weatherDetail}. Tetap boleh kamu pilih—terutama jika banyak beraktivitas di ruangan ber-AC—atau coba tukar ke serat yang lebih adem seperti katun atau rayon.`,
+                badge: 'Catatan Bahan & Cuaca',
+                headline: 'Serat sintetis terasa lebih hangat',
+                body: `${prod.product_name} memakai ${formatMaterialLabel(syntheticMat)} yang cenderung kurang lega di kondisi ${weatherDetail}. Tetap boleh kamu pilih—terutama untuk ruangan ber-AC—atau coba tukar ke katun dan rayon.`,
             };
         }
 
@@ -273,9 +235,9 @@ export function evaluateOutfitCommentary({
         if (texturedMat && isTextureOrStiffSensitive) {
             return {
                 status: 'caution',
-                badge: 'Perlu Diperhatikan',
-                headline: 'Periksa kelembutan permukaan serat',
-                body: `Catatan kecil: ${prod.product_name} memiliki komponen ${formatMaterialLabel(texturedMat)} yang terkadang terasa bertekstur di kulit. Tetap bisa dipadukan bila bagian dalamnya berlapis lembut, atau coba ganti ke katun halus maupun lyocell.`,
+                badge: 'Catatan Bahan & Cuaca',
+                headline: 'Perhatikan tekstur permukaan kain',
+                body: `${prod.product_name} mengandung ${formatMaterialLabel(texturedMat)} yang terkadang terasa bertekstur. Tetap nyaman bila dipadukan dengan lapisan dalam lembut, atau coba tukar ke katun halus maupun lyocell.`,
             };
         }
 
@@ -289,44 +251,35 @@ export function evaluateOutfitCommentary({
         ) {
             return {
                 status: 'caution',
-                badge: 'Perlu Diperhatikan',
-                headline: 'Luaran tambahan di suhu cukup terik',
-                body: `Catatan kecil: kondisi sekitar ${Math.round(temp)}°C cukup hangat untuk memakai luaran (${prod.product_name}). Tetap nyaman bila kamu sering berpindah ke ruangan ber-AC, atau lepas slot luaran saat beraktivitas di luar.`,
+                badge: 'Catatan Bahan & Cuaca',
+                headline: 'Luaran tambahan di cuaca terik',
+                body: `Cuaca sekitar ${Math.round(temp)}°C cukup hangat untuk memakai ${prod.product_name}. Tetap pas bila kamu beraktivitas di ruangan ber-AC, atau lepas luaran saat berada di luar ruangan.`,
             };
         }
     }
 
-    // 5. Incomplete material disclosure check
-    const hasMissingNotice = Array.isArray(missingData) && missingData.length > 0;
-    if (productsWithoutMaterials.length > 0 || hasMissingNotice) {
-        return {
-            status: 'incomplete',
-            badge: 'Info Label Terbatas',
-            headline: 'Sebagian detail serat pada label belum lengkap',
-            body: 'Sebagian informasi bahan dari produk di kombinasi ini belum tercatat penuh pada label sumber. Disarankan melihat detail produk sebelum memutuskan, atau memilih item yang rincian bahannya sudah lengkap.',
-        };
-    }
-
-    // 6. Aligned
-    const weatherText =
-        temp !== null
-            ? `di suhu ${Math.round(temp)}°C`
-            : 'di cuaca hari ini';
+    const locationDetail = cityName?.trim()
+        ? temp !== null
+            ? `di ${cityName.trim()} (${Math.round(temp)}°C)`
+            : `di ${cityName.trim()}`
+        : temp !== null
+          ? `di suhu ${Math.round(temp)}°C`
+          : 'untuk cuaca hari ini';
 
     if (isCustomized) {
         return {
             status: 'aligned',
-            badge: 'Padu Padan Selaras',
+            badge: 'Padu Padan Pas',
             headline: 'Padu padan pilihanmu tetap selaras',
-            body: `Padu padanmu tetap selaras — kombinasi ini bebas dari bahan yang ingin kamu hindari dan terasa cocok untuk aktivitas ${activityLabel} ${weatherText}.`,
+            body: `Kombinasi pilihan ini tetap selaras dengan preferensimu serta nyaman untuk aktivitas ${activityLabel} ${locationDetail}.`,
         };
     }
 
     return {
         status: 'aligned',
-        badge: 'Selaras Hari Ini',
-        headline: 'Pilihan bahan pas untuk aktivitasmu',
-        body: `Pilihan pas untuk hari ini — komposisi kainnya mendukung preferensi kenyamananmu dan sesuai untuk aktivitas ${activityLabel} ${weatherText}.`,
+        badge: 'Selaras dengan Profil',
+        headline: 'Pilihan bahan dan potongan mendukung kenyamanan',
+        body: `Komposisi kain dan potongan kombinasi ini sesuai preferensi nyamannya serta cocok untuk aktivitas ${activityLabel} ${locationDetail}.`,
     };
 }
 

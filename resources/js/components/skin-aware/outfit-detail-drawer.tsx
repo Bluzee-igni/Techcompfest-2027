@@ -6,7 +6,6 @@ import {
     CheckCircle2,
     CloudSun,
     ExternalLink,
-    Info,
     Loader2,
     Shirt,
     SlidersHorizontal,
@@ -22,7 +21,10 @@ import {
     extractProductMaterials,
     formatMaterialLabel,
 } from '@/lib/material-links';
-import { evaluateOutfitCommentary } from '@/lib/skinfit-commentary';
+import {
+    evaluateOutfitCommentary,
+    type WeatherContextLike,
+} from '@/lib/skinfit-commentary';
 import type {
     ComfortProfileSummary,
     V2ProductSummary,
@@ -36,6 +38,7 @@ interface OutfitDetailDrawerProps {
     optionIndex: number;
     totalOptions: number;
     v2Data: V2RecommendationResponse | null;
+    activeWeather?: WeatherContextLike | null;
     profileSummary?: ComfortProfileSummary | null;
     cityName?: string | null;
     selectedActivity: string;
@@ -81,6 +84,7 @@ export function OutfitDetailDrawer({
     optionIndex,
     totalOptions,
     v2Data,
+    activeWeather = null,
     profileSummary = null,
     cityName = null,
     selectedActivity,
@@ -128,24 +132,24 @@ export function OutfitDetailDrawer({
     const sortedProducts = option ? sortProductsBySlot(option.products) : [];
     const primaryProduct = sortedProducts[0];
     const comboTitle = primaryProduct?.product_name ?? option?.headline ?? 'Detail Kombinasi Outfit';
+    const resolvedWeather = v2Data?.weather ?? activeWeather ?? null;
+
     const commentary = option
         ? evaluateOutfitCommentary({
               products: sortedProducts,
               evidence: option.evidence,
               profile: profileSummary,
-              weather: v2Data?.weather,
+              weather: resolvedWeather,
+              cityName,
               activity: selectedActivity,
-              missingData: option.missing_data_notices,
               isCustomized: false,
           })
         : null;
 
     const commentaryToneClasses =
         commentary?.status === 'caution'
-            ? 'border-amber-300/80 bg-amber-50/75 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-100'
-            : commentary?.status === 'incomplete'
-              ? 'border-border bg-muted/50 text-foreground'
-              : 'border-emerald-300/70 bg-emerald-50/65 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/30 dark:text-emerald-100';
+            ? 'border-amber-200 bg-amber-50/90 dark:border-amber-800/60 dark:bg-amber-950/35'
+            : 'border-emerald-200 bg-emerald-50/90 dark:border-emerald-800/60 dark:bg-emerald-950/35';
 
     return (
         <AnimatePresence>
@@ -225,23 +229,23 @@ export function OutfitDetailDrawer({
                         {/* Scrollable Body */}
                         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
                             {/* BMKG Weather Strip */}
-                            {v2Data?.weather && (
+                            {resolvedWeather && (
                                 <div className="flex items-start gap-2.5 rounded-xl border border-border/70 bg-secondary/45 p-3.5 text-xs">
                                     <CloudSun className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                                     <div className="min-w-0 space-y-0.5">
-                                        <p className="font-medium text-foreground">
-                                            {cityName ?? v2Data.weather.region_code ?? 'Lokasi Aktif'}
-                                            {v2Data.weather.weather_desc ? ` · ${v2Data.weather.weather_desc}` : ''}
-                                            {v2Data.weather.temperature != null
-                                                ? ` · ${Math.round(v2Data.weather.temperature)}°C`
+                                        <p className="font-medium text-slate-900 dark:text-slate-100">
+                                            {cityName ?? v2Data?.weather?.region_code ?? 'Wilayah Aktif'}
+                                            {resolvedWeather.weather_desc ? ` · ${resolvedWeather.weather_desc}` : ''}
+                                            {resolvedWeather.temperature != null
+                                                ? ` · ${Math.round(resolvedWeather.temperature)}°C`
                                                 : ''}
-                                            {v2Data.weather.humidity != null
-                                                ? ` · ${Math.round(v2Data.weather.humidity)}% RH`
+                                            {resolvedWeather.humidity != null
+                                                ? ` · ${Math.round(resolvedWeather.humidity)}% RH`
                                                 : ''}
                                         </p>
-                                        <p className="text-[11px] text-muted-foreground">
+                                        <p className="text-[11px] text-slate-700 dark:text-slate-300">
                                             Sumber data cuaca BMKG
-                                            {v2Data.weather.is_stale
+                                            {v2Data?.weather?.is_stale
                                                 ? ' (menampilkan cache prakiraan terakhir)'
                                                 : ''}
                                         </p>
@@ -249,23 +253,30 @@ export function OutfitDetailDrawer({
                                 </div>
                             )}
 
-                            {/* Reactive Assistant Commentary */}
+                            {/* Crisp Reactive Assistant Commentary */}
                             {commentary && (
                                 <div className={`space-y-1.5 rounded-xl border p-4 text-xs ${commentaryToneClasses}`}>
                                     <div className="flex flex-wrap items-center gap-2">
                                         {commentary.status === 'caution' ? (
-                                            <AlertTriangle className="h-4 w-4 shrink-0" />
-                                        ) : commentary.status === 'incomplete' ? (
-                                            <Info className="h-4 w-4 shrink-0" />
+                                            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
                                         ) : (
-                                            <Sparkles className="h-4 w-4 shrink-0" />
+                                            <Sparkles className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
                                         )}
-                                        <span className="font-semibold">{commentary.headline}</span>
-                                        <Badge variant="outline" className="bg-background/80 text-[10px]">
+                                        <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                            {commentary.headline}
+                                        </span>
+                                        <Badge
+                                            variant="outline"
+                                            className={`text-[10px] font-semibold ${
+                                                commentary.status === 'caution'
+                                                    ? 'border-amber-300 bg-amber-100/90 text-amber-950 dark:border-amber-700 dark:bg-amber-900/60 dark:text-amber-100'
+                                                    : 'border-emerald-300 bg-emerald-100/90 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-100'
+                                            }`}
+                                        >
                                             {commentary.badge}
                                         </Badge>
                                     </div>
-                                    <p className="leading-relaxed opacity-90">
+                                    <p className="leading-relaxed text-slate-700 dark:text-slate-300">
                                         {commentary.body}
                                     </p>
                                 </div>
@@ -328,7 +339,7 @@ export function OutfitDetailDrawer({
                                                         </p>
                                                     </div>
 
-                                                    {materials.length > 0 ? (
+                                                    {materials.length > 0 && (
                                                         <div className="flex flex-wrap gap-1.5">
                                                             {materials.map((mat) => (
                                                                 <Link
@@ -340,10 +351,6 @@ export function OutfitDetailDrawer({
                                                                 </Link>
                                                             ))}
                                                         </div>
-                                                    ) : (
-                                                        <p className="text-[11px] text-muted-foreground">
-                                                            Data bahan belum cukup
-                                                        </p>
                                                     )}
 
                                                     {isSafeHttpsUrl(prod.source_url) && (
@@ -369,29 +376,15 @@ export function OutfitDetailDrawer({
                             {/* Full Explainability Bullets */}
                             {option.reasons.length > 0 && (
                                 <div className="space-y-2 rounded-xl border border-border/70 bg-muted/35 p-4 text-xs">
-                                    <h3 className="flex items-center gap-1.5 font-semibold text-foreground">
-                                        <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                    <h3 className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-100">
+                                        <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                                         Kenapa Outfit Ini Pas Untukmu
                                     </h3>
-                                    <ul className="space-y-1.5 text-muted-foreground">
+                                    <ul className="space-y-1.5 text-slate-700 dark:text-slate-300">
                                         {option.reasons.map((reason, idx) => (
                                             <li key={idx} className="flex items-start gap-2 leading-relaxed">
                                                 <span className="font-bold text-primary">&bull;</span>
                                                 <span>{reason}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
-
-                            {/* Missing Data Notices */}
-                            {option.missing_data_notices && option.missing_data_notices.length > 0 && (
-                                <div className="space-y-1.5 rounded-xl border border-amber-300/70 bg-amber-50/60 p-3.5 text-xs text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
-                                    <p className="font-semibold">Keterangan Kelengkapan Data:</p>
-                                    <ul className="space-y-1">
-                                        {option.missing_data_notices.map((notice, idx) => (
-                                            <li key={idx} className="leading-relaxed">
-                                                &bull; {notice}
                                             </li>
                                         ))}
                                     </ul>

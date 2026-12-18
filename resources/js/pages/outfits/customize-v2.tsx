@@ -211,11 +211,16 @@ export default function CustomizeV2({
         }
     }, [hasServerOption, initialOption]);
 
+    const hasUrlRegionParam =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).has('region_code');
     const activeRegionCode = isEditingSaved
-        ? (editingOutfit.region_code ?? selectedRegionCode)
-        : (sessionPayload?.regionCode ?? selectedRegionCode);
+        ? (editingOutfit?.region_code ?? selectedRegionCode)
+        : hasUrlRegionParam
+          ? selectedRegionCode
+          : (sessionPayload?.regionCode ?? selectedRegionCode);
     const activeActivity = isEditingSaved
-        ? (editingOutfit.activity ?? selectedActivity)
+        ? (editingOutfit?.activity ?? selectedActivity)
         : (sessionPayload?.activity ?? selectedActivity);
     const v2Data = sessionPayload?.v2Data ?? null;
 
@@ -810,7 +815,10 @@ export default function CustomizeV2({
               ? 'Kembali ke Dashboard'
               : 'Kembali ke Perencanaan Outfit';
 
-    const activeWeather = v2Data?.weather ?? editingOutfit?.weather ?? null;
+    const activeWeather =
+        v2Data?.weather && v2Data.weather.region_code === activeRegionCode
+            ? v2Data.weather
+            : (editingOutfit?.weather ?? null);
 
     const assistantCommentary = useMemo(() => {
         if (!outfit) return null;
@@ -819,11 +827,18 @@ export default function CustomizeV2({
             evidence: outfit.evidence,
             profile: profileSummary,
             weather: activeWeather,
+            cityName: activeRegion?.city_name ?? null,
             activity: activeActivity,
-            missingData: outfit.missing_data_notices,
             isCustomized: hasModifiedSlots,
         });
-    }, [outfit, profileSummary, activeWeather, activeActivity, hasModifiedSlots]);
+    }, [
+        outfit,
+        profileSummary,
+        activeWeather,
+        activeRegion?.city_name,
+        activeActivity,
+        hasModifiedSlots,
+    ]);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -1017,28 +1032,31 @@ export default function CustomizeV2({
                                     transition={{ duration: shouldReduceMotion ? 0.05 : 0.16 }}
                                     className={`space-y-1.5 rounded-xl border px-4 py-3.5 text-xs ${
                                         assistantCommentary.status === 'caution'
-                                            ? 'border-amber-300/80 bg-amber-50/75 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-100'
-                                            : assistantCommentary.status === 'incomplete'
-                                              ? 'border-border bg-muted/50 text-foreground'
-                                              : 'border-emerald-300/70 bg-emerald-50/65 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/30 dark:text-emerald-100'
+                                            ? 'border-amber-200 bg-amber-50/90 dark:border-amber-800/60 dark:bg-amber-950/35'
+                                            : 'border-emerald-200 bg-emerald-50/90 dark:border-emerald-800/60 dark:bg-emerald-950/35'
                                     }`}
                                 >
                                     <div className="flex flex-wrap items-center gap-2">
                                         {assistantCommentary.status === 'caution' ? (
-                                            <AlertTriangle className="h-4 w-4 shrink-0" />
-                                        ) : assistantCommentary.status === 'incomplete' ? (
-                                            <Info className="h-4 w-4 shrink-0" />
+                                            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
                                         ) : (
-                                            <Sparkles className="h-4 w-4 shrink-0" />
+                                            <Sparkles className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
                                         )}
-                                        <span className="font-semibold">
+                                        <span className="font-semibold text-slate-900 dark:text-slate-100">
                                             Catatan Asisten untuk Kombinasi Ini: {assistantCommentary.headline}
                                         </span>
-                                        <Badge variant="outline" className="bg-background/80 text-[10px]">
+                                        <Badge
+                                            variant="outline"
+                                            className={`text-[10px] font-semibold ${
+                                                assistantCommentary.status === 'caution'
+                                                    ? 'border-amber-300 bg-amber-100/90 text-amber-950 dark:border-amber-700 dark:bg-amber-900/60 dark:text-amber-100'
+                                                    : 'border-emerald-300 bg-emerald-100/90 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-100'
+                                            }`}
+                                        >
                                             {assistantCommentary.badge}
                                         </Badge>
                                     </div>
-                                    <p className="leading-relaxed opacity-90">
+                                    <p className="leading-relaxed text-slate-700 dark:text-slate-300">
                                         {assistantCommentary.body}
                                     </p>
                                 </motion.div>

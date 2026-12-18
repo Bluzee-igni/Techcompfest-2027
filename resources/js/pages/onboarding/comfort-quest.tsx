@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { MorphButton } from '@/components/ux/MorphButton';
@@ -297,7 +297,11 @@ export default function ComfortQuestOnboarding({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post('/onboarding');
+        post('/onboarding', {
+            onSuccess: () => {
+                router.flushAll();
+            },
+        });
     };
 
     const progressPercent = Math.round((step / TOTAL_STEPS) * 100);

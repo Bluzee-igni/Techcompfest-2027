@@ -45,6 +45,7 @@ import {
 } from './outfits/customize-v2';
 
 type DashboardWeatherPayload = {
+    region?: Region | null;
     weather?: {
         temperature?: number | null;
         humidity?: number | null;
@@ -94,7 +95,15 @@ export default function Dashboard({
     const DISMISS_KEY = 'skinfit_onboarding_dismissed';
     const [onboardingDismissed, setOnboardingDismissed] = useState(true);
     const [selectedActivity, setSelectedActivity] = useState('campus_work');
-    const [weatherData, setWeatherData] = useState<DashboardWeatherPayload['weather'] | null>(null);
+    const [weatherState, setWeatherState] = useState<{
+        regionCode: string;
+        region: Region | null;
+        weather: DashboardWeatherPayload['weather'] | null;
+    }>({
+        regionCode: '',
+        region: null,
+        weather: null,
+    });
     const [recommendationsByKey, setRecommendationsByKey] = useState<Record<string, V2RecommendationResponse>>({});
     const recommendationsCacheRef = useRef<Record<string, V2RecommendationResponse>>({});
     const [isLoadingRecs, setIsLoadingRecs] = useState(true);
@@ -140,13 +149,23 @@ export default function Dashboard({
         if (!code) return;
 
         let cancelled = false;
+        setWeatherState((prev) =>
+            prev.regionCode === code
+                ? prev
+                : { regionCode: code, region: null, weather: null },
+        );
+
         fetch(`/internal/weather/${encodeURIComponent(code)}`, {
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         })
             .then((res) => (res.ok ? res.json() : null))
             .then((json: DashboardWeatherPayload | null) => {
                 if (!cancelled && json?.weather) {
-                    setWeatherData(json.weather);
+                    setWeatherState({
+                        regionCode: code,
+                        region: json.region ?? defaultRegion ?? null,
+                        weather: json.weather,
+                    });
                 }
             })
             .catch(() => {});
@@ -154,7 +173,7 @@ export default function Dashboard({
         return () => {
             cancelled = true;
         };
-    }, [defaultRegion?.adm4_code]);
+    }, [defaultRegion]);
 
     useEffect(() => {
         if (recommendationsCacheRef.current[cacheKey]) {
@@ -385,21 +404,30 @@ export default function Dashboard({
         ...(profileSummary?.fit_preferences ?? []).map((f) => FIT_LABELS[f] ?? f),
     ];
 
+    const activeRegion =
+        weatherState.region && weatherState.region.adm4_code === activeRegionCode
+            ? weatherState.region
+            : defaultRegion;
+
+    const activeWeather =
+        weatherState.regionCode === activeRegionCode && weatherState.weather
+            ? weatherState.weather
+            : activeRecommendationData?.weather?.region_code === activeRegionCode
+              ? activeRecommendationData.weather
+              : null;
+
     const dailyNote = useMemo(
         () =>
             buildDashboardDailyNote({
                 hasProfile: hasComfortProfile,
                 profileSummary,
-                weather: activeRecommendationData?.weather ?? weatherData,
-                cityName: defaultRegion?.city_name ?? null,
+                cityName: activeRegion?.city_name ?? null,
                 activity: selectedActivity,
             }),
         [
             hasComfortProfile,
             profileSummary,
-            activeRecommendationData?.weather,
-            weatherData,
-            defaultRegion?.city_name,
+            activeRegion?.city_name,
             selectedActivity,
         ],
     );
@@ -488,69 +516,73 @@ export default function Dashboard({
 
                 {/* 2-Column Context Summary: BMKG Weather Card & Profil Kenyamananmu */}
                 <div className="grid gap-5 md:grid-cols-12">
-                    <Card className="rounded-2xl border border-border/90 bg-card shadow-xs md:col-span-6">
-                        <CardContent className="flex h-full flex-col justify-between space-y-4 p-5">
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="space-y-2">
-                                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                        <MapPin className="h-3.5 w-3.5 shrink-0" />
-                                        <span>
-                                            Cuaca di lokasimu ·{' '}
-                                            <strong className="text-foreground">
-                                                {defaultRegion ? defaultRegion.city_name : 'Wilayah Default'}
-                                            </strong>
-                                        </span>
+                    <Card className="flex h-full flex-col rounded-2xl border border-border/90 bg-card py-0 shadow-xs md:col-span-6">
+                        <CardContent className="flex h-full flex-col p-5">
+                            <div className="space-y-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="space-y-2">
+                                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                            <MapPin className="h-3.5 w-3.5 shrink-0" />
+                                            <span>
+                                                Cuaca di lokasimu ·{' '}
+                                                <strong className="text-foreground">
+                                                    {activeRegion ? activeRegion.city_name : 'Wilayah Default'}
+                                                </strong>
+                                            </span>
+                                        </div>
+                                        <div className="flex items-baseline gap-3">
+                                            <span className="font-editorial-serif text-4xl font-semibold tracking-tight text-foreground">
+                                                {activeWeather?.temperature != null ? (
+                                                    <OdometerNumber
+                                                        value={Math.round(activeWeather.temperature)}
+                                                        suffix="°C"
+                                                    />
+                                                ) : (
+                                                    '--°C'
+                                                )}
+                                            </span>
+                                            <span className="text-sm font-medium text-foreground">
+                                                {activeWeather?.weather_desc ?? 'Memuat cuaca lokal...'}
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div className="flex items-baseline gap-3">
-                                        <span className="font-editorial-serif text-4xl font-semibold tracking-tight text-foreground">
-                                            {weatherData?.temperature != null ? (
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+                                        <CloudSun className="h-5 w-5" />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/60 bg-background/70 p-3 text-xs">
+                                    <div>
+                                        <span className="block text-[11px] text-muted-foreground">Kelembapan</span>
+                                        <span className="font-semibold text-foreground">
+                                            {activeWeather?.humidity != null ? (
                                                 <OdometerNumber
-                                                    value={Math.round(weatherData.temperature)}
-                                                    suffix="°C"
+                                                    value={Math.round(activeWeather.humidity)}
+                                                    suffix="%"
                                                 />
                                             ) : (
-                                                '--°C'
+                                                '--'
                                             )}
                                         </span>
-                                        <span className="text-sm font-medium text-foreground">
-                                            {weatherData?.weather_desc ?? 'Memuat cuaca lokal...'}
+                                    </div>
+                                    <div>
+                                        <span className="block text-[11px] text-muted-foreground">Angin</span>
+                                        <span className="font-semibold text-foreground">
+                                            {'wind_speed' in (activeWeather ?? {}) && activeWeather?.wind_speed != null
+                                                ? `${activeWeather.wind_speed} km/j`
+                                                : '--'}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span className="block text-[11px] text-muted-foreground">Provinsi</span>
+                                        <span className="block truncate font-semibold text-foreground">
+                                            {activeRegion?.province_name ?? 'Jawa Tengah'}
                                         </span>
                                     </div>
                                 </div>
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
-                                    <CloudSun className="h-5 w-5" />
-                                </div>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/60 bg-background/70 p-3 text-xs">
-                                <div>
-                                    <span className="block text-[11px] text-muted-foreground">Kelembapan</span>
-                                    <span className="font-semibold text-foreground">
-                                        {weatherData?.humidity != null ? (
-                                            <OdometerNumber
-                                                value={Math.round(weatherData.humidity)}
-                                                suffix="%"
-                                            />
-                                        ) : (
-                                            '--'
-                                        )}
-                                    </span>
-                                </div>
-                                <div>
-                                    <span className="block text-[11px] text-muted-foreground">Angin</span>
-                                    <span className="font-semibold text-foreground">
-                                        {weatherData?.wind_speed != null ? `${weatherData.wind_speed} km/j` : '--'}
-                                    </span>
-                                </div>
-                                <div>
-                                    <span className="block text-[11px] text-muted-foreground">Provinsi</span>
-                                    <span className="block truncate font-semibold text-foreground">
-                                        {defaultRegion?.province_name ?? 'Jawa Tengah'}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                            <div className="mt-auto flex items-center justify-between border-t border-border/60 pt-3.5 text-[11px] text-muted-foreground">
                                 <Link href="/onboarding" className="underline underline-offset-4 hover:text-foreground">
                                     Ganti kota default
                                 </Link>
@@ -559,9 +591,9 @@ export default function Dashboard({
                         </CardContent>
                     </Card>
 
-                    <Card className="rounded-2xl border border-border/90 bg-card shadow-xs md:col-span-6">
-                        <CardContent className="flex h-full flex-col justify-between space-y-4 p-5">
-                            <div className="space-y-3">
+                    <Card className="flex h-full flex-col rounded-2xl border border-border/90 bg-card py-0 shadow-xs md:col-span-6">
+                        <CardContent className="flex h-full flex-col p-5">
+                            <div className="mb-4 space-y-3">
                                 <div className="flex items-center justify-between gap-2">
                                     <h2 className="font-editorial-serif text-xl font-semibold text-foreground">
                                         Profil Kenyamananmu
@@ -594,29 +626,35 @@ export default function Dashboard({
 
                                 <AnimatePresence mode="wait" initial={false}>
                                     <motion.div
-                                        key={`daily-note-${selectedActivity}-${profileSignature}`}
+                                        key={`daily-note-${activeRegionCode}-${selectedActivity}-${profileSignature}`}
                                         initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: -4 }}
                                         transition={{ duration: shouldReduceMotion ? 0.05 : 0.16 }}
-                                        className={`space-y-1 rounded-xl border p-3 text-xs ${
+                                        className={`space-y-1 rounded-xl border border-l-4 p-3.5 text-xs ${
                                             dailyNote.tone === 'prompt'
-                                                ? 'border-amber-300/70 bg-amber-50/50 dark:border-amber-800/60 dark:bg-amber-950/20'
-                                                : 'border-border/70 bg-secondary/45'
+                                                ? 'border-amber-200 border-l-amber-600 bg-amber-50/90 dark:border-amber-800/60 dark:border-l-amber-400 dark:bg-amber-950/35'
+                                                : 'border-slate-200/90 border-l-slate-800 bg-slate-50 dark:border-slate-700 dark:border-l-slate-300 dark:bg-slate-900/60'
                                         }`}
                                     >
-                                        <p className="flex items-center gap-1.5 font-semibold text-foreground">
-                                            <Sparkles className="h-3.5 w-3.5 text-primary" />
+                                        <p className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-100">
+                                            <Sparkles
+                                                className={`h-3.5 w-3.5 shrink-0 ${
+                                                    dailyNote.tone === 'prompt'
+                                                        ? 'text-amber-700 dark:text-amber-400'
+                                                        : 'text-slate-800 dark:text-slate-200'
+                                                }`}
+                                            />
                                             {dailyNote.title}
                                         </p>
-                                        <p className="leading-relaxed text-muted-foreground">
+                                        <p className="leading-relaxed text-slate-700 dark:text-slate-300">
                                             {dailyNote.body}
                                         </p>
                                     </motion.div>
                                 </AnimatePresence>
                             </div>
 
-                            <div className="border-t border-border/60 pt-3">
+                            <div className="mt-auto border-t border-border/60 pt-3.5">
                                 <Link
                                     href="/materials"
                                     className="inline-block text-xs font-semibold text-foreground underline underline-offset-4 hover:opacity-80"
@@ -828,8 +866,9 @@ export default function Dashboard({
                     activeRecommendationData?.recommendations.length ?? 0,
                 )}
                 v2Data={activeRecommendationData}
+                activeWeather={activeWeather}
                 profileSummary={profileSummary}
-                cityName={defaultRegion?.city_name ?? null}
+                cityName={activeRegion?.city_name ?? null}
                 selectedActivity={selectedActivity}
                 activityLabel={activeActivityLabel}
                 savedOutfitId={
